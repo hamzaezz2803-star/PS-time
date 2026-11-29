@@ -68,6 +68,13 @@ describe("planningDuJour", () => {
     assert.equal(planningDuJour(OUVRIER, "2026-11-22", DONNEES).type, "repos");
     assert.equal(planningDuJour({ id: "seul", groupeId: null }, "2026-11-16", DONNEES).type, "aucun");
   });
+
+  it("fait d'un jour férié un repos pour qui a un planning, jamais pour qui n'en a pas", () => {
+    const avecFerie: DonneesPlanning = { ...DONNEES, feries: new Map([["2026-11-18", "Fête de l'Indépendance"]]) };
+    assert.deepEqual(planningDuJour(OUVRIER, "2026-11-18", avecFerie), { type: "repos", rotation: SEMAINE, profil: null, ferie: "Fête de l'Indépendance" });
+    assert.equal(planningDuJour(OUVRIER, "2026-11-17", avecFerie).type, "travail");
+    assert.equal(planningDuJour({ id: "seul", groupeId: null }, "2026-11-18", avecFerie).type, "aucun");
+  });
 });
 
 describe("statutPointage : exemple du schéma (réel 7:30, 12:00, 13:30, 19:00)", () => {

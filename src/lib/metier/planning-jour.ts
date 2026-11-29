@@ -28,11 +28,14 @@ export type DonneesPlanning = {
   rotations: Map<string, Rotation>;
   profils: Map<string, ProfilHoraire>;
   horaireDynamique?: DonneesHoraireDynamique;
+  /** Jours fériés de l'installation (AAAA-MM-JJ vers leur nom). */
+  feries?: ReadonlyMap<string, string>;
 };
 
 export type PlanningDuJour =
   | { type: "aucun" }
-  | { type: "repos"; rotation: Rotation; profil: ProfilHoraire | null }
+  /** `ferie` : nom du jour férié qui en fait un repos (rotation absente si seul l'horaire dynamique s'applique). */
+  | { type: "repos"; rotation: Rotation | null; profil: ProfilHoraire | null; ferie?: string }
   /** `rotation` vaut null quand le profil vient de l'horaire dynamique. */
   | { type: "travail"; rotation: Rotation | null; profil: ProfilHoraire };
 
@@ -61,13 +64,17 @@ export function profilDynamique(employeId: string, jour: string, donnees: Donnee
   return profil?.type === "travail" ? profil : null;
 }
 
-/** Ce que prévoit le planning de l'employé pour ce jour : travail (profil), repos, ou rien. */
+/**
+ * Ce que prévoit le planning de l'employé pour ce jour : travail (profil), repos, ou rien. Un jour
+ * férié est un repos pour tout employé qui a un planning ce jour-là (rotation ou horaire dynamique).
+ */
 export function planningDuJour(employe: { id: string; groupeId: string | null }, jour: string, donnees: DonneesPlanning): PlanningDuJour {
   const dynamique = profilDynamique(employe.id, jour, donnees);
-  if (dynamique) return { type: "travail", rotation: null, profil: dynamique };
-
   const affectation = affectationDuJour(employe, jour, donnees.affectations);
   const rotation = affectation ? donnees.rotations.get(affectation.rotationId) : undefined;
+  const ferie = donnees.feries?.get(jour);
+  if (ferie && (dynamique || rotation)) return { type: "repos", rotation: rotation ?? null, profil: null, ferie };
+  if (dynamique) return { type: "travail", rotation: null, profil: dynamique };
   if (!affectation || !rotation) return { type: "aucun" };
 
   const numero = numeroJourRotation(rotation, affectation.dateDebut, jour);

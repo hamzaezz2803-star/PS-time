@@ -17,6 +17,8 @@ export type ResumeJour = {
   profilCode: string | null;
   /** Aucune affectation ce jour-là : « Aucun horaire », à ne pas confondre avec un repos. */
   estSansPlanning: boolean;
+  /** Nom du jour férié (repos), ou null. */
+  ferie: string | null;
   entree: number | null;
   sortie: number | null;
   travailleMinutes: number | null;
@@ -58,6 +60,7 @@ export function resumerJour(journee: JourService, evenements: readonly Evenement
     jour: journee.jour,
     profilCode: journee.horaire ? (journee.profil?.code ?? null) : null,
     estSansPlanning: journee.estSansPlanning === true,
+    ferie: journee.ferie ?? null,
     entree,
     sortie,
     travailleMinutes: valeurs.DUREE_TRAVAILLEE_MIN,

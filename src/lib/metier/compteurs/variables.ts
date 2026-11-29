@@ -67,6 +67,8 @@ export type JourService = {
   profil?: { code: string; nom: string; estDynamique: boolean } | null;
   /** Aucune affectation ne couvre ce jour (ni rotation, ni horaire dynamique) : ce n'est pas un repos. */
   estSansPlanning?: boolean;
+  /** Nom du jour férié qui en fait un repos, pour l'affichage. */
+  ferie?: string | null;
   /** Événements de l'employé qui touchent le jour ; absent = non chargés (variables d'événement inconnues). */
   evenements?: readonly EvenementCompteur[];
 };

@@ -112,6 +112,7 @@ export async function chargerJourneesEquipe(debut: string, fin: string, filtre?:
             horaire: prevu.type === "travail" ? horaireDuProfil(prevu.profil) : null,
             profil: prevu.type === "travail" ? { code: prevu.profil.code, nom: prevu.profil.nom, estDynamique: prevu.rotation === null } : null,
             estSansPlanning: prevu.type === "aucun",
+            ferie: prevu.type === "repos" ? (prevu.ferie ?? null) : null,
             pointages: siens.filter((pointage) => pointage.jour === jour).map((pointage) => pointage.minutes),
           };
         }),
