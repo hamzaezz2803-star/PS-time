@@ -5,7 +5,8 @@ import { DETAIL_POINTAGES_MAX, FUSEAU_HORAIRE, UN_JOUR_MILLISECONDES } from "@/l
 import { calculerCompteurs, historiqueJournalier, type CacheFormules, type ValeurCompteur } from "@/lib/metier/compteurs/calcul";
 import { ajouterJours, periodesDeLaDate, type Periodicite } from "@/lib/metier/compteurs/periodes";
 import { estJourDeRepos } from "@/lib/metier/compteurs/variables";
-import { jourDansFuseau } from "@/lib/metier/dates";
+import { jourEtMinuteLocaux } from "@/lib/metier/dates";
+import { jourDeService } from "@/lib/metier/planning-jour";
 import { messageErreurFormule } from "@/lib/textes/formules";
 import { evenementRetenu } from "@/lib/metier/evenements";
 import type { DetailJour, EvenementDuJour, ValeurAffichee } from "@/types";
@@ -15,7 +16,7 @@ import { obtenirBase } from "./base";
 import { aujourdhuiLocal, chargerJoursService, estJourValide } from "./compteurs-calcul";
 import { chargerContexteEmploye } from "./compteurs-contexte";
 import { listerCompteursActifs } from "./compteurs";
-import { evaluerPointages } from "./planning";
+import { chargerPlanning, evaluerPointages } from "./planning";
 import { departements, employes, photosPointages, pointages, utilisateurs } from "./schema";
 
 // Formules compilées gardées d'une demande à l'autre (la clé contient la version : jamais périmées).
