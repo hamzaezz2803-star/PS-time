@@ -80,6 +80,7 @@ export const TEXTES_NAVIGATION = {
   },
   compte: {
     ouvrir: "Ouvrir le menu du compte",
+    monProfil: "Mon profil",
     changerMotDePasse: "Changer le mot de passe",
     deconnexion: "Se déconnecter",
   },

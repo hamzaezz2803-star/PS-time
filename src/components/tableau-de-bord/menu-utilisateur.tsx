@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, KeyRound, LogOut } from "lucide-react";
+import { ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
 import { deconnecter } from "@/lib/actions/deconnexion";
-import { CHEMIN_CHANGER_MOT_DE_PASSE } from "@/lib/constantes";
+import { CHEMIN_CHANGER_MOT_DE_PASSE, CHEMIN_PROFIL } from "@/lib/constantes";
 import { initiales } from "@/lib/formats";
 import { TEXTES_NAVIGATION } from "@/lib/textes/navigation";
 import { useMenuDeroulant } from "@/components/ui/utiliser-menu-deroulant";
@@ -12,8 +12,8 @@ const { compte } = TEXTES_NAVIGATION;
 const ENTREE =
   "flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-texte transition-colors duration-150 hover:bg-canevas focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-9";
 
-/** Compte connecté, à droite de la barre du haut : nom, identifiant, mot de passe et déconnexion. */
-export function MenuUtilisateur({ nom, identifiant }: { nom: string; identifiant: string }) {
+/** Compte connecté, à droite de la barre du haut : photo ou initiales, profil, mot de passe et déconnexion. */
+export function MenuUtilisateur({ nom, identifiant, photo }: { nom: string; identifiant: string; photo: string | null }) {
   const { estOuvert, basculer, fermer, conteneur } = useMenuDeroulant();
 
   return (
@@ -26,8 +26,13 @@ export function MenuUtilisateur({ nom, identifiant }: { nom: string; identifiant
         aria-label={compte.ouvrir}
         className="flex min-h-11 items-center gap-2 rounded-lg p-1 text-start transition-colors duration-150 hover:bg-canevas focus-visible:outline-2 focus-visible:outline-primaire"
       >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-marine text-sm font-semibold text-white">
-          {initiales(nom)}
+        <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-marine text-sm font-semibold text-white">
+          {photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- route protégée du compte : pas d'optimisation possible.
+            <img src={photo} alt="" className="size-full object-cover" />
+          ) : (
+            initiales(nom)
+          )}
         </span>
         <span className="hidden max-w-36 min-w-0 2xl:block">
           <span className="block truncate text-sm font-semibold text-texte">{nom}</span>
@@ -45,6 +50,10 @@ export function MenuUtilisateur({ nom, identifiant }: { nom: string; identifiant
             <p className="truncate text-sm text-texte-secondaire">{identifiant}</p>
           </div>
           <div className="my-1 h-px bg-bordure" />
+          <Link href={CHEMIN_PROFIL} onClick={fermer} className={ENTREE}>
+            <UserRound className="size-4 text-texte-secondaire" aria-hidden="true" />
+            {compte.monProfil}
+          </Link>
           <Link href={CHEMIN_CHANGER_MOT_DE_PASSE} onClick={fermer} className={ENTREE}>
             <KeyRound className="size-4 text-texte-secondaire" aria-hidden="true" />
             {compte.changerMotDePasse}
