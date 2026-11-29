@@ -39,7 +39,7 @@ export function CourbeTaux({ id, titre, etiquettes, etiquettesLongues, taux, moy
     <figure className="flex min-w-0 flex-col gap-3">
       {/* Titre à gauche, légende à droite sur la même ligne (passe dessous si la place manque). */}
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <span id={`${id}-titre`} className="block text-base font-semibold text-marine">{titre}</span>
+        <span id={`${id}-titre`} className="block text-base font-semibold text-marine">{titre}</span>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-texte-secondaire" aria-label={titre}>
           <li className="flex items-center gap-1.5">
             <span className="h-0.5 w-4 rounded-full bg-graphe-a-l-heure" aria-hidden="true" />

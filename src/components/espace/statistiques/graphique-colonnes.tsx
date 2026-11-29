@@ -57,7 +57,7 @@ export function GraphiqueColonnes({ id, titre, etiquettes, etiquettesLongues, se
     <figure className="flex min-w-0 flex-col gap-3">
       {/* Titre à gauche, légende à droite sur la même ligne (passe dessous si la place manque). */}
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <span id={`${id}-titre`} className="block text-base font-semibold text-marine">{titre}</span>
+        <span id={`${id}-titre`} className="block text-base font-semibold text-marine">{titre}</span>
         {series.length > 1 && (
           <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-texte-secondaire" aria-label={titre}>
             {series.map((serie) => (
