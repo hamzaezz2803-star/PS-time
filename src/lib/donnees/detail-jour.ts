@@ -37,7 +37,7 @@ async function employeDuDetail(employeId: string) {
   return employe;
 }
 
-/** Pointages du jour local (Casablanca), avec leur résultat d'après le planning. */
+/** Pointages du jour de service (Casablanca ; le lendemain matin compris pour un service de nuit), avec leur résultat d'après le planning. */
 async function pointagesDuJour(employe: { id: string; groupeId: string | null }, date: string): Promise<DetailJour["pointages"]> {
   const depuis = new Date(Date.parse(`${date}T00:00:00Z`) - UN_JOUR_MILLISECONDES);
   const jusqua = new Date(Date.parse(`${date}T00:00:00Z`) + 2 * UN_JOUR_MILLISECONDES);
@@ -63,7 +63,10 @@ async function pointagesDuJour(employe: { id: string; groupeId: string | null },
     .where(and(eq(pointages.employeId, employe.id), gte(pointages.horodatage, depuis), lt(pointages.horodatage, jusqua)))
     .orderBy(asc(pointages.horodatage))
     .limit(DETAIL_POINTAGES_MAX * 3);
-  const duJour = lignes.filter((ligne) => jourDansFuseau(ligne.horodatage, FUSEAU_HORAIRE) === date).slice(0, DETAIL_POINTAGES_MAX);
+  const planning = await chargerPlanning([employe]);
+  const duJour = lignes
+    .filter((ligne) => jourDeService(employe, jourEtMinuteLocaux(ligne.horodatage, FUSEAU_HORAIRE), planning).jour === date)
+    .slice(0, DETAIL_POINTAGES_MAX);
   const statuts = await evaluerPointages(duJour.map((ligne) => ({ employeId: employe.id, groupeId: employe.groupeId, horodatage: ligne.horodatage, etat: ligne.etat })));
   return duJour.map(({ photoId, latitude, longitude, ...ligne }, index) => ({
     ...ligne,

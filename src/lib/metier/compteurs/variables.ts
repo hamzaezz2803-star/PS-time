@@ -1,6 +1,6 @@
 /**
  * Variables des formules de compteurs, calculées pour une journée de service puis additionnées
- * sur la semaine ou le mois. Pas de service de nuit : la journée de service est le jour civil
+ * sur la semaine ou le mois. La journée de service est le jour civil, prolongé le lendemain pour un service de nuit (pointages rattachés par `jourDeService`)
  * (heure de Casablanca). Fonctions pures, testées dans variables.test.ts.
  * Libellés et règles affichés : lib/textes/variables-compteurs.ts.
  */

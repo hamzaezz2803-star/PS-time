@@ -5,7 +5,8 @@
  */
 import type { ProfilHoraire, Rotation } from "../../types/index.ts";
 import { clePremierPointage, regleReconnue, type RegleHoraire } from "./horaire-dynamique.ts";
-import { numeroJourRotation } from "./programme.ts";
+import { jourPrecedent } from "./dates.ts";
+import { MINUTES_PAR_JOUR, numeroJourRotation } from "./programme.ts";
 
 export type AffectationPlanning = {
   rotationId: string;
@@ -82,4 +83,25 @@ export function planningDuJour(employe: { id: string; groupeId: string | null },
   const profil = profilId ? donnees.profils.get(profilId) : undefined;
   if (profil?.type === "travail") return { type: "travail", rotation, profil };
   return { type: "repos", rotation, profil: profil ?? null };
+}
+
+/** Fin du service prévu ce jour-là (minutes depuis minuit) : au-delà de 24:00 pour un service de nuit. */
+export function finDuService(planning: PlanningDuJour): number {
+  if (planning.type !== "travail") return MINUTES_PAR_JOUR;
+  return Math.max(MINUTES_PAR_JOUR, planning.profil.plages.at(-1)?.fin ?? MINUTES_PAR_JOUR);
+}
+
+/**
+ * Jour de service d'un pointage (jour et minute à Casablanca) : un pointage fait après minuit, avant
+ * la fin du service de nuit de la veille, appartient à la veille (minute comptée au-delà de 24:00,
+ * ex. 02:00 = 26:00). Sinon, le jour du calendrier.
+ */
+export function jourDeService(
+  employe: { id: string; groupeId: string | null },
+  local: { jour: string; minutes: number },
+  donnees: DonneesPlanning,
+): { jour: string; minutes: number } {
+  const veille = jourPrecedent(local.jour);
+  const debordement = finDuService(planningDuJour(employe, veille, donnees)) - MINUTES_PAR_JOUR;
+  return local.minutes < debordement ? { jour: veille, minutes: local.minutes + MINUTES_PAR_JOUR } : local;
 }

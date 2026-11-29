@@ -5,7 +5,7 @@ import { COMPTEURS_JOURS_MAX, FUSEAU_HORAIRE, UN_JOUR_MILLISECONDES } from "@/li
 import { joursEntre } from "@/lib/metier/compteurs/periodes";
 import { horaireDuProfil, type JourService } from "@/lib/metier/compteurs/variables";
 import { jourDansFuseau, jourEtMinuteLocaux } from "@/lib/metier/dates";
-import { planningDuJour } from "@/lib/metier/planning-jour";
+import { jourDeService, planningDuJour } from "@/lib/metier/planning-jour";
 import { obtenirBase } from "./base";
 import { chargerHoraireDynamique } from "./horaire-dynamique";
 import { chargerPlanning, groupesDesEmployes } from "./planning";
@@ -46,6 +46,8 @@ export async function chargerJoursService(employeId: string, debut: string, fin:
     chargerHoraireDynamique(locaux.map((pointage) => ({ employeId, horodatage: pointage.horodatage }))),
   ]);
   const donnees = { ...planning, horaireDynamique };
+  // Un pointage après minuit peut appartenir au service de nuit de la veille.
+  const services = locaux.map((pointage) => ({ ...pointage, ...jourDeService(employe, pointage, donnees) }));
 
   return {
     ok: true,
@@ -57,7 +59,7 @@ export async function chargerJoursService(employeId: string, debut: string, fin:
         profil: prevu.type === "travail" ? { code: prevu.profil.code, nom: prevu.profil.nom, estDynamique: prevu.rotation === null } : null,
         estSansPlanning: prevu.type === "aucun",
         ferie: prevu.type === "repos" ? (prevu.ferie ?? null) : null,
-        pointages: locaux.filter((pointage) => pointage.jour === jour).map((pointage) => pointage.minutes),
+        pointages: services.filter((pointage) => pointage.jour === jour).map((pointage) => pointage.minutes),
       };
     }),
   };

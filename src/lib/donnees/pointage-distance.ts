@@ -3,10 +3,12 @@ import "server-only";
 import { and, asc, eq, gte, lt } from "drizzle-orm";
 import { CONSERVATION_PHOTOS_POINTAGE_JOURS, FUSEAU_HORAIRE, UN_JOUR_MILLISECONDES, type AppareilPointage, type DroitPointageDistance } from "@/lib/constantes";
 import { droitsDepuisColonnes, texteVersAppareils } from "@/lib/metier/acces-pointage";
-import { jourDansFuseau } from "@/lib/metier/dates";
+import { jourDansFuseau, jourEtMinuteLocaux } from "@/lib/metier/dates";
+import { jourDeService } from "@/lib/metier/planning-jour";
 import type { Position } from "@/lib/metier/pointage-distance";
 import type { EtatPointage } from "@/lib/validation/pointage";
 import { obtenirBase } from "./base";
+import { chargerPlanning, groupesDesEmployes } from "./planning";
 import { departements, employes, photosPointages, pointages, postes, sites } from "./schema";
 
 /** Ce que l'employé voit de lui-même dans son espace de pointage (jamais de donnée sensible). */
@@ -54,9 +56,19 @@ export async function lireEmployePourPointage(employeId: string): Promise<Employ
 
 export type PointageDuJourEmploye = { id: string; horodatage: string; etat: string };
 
-/** Pointages du jour (Casablanca) de l'employé, toutes origines, du plus ancien au plus récent. */
+/**
+ * Pointages du jour de service en cours de l'employé (Casablanca), toutes origines, du plus ancien au
+ * plus récent. Après minuit, pendant un service de nuit, c'est encore celui de la veille.
+ */
 export async function listerPointagesDuJour(employeId: string, maintenant = new Date()): Promise<PointageDuJourEmploye[]> {
   const jour = jourDansFuseau(maintenant, FUSEAU_HORAIRE);
+  const [employe] = await groupesDesEmployes([employeId]);
+  const planning = employe ? await chargerPlanning([employe]) : null;
+  const service = (instant: Date) => {
+    const local = jourEtMinuteLocaux(instant, FUSEAU_HORAIRE);
+    return employe && planning ? jourDeService(employe, local, planning).jour : local.jour;
+  };
+  const serviceEnCours = service(maintenant);
   const depuis = new Date(Date.parse(`${jour}T00:00:00Z`) - UN_JOUR_MILLISECONDES);
   const jusqua = new Date(Date.parse(`${jour}T00:00:00Z`) + 2 * UN_JOUR_MILLISECONDES);
   const lignes = await obtenirBase()
@@ -66,7 +78,7 @@ export async function listerPointagesDuJour(employeId: string, maintenant = new 
     .orderBy(asc(pointages.horodatage))
     .limit(100);
   return lignes
-    .filter((ligne) => jourDansFuseau(ligne.horodatage, FUSEAU_HORAIRE) === jour)
+    .filter((ligne) => service(ligne.horodatage) === serviceEnCours)
     .map((ligne) => ({ ...ligne, horodatage: ligne.horodatage.toISOString() }));
 }
 

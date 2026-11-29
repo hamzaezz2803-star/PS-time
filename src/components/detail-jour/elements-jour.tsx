@@ -2,7 +2,7 @@ import { ArrowRight, Briefcase, CalendarCheck, CalendarX2, CircleCheck, CircleX,
 import { FUSEAU_HORAIRE } from "@/lib/constantes";
 import { formaterMinutes } from "@/lib/metier/compteurs/format";
 import { jourDansFuseau } from "@/lib/metier/dates";
-import { minutesVersHeure } from "@/lib/metier/programme";
+import { heureLisible } from "@/lib/metier/programme";
 import { statutJourDetail, type StatutJourDetail } from "@/lib/metier/statut-jour-detail";
 import { cn } from "@/lib/utils";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
@@ -55,7 +55,7 @@ export function HoraireJour({ jour }: { jour: JourDetail }) {
 /** Entrée et sortie retenues (« 08:15 → 17:00 »), sortie manquante signalée par une icône et un texte. */
 export function PresenceJour({ jour }: { jour: JourDetail }) {
   if (jour.entree === null) return <span className="text-texte-secondaire">{textes.aucun}</span>;
-  const entree = minutesVersHeure(jour.entree);
+  const entree = heureLisible(jour.entree);
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <span className={HEURE}>{entree}</span>
@@ -69,7 +69,7 @@ export function PresenceJour({ jour }: { jour: JourDetail }) {
           {textes.sortieManquante}
         </span>
       ) : (
-        <span className={HEURE}>{minutesVersHeure(jour.sortie)}</span>
+        <span className={HEURE}>{heureLisible(jour.sortie)}</span>
       )}
     </span>
   );

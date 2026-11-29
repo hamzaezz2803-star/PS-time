@@ -101,5 +101,8 @@ describe("durée de nuit (21 h à 6 h)", () => {
     assert.equal(minutesDeNuit(840, 1350, 360, 1260), 90);
     assert.equal(minutesDeNuit(480, 1020, 360, 1260), 0);
     assert.equal(minutesDeNuit(480, null, 360, 1260), null);
+    // Service de nuit 22:00 → 06:00 le lendemain (26:00 = 02:00, 30:00 = 06:00).
+    assert.equal(minutesDeNuit(1320, 1800, 360, 1260), 480);
+    assert.equal(minutesDeNuit(1320, 1860, 360, 1260), 480);
   });
 });

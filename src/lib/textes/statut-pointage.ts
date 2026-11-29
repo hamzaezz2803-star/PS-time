@@ -1,5 +1,5 @@
 /** Libellés des résultats de pointage (comparaison avec le profil horaire du jour). */
-import { formaterEcart, minutesVersHeure } from "@/lib/metier/programme";
+import { formaterEcart, heureLisible } from "@/lib/metier/programme";
 import type { CodeStatut, StatutPointage } from "@/lib/metier/statut-pointage";
 
 const LIBELLES: Record<CodeStatut, (ecart: string) => string> = {
@@ -47,7 +47,7 @@ export function libelleStatut(statut: StatutPointage): string {
 export function libelleService(statut: StatutPointage): string | null {
   const profil = statut.profil;
   if (!profil) return null;
-  const valide = statut.pointValide === undefined ? [] : [`validé ${minutesVersHeure(statut.pointValide)}`];
+  const valide = statut.pointValide === undefined ? [] : [`validé ${heureLisible(statut.pointValide)}`];
   return [profil.code, profil.nom, ...valide].join(" · ");
 }
 

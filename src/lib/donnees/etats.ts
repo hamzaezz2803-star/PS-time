@@ -9,7 +9,7 @@ import { jourEtMinuteLocaux } from "@/lib/metier/dates";
 import { etatSolde } from "@/lib/metier/droits-conges";
 import { joursDeLaSaisie, lignesPresences, type Etat } from "@/lib/metier/etats";
 import type { ResumeJour } from "@/lib/metier/resume-jour";
-import { formaterDuree, minutesVersHeure } from "@/lib/metier/programme";
+import { formaterDuree, heureLisible, minutesVersHeure } from "@/lib/metier/programme";
 import { motifContient } from "@/lib/metier/recherche";
 import { TEXTES_DROITS_CONGES } from "@/lib/textes/droits-conges";
 import { TEXTES_ETATS } from "@/lib/textes/etats";
@@ -26,7 +26,7 @@ export type TableauEtat = { lignes: string[][]; estTronque: boolean };
 
 const { valeurs } = TEXTES_ETATS;
 const duree = (minutes: number | null) => (minutes === null ? "" : formaterDuree(minutes));
-const heure = (minutes: number | null) => (minutes === null ? "" : minutesVersHeure(minutes));
+const heure = (minutes: number | null) => (minutes === null ? "" : heureLisible(minutes));
 const nombre = (valeur: number) => String(valeur).replace(".", ",");
 const limiter = (lignes: string[][]): TableauEtat => ({ lignes: lignes.slice(0, RAPPORT_LIGNES_MAX), estTronque: lignes.length > RAPPORT_LIGNES_MAX });
 

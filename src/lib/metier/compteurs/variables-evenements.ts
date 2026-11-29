@@ -79,9 +79,9 @@ export function variablesEvenementsDuJour(journee: Omit<JourneeEvenements, "even
   return valeurs;
 }
 
-/** Minutes de présence (de l'entrée à la sortie) comprises dans la nuit : avant 6 h et après 21 h. */
+/** Minutes de présence (de l'entrée à la sortie) comprises dans la nuit : avant 6 h, et de 21 h à 6 h le lendemain (service de nuit, minutes au-delà de 24:00). */
 export function minutesDeNuit(entree: number | null, sortie: number | null, finMatin: number, debutSoir: number): number | null {
   if (entree === null || sortie === null) return null;
   const chevauchement = (debut: number, fin: number) => Math.max(0, Math.min(sortie, fin) - Math.max(entree, debut));
-  return chevauchement(0, finMatin) + chevauchement(debutSoir, 24 * 60);
+  return chevauchement(0, finMatin) + chevauchement(debutSoir, 24 * 60 + finMatin);
 }

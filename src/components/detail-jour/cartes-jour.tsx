@@ -7,7 +7,7 @@ import { CHEMIN_PHOTO_POINTAGE } from "@/lib/constantes";
 import { formaterHeure, formaterJour, initiales } from "@/lib/formats";
 import { lienCarte } from "@/lib/metier/pointage-distance";
 import { formaterMinutes } from "@/lib/metier/compteurs/format";
-import { minutesVersHeure } from "@/lib/metier/programme";
+import { heureLisible } from "@/lib/metier/programme";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 import type { DetailJour } from "@/types";
 import { AjoutPointageJour, SuppressionPointageJour } from "./correction-pointages";
@@ -68,7 +68,7 @@ export function CarteHoraire({ horaire }: { horaire: DetailJour["horaire"] }) {
       </Carte>
     );
   }
-  const heure = (minute: number | null) => (minute === null ? <span className="text-attention">{t.manquant}</span> : minutesVersHeure(minute));
+  const heure = (minute: number | null) => (minute === null ? <span className="text-attention">{t.manquant}</span> : heureLisible(minute));
   return (
     <Carte titre={t.titre} Icone={CalendarClock}>
       <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -78,7 +78,7 @@ export function CarteHoraire({ horaire }: { horaire: DetailJour["horaire"] }) {
         <Pastille ton="neutre" Icone={horaire.estDynamique ? Sparkles : CalendarClock}>{horaire.estDynamique ? t.dynamique : t.rotation}</Pastille>
       </div>
       <dl className="divide-y divide-bordure">
-        <Ligne libelle={t.prevu}>{t.plage(minutesVersHeure(horaire.debutPrevu), minutesVersHeure(horaire.finPrevue))}</Ligne>
+        <Ligne libelle={t.prevu}>{t.plage(heureLisible(horaire.debutPrevu), heureLisible(horaire.finPrevue))}</Ligne>
         <Ligne libelle={t.duree}>{formaterMinutes(horaire.dureePrevue)}</Ligne>
         <Ligne libelle={t.entree}>{heure(horaire.entree)}</Ligne>
         <Ligne libelle={t.sortie}>{heure(horaire.sortie)}</Ligne>
