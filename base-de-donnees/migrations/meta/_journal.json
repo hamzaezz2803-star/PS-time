@@ -78,6 +78,13 @@
       "when": 1795879075859,
       "tag": "0010_entreprise",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795958264654,
+      "tag": "0011_profil_utilisateur",
+      "breakpoints": true
     }
   ]
 }

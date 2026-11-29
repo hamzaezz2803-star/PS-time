@@ -59,8 +59,10 @@ export const utilisateurs = pgTable(
     email: varchar("email", { length: 254 }).notNull(),
     emailVerifie: boolean("email_verifie").notNull().default(false),
     nom: varchar("nom", { length: 100 }).notNull(),
-    // Exigée par Better Auth ; non collectée pour l'instant (reste vide).
+    // Exigée par Better Auth. Adresse versionnée de la photo de profil (Mon profil), vide sans photo.
     image: varchar("image", { length: 500 }),
+    // Téléphone facultatif saisi dans Mon profil (E.164).
+    telephone: varchar("telephone", { length: 16 }),
     doitChangerMotDePasse: boolean("doit_changer_mot_de_passe")
       .notNull()
       .default(true),
@@ -87,6 +89,7 @@ export const utilisateurs = pgTable(
       sql`${table.identifiant} = lower(${table.identifiant})`,
     ),
     check("utilisateurs_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
+    check("utilisateurs_telephone", sql`${table.telephone} IS NULL OR ${table.telephone} ~ '^[+][1-9][0-9]{7,14}$'`),
   ],
 );
 
@@ -500,6 +503,25 @@ export const photosEmployes = pgTable(
   (table) => [
     check("photos_employes_type_mime", sql`${table.typeMime} IN ('image/jpeg', 'image/png', 'image/webp')`),
     check("photos_employes_taille", sql`${table.tailleOctets} BETWEEN 1 AND 524288`),
+  ],
+);
+
+/** Photo de profil d'un compte (Mon profil), une au plus : mêmes règles que celle d'un employé. */
+export const photosUtilisateurs = pgTable(
+  "photos_utilisateurs",
+  {
+    utilisateurId: uuid("utilisateur_id")
+      .primaryKey()
+      .references(() => utilisateurs.id, { onDelete: "cascade" }),
+    typeMime: varchar("type_mime", { length: 20 }).notNull(),
+    contenu: binaire("contenu").notNull(),
+    tailleOctets: int("taille_octets").notNull(),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    check("photos_utilisateurs_type_mime", sql`${table.typeMime} IN ('image/jpeg', 'image/png', 'image/webp')`),
+    check("photos_utilisateurs_taille", sql`${table.tailleOctets} BETWEEN 1 AND 524288`),
   ],
 );
 

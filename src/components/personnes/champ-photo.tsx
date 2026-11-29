@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, LoaderCircle, Trash2, Undo2, UserRound } from "lucide-react";
 import { Bouton } from "@/components/ui/bouton";
 import { MessageErreur } from "@/components/ui/message-erreur";
-import { CHEMIN_PHOTO_EMPLOYE, PHOTO_TAILLE_MAX_OCTETS } from "@/lib/constantes";
+import { PHOTO_TAILLE_MAX_OCTETS } from "@/lib/constantes";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import { redimensionnerPhoto } from "./redimensionner-photo";
 
@@ -12,9 +12,9 @@ const { photo: textes, erreurs } = TEXTES_PERSONNES;
 
 /**
  * Photo de profil dans le formulaire : aperçu, choix (recadrée et allégée avant l'envoi),
- * retrait. Le fichier préparé est placé dans le champ caché « photo » envoyé avec le formulaire.
+ * retrait (`photoActuelle` : adresse de la photo enregistrée, versionnée). Le fichier préparé est placé dans le champ caché « photo » envoyé avec le formulaire.
  */
-export function ChampPhoto({ employeId, photoModifieeLe, erreur }: { employeId?: string; photoModifieeLe: Date | null; erreur?: string }) {
+export function ChampPhoto({ photoActuelle, erreur }: { photoActuelle: string | null; erreur?: string }) {
   const champEnvoye = useRef<HTMLInputElement>(null);
   const champChoix = useRef<HTMLInputElement>(null);
   const [apercu, setApercu] = useState<string | null>(null);
@@ -29,7 +29,6 @@ export function ChampPhoto({ employeId, photoModifieeLe, erreur }: { employeId?:
     };
   }, [apercu]);
 
-  const photoActuelle = employeId && photoModifieeLe ? `${CHEMIN_PHOTO_EMPLOYE(employeId)}?v=${new Date(photoModifieeLe).getTime()}` : null;
   const imageAffichee = apercu ?? (estRetiree ? null : photoActuelle);
 
   const choisir = async (fichier: File | undefined) => {

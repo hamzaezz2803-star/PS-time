@@ -101,6 +101,9 @@ export const CHEMIN_CONNEXION = "/connexion";
 export const PARAMETRE_MOT_DE_PASSE_CHANGE = "motDePasseChange";
 export const CHEMIN_ESPACE = "/espace";
 export const CHEMIN_CHANGER_MOT_DE_PASSE = "/changer-mot-de-passe";
+export const CHEMIN_PROFIL = "/profil";
+/** Photo de profil du compte connecté (jamais celle d'un autre compte). */
+export const CHEMIN_PHOTO_PROFIL = "/profil/photo";
 export const CHEMIN_DEPARTEMENTS = "/personnel/departements";
 
 /** Sites (entreprises ou établissements) gérés par l'installation. */
@@ -385,7 +388,7 @@ export const FORMAT_SAUVEGARDE = 2;
 /** Jamais sauvegardées : sessions ouvertes et jetons temporaires (on pourrait s'en servir pour se connecter). */
 export const TABLES_JAMAIS_SAUVEGARDEES = ["sessions", "verifications"] as const;
 /** Comptes de connexion : sauvegardés seulement si la case « comptes » est cochée. */
-export const TABLES_COMPTES = ["utilisateurs", "comptes", "autorisations_pages"] as const;
+export const TABLES_COMPTES = ["utilisateurs", "comptes", "autorisations_pages", "photos_utilisateurs"] as const;
 export const TAILLE_MAX_IMPORT_OCTETS = 100 * 1024 * 1024;
 export const MOT_CONFIRMATION_IMPORT = "IMPORTER";
 export const LIGNES_PAR_LECTURE_SAUVEGARDE = 500;
