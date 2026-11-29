@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { LONGUEUR_MAX_NOM_PROGRAMME, PLAGES_PAR_PROFIL_MAX, REPAS_MAX_MINUTES, TYPES_PROFIL } from "@/lib/constantes";
-import { MINUTES_PAR_JOUR } from "@/lib/metier/programme";
+import { FIN_PROFIL_MAX_MINUTES } from "@/lib/metier/programme";
 import { TYPES_PLAGE, verifierPlages, type Plage } from "@/lib/metier/profil-horaire";
 import { TEXTES_PROFILS } from "@/lib/textes/profils-horaires";
 import type { ProfilHoraire, Resultat } from "@/types";
@@ -8,12 +8,12 @@ import { lireTexte, nomObligatoire, premieresErreurs } from "./commun";
 
 const { erreurs } = TEXTES_PROFILS;
 
-/** « 08:30 » donne 510 ; « 24:00 » donne 1440 (fin de journée). Invalide : null. */
+/** « 08:30 » donne 510 ; « 24:00 » donne 1440 ; « 30:00 » donne 1800 (06:00 le lendemain, service de nuit, jusqu'à 48:00). Invalide : null. */
 export function heureDePlage(saisie: string): number | null {
   const correspondance = /^(\d{1,2}):(\d{2})$/.exec(saisie.trim());
   if (!correspondance) return null;
   const minutes = Number(correspondance[1]) * 60 + Number(correspondance[2]);
-  return Number(correspondance[2]) < 60 && minutes <= MINUTES_PAR_JOUR ? minutes : null;
+  return Number(correspondance[2]) < 60 && minutes <= FIN_PROFIL_MAX_MINUTES ? minutes : null;
 }
 
 const repas = z

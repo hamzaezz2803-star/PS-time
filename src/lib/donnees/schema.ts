@@ -626,7 +626,7 @@ export const profilsHoraires = pgTable(
 );
 
 /**
- * Plages d'un profil : de `debut` à `fin` (minutes depuis minuit, fin exclue, 1440 = 24:00).
+ * Plages d'un profil : de `debut` à `fin` (minutes depuis minuit, fin exclue, 1440 = 24:00 ; jusqu'à 2880 = 24:00 le lendemain pour un service de nuit).
  * Bout à bout de 00:00 à 24:00 (vérifié par l'application). Supprimées avec leur profil.
  */
 export const plagesProfils = pgTable(
@@ -644,7 +644,7 @@ export const plagesProfils = pgTable(
   },
   (table) => [
     uniqueIndex("plages_profils_profil_debut_idx").on(table.profilId, table.debutMinutes),
-    check("plages_profils_bornes", sql`${table.debutMinutes} BETWEEN 0 AND 1439 AND ${table.finMinutes} BETWEEN 1 AND 1440 AND ${table.finMinutes} > ${table.debutMinutes}`),
+    check("plages_profils_bornes", sql`${table.debutMinutes} BETWEEN 0 AND 2879 AND ${table.finMinutes} BETWEEN 1 AND 2880 AND ${table.finMinutes} > ${table.debutMinutes}`),
     check(
       "plages_profils_type_valide",
       sql`${table.type} IN ('interdite', 'neutralisee', 'variable', 'fixe', 'repas', 'retard_tolere')`,

@@ -4,6 +4,8 @@
  */
 
 export const MINUTES_PAR_JOUR = 1440;
+/** Fin la plus tardive d'un profil : 24:00 le lendemain (service de nuit). */
+export const FIN_PROFIL_MAX_MINUTES = 2 * MINUTES_PAR_JOUR;
 const MILLISECONDES_PAR_JOUR = 86_400_000;
 const JOURS_PAR_SEMAINE = 7;
 

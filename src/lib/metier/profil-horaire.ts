@@ -5,7 +5,7 @@
  * Exemple « journée de 8 h » : 00-07 Interdite, 07-08 Variable, 08-12 Fixe, 12-14 Repas,
  * 14-18 Fixe, 18-19 Variable, 19-24 Interdite. Théorique = somme des plages fixes = 8 h.
  */
-import { MINUTES_PAR_JOUR } from "./programme.ts";
+import { FIN_PROFIL_MAX_MINUTES, MINUTES_PAR_JOUR } from "./programme.ts";
 
 export const TYPES_PLAGE = ["interdite", "neutralisee", "variable", "fixe", "repas", "retard_tolere"] as const;
 export type TypePlage = (typeof TYPES_PLAGE)[number];
@@ -27,7 +27,8 @@ export const PLAGES_JOURNEE_TYPE: Plage[] = [
 export type ErreurPlages = "vide" | "trou" | "duree_nulle" | "pas_de_fixe";
 
 /**
- * Vérifie le découpage : plages bout à bout de 00:00 à 24:00, chacune de durée positive,
+ * Vérifie le découpage : plages bout à bout de 00:00 à 24:00, ou au-delà jusqu'au lendemain (service
+ * de nuit : la dernière plage peut finir après minuit, jusqu'à 48:00), chacune de durée positive,
  * et au moins une plage fixe (sinon le théorique serait nul). Renvoie l'erreur, ou null.
  */
 export function verifierPlages(plages: Plage[]): ErreurPlages | null {
@@ -38,7 +39,7 @@ export function verifierPlages(plages: Plage[]): ErreurPlages | null {
     if (plage.fin <= plage.debut) return "duree_nulle";
     attendu = plage.fin;
   }
-  if (attendu !== MINUTES_PAR_JOUR) return "trou";
+  if (attendu < MINUTES_PAR_JOUR || attendu > FIN_PROFIL_MAX_MINUTES) return "trou";
   return plages.some((plage) => plage.type === "fixe") ? null : "pas_de_fixe";
 }
 
@@ -52,7 +53,7 @@ export function dureeRepasMinutes(plages: Plage[]): number {
   return Math.max(0, ...plages.filter((plage) => plage.type === "repas").map((plage) => plage.fin - plage.debut));
 }
 
-/** Plage qui contient la minute donnée (0 à 1439). */
+/** Plage qui contient la minute donnée (0 à 1439, ou au-delà le lendemain d'un service de nuit). */
 export function plageA(plages: Plage[], minute: number): Plage | null {
   return plages.find((plage) => minute >= plage.debut && minute < plage.fin) ?? null;
 }
