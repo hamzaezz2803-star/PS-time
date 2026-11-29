@@ -15,7 +15,6 @@ export const TEXTES_PLANNING = {
     departement: "Département",
     tousDepartements: "Tous les départements",
     recherche: "Rechercher",
-    exempleRecherche: "Nom ou matricule",
     employe: "Employé",
     choisirEmploye: "Choisir un employé",
     aucunEmploye: "Aucun employé ne correspond",

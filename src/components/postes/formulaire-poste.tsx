@@ -53,7 +53,6 @@ export function FormulairePoste({
           nom="code"
           libelle={textes.code}
           defaultValue={poste?.code ?? ""}
-          placeholder={textes.exempleCode}
           maxLength={LONGUEUR_MAX_CODE_POSTE}
           autoComplete="off"
           spellCheck={false}
@@ -64,7 +63,6 @@ export function FormulairePoste({
           nom="nom"
           libelle={textes.nom}
           defaultValue={poste?.nom ?? ""}
-          placeholder={textes.exempleNom}
           maxLength={LONGUEUR_MAX_NOM_POSTE}
           autoComplete="off"
           required

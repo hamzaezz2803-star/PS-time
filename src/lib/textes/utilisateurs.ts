@@ -29,9 +29,7 @@ export const TEXTES_UTILISATEURS = {
   vous: "vous",
   champs: {
     nom: "Nom complet",
-    exempleNom: "Par exemple : Yassine Alaoui",
     identifiant: "Identifiant de connexion",
-    exempleIdentifiant: "Par exemple : y.alaoui",
     motDePasse: "Mot de passe provisoire",
     nouveauMotDePasse: "Nouveau mot de passe provisoire",
     confirmation: "Confirmer le mot de passe",

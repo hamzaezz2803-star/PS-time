@@ -23,13 +23,6 @@ export const TEXTES_ENTREPRISE = {
     identifiantFiscal: "Identifiant fiscal (IF)",
     numeroCnss: "N° d'affiliation CNSS",
   },
-  exemples: {
-    nom: "Par exemple : Atlas Industrie",
-    telephone: "05 22 00 00 00",
-    email: "contact@entreprise.ma",
-    ice: "001234567000089",
-    registreCommerce: "Casablanca 123456",
-  },
   logo: {
     libelle: "Logo de l'entreprise",
     aucun: "Aucun logo",

@@ -57,7 +57,6 @@ function ContenuRotation({ etat, rotation, options }: { etat: EtatFormulaireList
         nom="nom"
         libelle={textes.nom}
         defaultValue={valeurSaisie(etat, "nom", rotation?.nom ?? "")}
-        placeholder={textes.exempleNom}
         maxLength={LONGUEUR_MAX_NOM_PROGRAMME}
         autoComplete="off"
         required

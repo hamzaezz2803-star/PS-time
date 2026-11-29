@@ -93,7 +93,6 @@ export function FormulaireConnexion() {
               spellCheck={false}
               maxLength={LONGUEUR_MAX_IDENTIFIANT}
               defaultValue={saisie.identifiant}
-              placeholder={champs.identifiant.exemple}
               required
               aria-invalid={erreurIdentifiant ? true : undefined}
               aria-describedby={erreurIdentifiant ? "erreur-identifiant" : undefined}

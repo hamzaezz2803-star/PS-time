@@ -64,7 +64,6 @@ export function FormulaireUtilisateur({ element, onTermine, onAnnuler }: Proprie
             nom="nom"
             libelle={champs.nom}
             defaultValue={valeurSaisie(etat, "nom", element?.nomComplet ?? "")}
-            placeholder={champs.exempleNom}
             maxLength={LONGUEUR_MAX_NOM_UTILISATEUR}
             autoComplete="off"
             required
@@ -81,7 +80,6 @@ export function FormulaireUtilisateur({ element, onTermine, onAnnuler }: Proprie
               nom="identifiant"
               libelle={champs.identifiant}
               defaultValue={valeurSaisie(etat, "identifiant", "")}
-              placeholder={champs.exempleIdentifiant}
               maxLength={LONGUEUR_MAX_IDENTIFIANT}
               autoComplete="off"
               autoCapitalize="none"

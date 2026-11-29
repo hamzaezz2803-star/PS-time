@@ -70,7 +70,6 @@ export function EditeurFormule({
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"
-          placeholder={textes.exempleFormule}
           aria-invalid={erreur ? true : undefined}
           aria-describedby="etat-formule"
           className={cn(TEXTE_COMMUN, "relative block min-h-32 w-full resize-y bg-transparent text-transparent caret-texte outline-none placeholder:text-texte-secondaire selection:bg-primaire/20")}

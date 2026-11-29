@@ -48,8 +48,8 @@ export function InformationsEmploye({
           {lignes.map((ligne, index) => (
             // Les erreurs du serveur sont rangées par position de la ligne dans la saisie.
             <li key={ligne.cle} aria-label={textes.ligne(index + 1)} className="grid items-start gap-3 rounded-lg border border-bordure bg-fond p-3 sm:grid-cols-[1fr_1fr_auto]">
-              <ChampFormulaire nom={`information_${index}_libelle`} nomEnvoi="informationLibelle" libelle={textes.libelle} defaultValue={ligne.libelle} placeholder={textes.exempleLibelle} maxLength={LONGUEUR_MAX_LIBELLE_INFORMATION} autoComplete="off" erreur={erreurs?.[`information_${index}_libelle`]} />
-              <ChampFormulaire nom={`information_${index}_valeur`} nomEnvoi="informationValeur" libelle={textes.valeur} defaultValue={ligne.valeur} placeholder={textes.exempleValeur} maxLength={LONGUEUR_MAX_VALEUR_INFORMATION} autoComplete="off" erreur={erreurs?.[`information_${index}_valeur`]} />
+              <ChampFormulaire nom={`information_${index}_libelle`} nomEnvoi="informationLibelle" libelle={textes.libelle} defaultValue={ligne.libelle} maxLength={LONGUEUR_MAX_LIBELLE_INFORMATION} autoComplete="off" erreur={erreurs?.[`information_${index}_libelle`]} />
+              <ChampFormulaire nom={`information_${index}_valeur`} nomEnvoi="informationValeur" libelle={textes.valeur} defaultValue={ligne.valeur} maxLength={LONGUEUR_MAX_VALEUR_INFORMATION} autoComplete="off" erreur={erreurs?.[`information_${index}_valeur`]} />
               <button
                 type="button"
                 onClick={() => retirer(ligne.cle)}

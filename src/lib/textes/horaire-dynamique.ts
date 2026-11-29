@@ -66,7 +66,6 @@ export const TEXTES_HORAIRE_DYNAMIQUE = {
   employesEnregistres: (n: number) =>
     n === 0 ? "Plus aucun employé n'utilise l'horaire dynamique." : n === 1 ? "1 employé utilise l'horaire dynamique." : `${n} employés utilisent l'horaire dynamique.`,
   rechercher: "Rechercher un employé",
-  exempleRecherche: "Nom ou matricule",
   selectionnes: (n: number) => (n <= 1 ? `${n} sélectionné` : `${n} sélectionnés`),
   aucunEmploye: "Aucun employé pour l'instant. Ajoutez-en dans Personnel > Personnes.",
   aucunResultat: "Aucun employé ne correspond à cette recherche.",

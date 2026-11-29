@@ -73,7 +73,7 @@ export function FormulairePointage({
             <ChampFormulaire nom="heure" libelle={textes.heure} type="time" required defaultValue={valeurSaisie(etat, "heure", formaterHeure(maintenant))} erreur={erreurs?.heure} className="tabular-nums" />
             <ChampSelection nom="etat" libelle={textes.etat} options={OPTIONS_ETAT} defaultValue={valeurSaisie(etat, "etat", ETATS_POINTAGE[0])} required erreur={erreurs?.etat} />
           </div>
-          <ChampFormulaire nom="remarque" libelle={textes.remarque} defaultValue={valeurSaisie(etat, "remarque", "")} placeholder={textes.exempleRemarque} maxLength={LONGUEUR_MAX_REMARQUE_POINTAGE} autoComplete="off" erreur={erreurs?.remarque} />
+          <ChampFormulaire nom="remarque" libelle={textes.remarque} defaultValue={valeurSaisie(etat, "remarque", "")} maxLength={LONGUEUR_MAX_REMARQUE_POINTAGE} autoComplete="off" erreur={erreurs?.remarque} />
         </SectionFormulaire>
       </div>
 

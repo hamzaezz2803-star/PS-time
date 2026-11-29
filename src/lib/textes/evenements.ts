@@ -9,7 +9,7 @@ export const TEXTES_EVENEMENTS = {
   total: (n: number) => (n <= 1 ? `${n} événement` : `${n} événements`),
   nouveau: "Nouvel événement",
   vide: "Aucun événement pour l'instant.",
-  videAction: "Créez le premier avec « Nouvel événement » (ex. CP, Congé payé).",
+  videAction: "Créez le premier avec « Nouvel événement ».",
   titreCreation: "Nouvel événement",
   titreModification: (nom: string) => `Modifier « ${nom} »`,
   titreSuppression: "Supprimer l'événement",
@@ -33,7 +33,6 @@ export const TEXTES_EVENEMENTS = {
   champs: {
     code: "Code",
     nom: "Libellé",
-    exempleNom: "Par exemple : Congé payé",
     type: "Type",
     uniteSaisie: "Saisie",
     dureeHeures: "Nombre d'heures",

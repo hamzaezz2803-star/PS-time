@@ -54,7 +54,6 @@ export const TEXTES_HISTORIQUE = {
     action: "Action",
     toutesActions: "Toutes les actions",
     recherche: "Recherche",
-    exempleRecherche: "Nom, identifiant, élément...",
     rechercher: "Rechercher",
     reinitialiser: "Réinitialiser",
     periodeRapide: "Période :",

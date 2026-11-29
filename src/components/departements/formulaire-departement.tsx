@@ -46,7 +46,6 @@ export function FormulaireDepartement({
           nom="nom"
           libelle={textes.nom}
           defaultValue={departement?.nom ?? ""}
-          placeholder={textes.exempleNom}
           maxLength={LONGUEUR_MAX_NOM_DEPARTEMENT}
           autoComplete="off"
           required

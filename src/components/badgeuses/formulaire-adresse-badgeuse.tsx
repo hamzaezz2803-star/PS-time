@@ -47,7 +47,6 @@ export function FormulaireAdresseBadgeuse({ surTrouvee }: { surTrouvee: (etat: E
         <ChampFormulaire
           nom="adresse-badgeuse"
           libelle={textes.ajout.libelle}
-          placeholder={textes.ajout.exemple}
           inputMode="decimal"
           autoComplete="off"
           maxLength={15}

@@ -116,7 +116,7 @@ export function GestionArbre<T extends ElementArbre>({
         onNouveau={() => ouvrir({ type: "creation" })}
         recherche={
           elements.length > 0 && (
-            <ChampRecherche id="recherche-arbre" libelle={TEXTES_LISTE.rechercher} valeur={recherche} onChange={setRecherche} placeholder={TEXTES_LISTE.exempleRecherche} className="sm:max-w-sm" />
+            <ChampRecherche id="recherche-arbre" libelle={TEXTES_LISTE.rechercher} valeur={recherche} onChange={setRecherche} className="sm:max-w-sm" />
           )
         }
       >

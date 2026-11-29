@@ -85,7 +85,6 @@ export function EditeurPlages({ initiales, erreur }: { initiales: LignePlage[]; 
               value={ligne.fin}
               onChange={(evenement) => changer(rang, { fin: evenement.target.value })}
               inputMode="numeric"
-              placeholder="HH:MM"
               maxLength={5}
               className={cn(CHAMP, "w-24 tabular-nums")}
             />

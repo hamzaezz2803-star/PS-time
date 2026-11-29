@@ -11,14 +11,12 @@ export function ChampRecherche({
   libelle,
   valeur,
   onChange,
-  placeholder,
   className,
 }: {
   id: string;
   libelle: string;
   valeur: string;
   onChange: (valeur: string) => void;
-  placeholder?: string;
   className?: string;
 }) {
   return (
@@ -30,7 +28,6 @@ export function ChampRecherche({
         aria-label={libelle}
         value={valeur}
         onChange={(evenement) => onChange(evenement.target.value)}
-        placeholder={placeholder}
         autoComplete="off"
         className="ps-9 pe-10 [&::-webkit-search-cancel-button]:hidden"
       />

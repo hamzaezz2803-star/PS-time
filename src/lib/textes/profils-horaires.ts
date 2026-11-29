@@ -22,7 +22,6 @@ export const TEXTES_PROFILS = {
   champs: {
     code: "Code",
     nom: "Libellé",
-    exempleNom: "Par exemple : Journée de 8 h",
     type: "Type de journée",
     estBadge: "L'employé doit badger",
     plages: "Plages de la journée",

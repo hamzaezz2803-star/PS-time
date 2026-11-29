@@ -18,7 +18,6 @@ export const TEXTES_RAPPORT = {
     septJours: "7 derniers jours",
     trenteJours: "30 derniers jours",
     filtrer: "Filtrer par nom ou matricule",
-    exempleFiltre: "Nom ou matricule",
   },
   exporter: { excel: "Export Excel", pdf: "Export PDF" },
 

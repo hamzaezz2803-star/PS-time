@@ -31,7 +31,6 @@ export const TEXTES_ABSENCES = {
   filtres: {
     titre: "Filtrer les absences",
     employe: pointages.filtres.employe,
-    exempleEmploye: pointages.filtres.exempleEmploye,
     jour: "Jour concerné",
     rechercher: pointages.filtres.rechercher,
     effacer: pointages.filtres.effacer,
@@ -46,7 +45,6 @@ export const TEXTES_ABSENCES = {
   sectionEmployes: "Employés concernés",
   sectionEvenement: "Événement et période",
   rechercher: pointages.rechercher,
-  exempleRecherche: pointages.exempleRecherche,
   filtreDepartement: pointages.filtreDepartement,
   tousDepartements: pointages.tousDepartements,
   selectionnes: pointages.selectionnes,
@@ -65,7 +63,6 @@ export const TEXTES_ABSENCES = {
   de: "De",
   a: "À",
   remarque: "Remarque",
-  exempleRemarque: "Par exemple : certificat médical reçu",
   enregistrer: "Enregistrer",
   enregistrementEnCours: "Enregistrement...",
   annuler: "Annuler",

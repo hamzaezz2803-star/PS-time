@@ -61,7 +61,7 @@ export function FormulaireEntreprise({ actuelle }: { actuelle: FicheEntreprise |
   }, ETAT_INITIAL);
   const erreurs = etat.erreursChamps;
 
-  const champ = (nom: ChampEntreprise, proprietes: { type?: string; maxLength?: number; autoComplete?: string; inputMode?: "numeric" | "tel" | "email"; placeholder?: string; required?: boolean } = {}) => (
+  const champ = (nom: ChampEntreprise, proprietes: { type?: string; maxLength?: number; autoComplete?: string; inputMode?: "numeric" | "tel" | "email"; required?: boolean } = {}) => (
     <ChampFormulaire
       nom={nom}
       libelle={textes.champs[nom]}
@@ -79,18 +79,18 @@ export function FormulaireEntreprise({ actuelle }: { actuelle: FicheEntreprise |
       </Carte>
 
       <Carte titre={textes.sections.identite}>
-        {champ("nom", { maxLength: LONGUEUR_MAX_NOM_ENTREPRISE, autoComplete: "organization", placeholder: textes.exemples.nom, required: true })}
+        {champ("nom", { maxLength: LONGUEUR_MAX_NOM_ENTREPRISE, autoComplete: "organization", required: true })}
         {champ("adresse", { maxLength: LONGUEUR_MAX_ADRESSE_ENTREPRISE, autoComplete: "street-address" })}
         <div className="grid gap-4 sm:grid-cols-2">
-          {champ("telephone", { type: "tel", inputMode: "tel", autoComplete: "tel", placeholder: textes.exemples.telephone })}
-          {champ("email", { type: "email", inputMode: "email", maxLength: LONGUEUR_MAX_EMAIL, autoComplete: "email", placeholder: textes.exemples.email })}
+          {champ("telephone", { type: "tel", inputMode: "tel", autoComplete: "tel" })}
+          {champ("email", { type: "email", inputMode: "email", maxLength: LONGUEUR_MAX_EMAIL, autoComplete: "email" })}
         </div>
       </Carte>
 
       <Carte titre={textes.sections.legal}>
         <div className="grid gap-4 sm:grid-cols-2">
-          {champ("ice", { inputMode: "numeric", maxLength: LONGUEUR_ICE + 4, placeholder: textes.exemples.ice })}
-          {champ("registreCommerce", { maxLength: LONGUEUR_MAX_RC, placeholder: textes.exemples.registreCommerce })}
+          {champ("ice", { inputMode: "numeric", maxLength: LONGUEUR_ICE + 4 })}
+          {champ("registreCommerce", { maxLength: LONGUEUR_MAX_RC })}
           {champ("identifiantFiscal", { inputMode: "numeric" })}
           {champ("numeroCnss", { inputMode: "numeric" })}
         </div>

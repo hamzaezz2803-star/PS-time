@@ -116,7 +116,6 @@ export function GestionListe<T extends { id: string; nom: string }>({
               libelle={TEXTES_LISTE.rechercher}
               valeur={recherche}
               onChange={setRecherche}
-              placeholder={TEXTES_LISTE.exempleRecherche}
               className="w-full sm:w-64"
             />
           )}

@@ -22,13 +22,12 @@ export function FiltresEmployes({ recherche, departements }: { recherche: Recher
       aria-label={textes.titre}
       className="grid gap-3 border-b border-bordure bg-fond/60 px-4 py-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-[1fr_1fr_1fr_auto] lg:items-end"
     >
-      <ChampFormulaire nom="nom" libelle={textes.nom} type="search" defaultValue={recherche.nom} placeholder={textes.exempleNom} maxLength={LONGUEUR_MAX_RECHERCHE} autoComplete="off" />
+      <ChampFormulaire nom="nom" libelle={textes.nom} type="search" defaultValue={recherche.nom} maxLength={LONGUEUR_MAX_RECHERCHE} autoComplete="off" />
       <ChampFormulaire
         nom="matricule"
         libelle={textes.matricule}
         type="search"
         defaultValue={recherche.matricule}
-        placeholder={textes.exempleMatricule}
         maxLength={LONGUEUR_MAX_RECHERCHE}
         autoComplete="off"
         className="font-mono"

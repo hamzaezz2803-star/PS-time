@@ -45,7 +45,6 @@ export const TEXTES_EXCEPTIONS = {
     filtres: {
       titre: "Filtrer les pointages",
       employe: "Employé (nom ou matricule)",
-      exempleEmploye: "Par exemple : Alami",
       jour: "Jour",
       rechercher: "Rechercher",
       effacer: "Effacer les filtres",
@@ -60,7 +59,6 @@ export const TEXTES_EXCEPTIONS = {
     sectionEmployes: "Employés concernés",
     sectionPointage: "Pointage",
     rechercher: "Rechercher un employé",
-    exempleRecherche: "Nom ou matricule...",
     filtreDepartement: "Département",
     tousDepartements: "Tous les départements",
     selectionnes: (n: number) => (n <= 1 ? `${n} sélectionné` : `${n} sélectionnés`),
@@ -72,7 +70,6 @@ export const TEXTES_EXCEPTIONS = {
     heure: "Heure",
     etat: "État",
     remarque: "Remarque",
-    exempleRemarque: "Par exemple : oubli de badge",
     enregistrer: "Enregistrer",
     enregistrerEtNouveau: "Enregistrer et nouveau",
     enregistrementEnCours: "Enregistrement...",

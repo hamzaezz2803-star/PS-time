@@ -12,7 +12,6 @@ export const TEXTES_DETAIL_JOUR = {
     departement: "Département",
     tousDepartements: "Tous les départements",
     recherche: "Rechercher",
-    exempleRecherche: "Nom ou matricule",
     employe: "Employé",
     choisirEmploye: "Choisir un employé",
     aucunEmploye: "Aucun employé ne correspond",

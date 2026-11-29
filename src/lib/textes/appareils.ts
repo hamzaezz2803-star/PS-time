@@ -45,7 +45,6 @@ export const TEXTES_APPAREILS = {
   ajout: {
     titre: "Badgeuse sur un autre réseau ?",
     libelle: "Adresse IP de la badgeuse",
-    exemple: "ex. 192.168.1.201",
     bouton: "Tester l'adresse",
     invalide: "Saisissez une adresse IP privée valable, par exemple 192.168.1.201.",
   },

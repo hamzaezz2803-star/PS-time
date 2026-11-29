@@ -34,7 +34,7 @@ function FormulaireAjout({ employeId, date, onTermine, onAnnuler }: { employeId:
           <ChampFormulaire nom="heure" libelle={textesPointage.heure} type="time" required defaultValue={valeurSaisie(etat, "heure", "")} erreur={erreurs?.heure ?? erreurs?.jour ?? erreurs?.employeIds} className="tabular-nums" data-focus-initial />
           <ChampSelection nom="etat" libelle={textesPointage.etat} options={OPTIONS_ETAT} defaultValue={valeurSaisie(etat, "etat", ETATS_POINTAGE[0])} required erreur={erreurs?.etat} />
         </div>
-        <ChampFormulaire nom="remarque" libelle={textesPointage.remarque} defaultValue={valeurSaisie(etat, "remarque", "")} placeholder={textesPointage.exempleRemarque} maxLength={LONGUEUR_MAX_REMARQUE_POINTAGE} autoComplete="off" erreur={erreurs?.remarque} />
+        <ChampFormulaire nom="remarque" libelle={textesPointage.remarque} defaultValue={valeurSaisie(etat, "remarque", "")} maxLength={LONGUEUR_MAX_REMARQUE_POINTAGE} autoComplete="off" erreur={erreurs?.remarque} />
       </div>
       <PiedFormulaire message={etat.message} enCours={enCours} libelle={textesPointage.enregistrer} libelleEnCours={textesPointage.enregistrementEnCours} libelleAnnuler={t.annuler} onAnnuler={onAnnuler} />
     </form>

@@ -28,7 +28,6 @@ export const TEXTES_ETATS = {
   filtres: {
     titre: "Filtrer l'état",
     employe: "Employé",
-    exempleEmploye: "Nom ou matricule",
   },
 
   tableau: {

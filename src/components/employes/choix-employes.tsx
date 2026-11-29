@@ -13,7 +13,6 @@ export type EmployeChoisissable = { id: string; nomComplet: string; matricule: s
 
 export type TextesChoixEmployes = {
   rechercher: string;
-  exempleRecherche: string;
   selectionnes: (nombre: number) => string;
   aucunEmploye: string;
   aucunResultat: string;
@@ -78,7 +77,7 @@ export function ChoixEmployes({
         </span>
       </div>
       <div className={cn("grid gap-2", departements && "sm:grid-cols-2")}>
-        <ChampRecherche id={`recherche-${nomChamp}`} libelle={textes.rechercher} valeur={recherche} onChange={setRecherche} placeholder={textes.exempleRecherche} />
+        <ChampRecherche id={`recherche-${nomChamp}`} libelle={textes.rechercher} valeur={recherche} onChange={setRecherche} />
         {departements && (
           <select
             aria-label={textes.filtreDepartement}

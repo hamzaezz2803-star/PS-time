@@ -70,7 +70,7 @@ function EvenementEtPeriode({ etat, evenements, aujourdhui }: { etat: EtatFormul
           <ChampFormulaire nom="a" libelle={textes.a} type="time" required defaultValue={valeurSaisie(etat, "a", "")} erreur={erreurs?.a} className="tabular-nums" />
         </div>
       )}
-      <ChampFormulaire nom="remarque" libelle={textes.remarque} defaultValue={valeurSaisie(etat, "remarque", "")} placeholder={textes.exempleRemarque} maxLength={LONGUEUR_MAX_REMARQUE_ABSENCE} autoComplete="off" erreur={erreurs?.remarque} />
+      <ChampFormulaire nom="remarque" libelle={textes.remarque} defaultValue={valeurSaisie(etat, "remarque", "")} maxLength={LONGUEUR_MAX_REMARQUE_ABSENCE} autoComplete="off" erreur={erreurs?.remarque} />
     </SectionFormulaire>
   );
 }

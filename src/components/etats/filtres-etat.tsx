@@ -51,7 +51,7 @@ export function FiltresEtat({ etat, recherche, departements, aujourdhui }: { eta
         </div>
         <div className="flex flex-col gap-2">
           <Etiquette htmlFor="etat-employe">{TEXTES_ETATS.filtres.employe}</Etiquette>
-          <input id="etat-employe" name="employe" type="search" defaultValue={recherche.employe} maxLength={LONGUEUR_MAX_RECHERCHE} placeholder={TEXTES_ETATS.filtres.exempleEmploye} autoComplete="off" className={CHAMP} />
+          <input id="etat-employe" name="employe" type="search" defaultValue={recherche.employe} maxLength={LONGUEUR_MAX_RECHERCHE} autoComplete="off" className={CHAMP} />
         </div>
         <Bouton type="submit" className="w-full lg:w-fit">
           <Search className="size-5" aria-hidden="true" />

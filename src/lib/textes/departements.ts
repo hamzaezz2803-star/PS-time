@@ -26,7 +26,6 @@ export const TEXTES_DEPARTEMENTS = {
     titreCreation: "Nouveau département",
     titreModification: (nom: string) => `Modifier « ${nom} »`,
     nom: "Nom du département",
-    exempleNom: "Par exemple : Logistique",
     parent: "Département parent",
     aucunParent: "Aucun (département principal)",
     enregistrer: "Enregistrer",

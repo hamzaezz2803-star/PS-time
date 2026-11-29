@@ -62,7 +62,7 @@ export function FiltresHistorique({ recherche, auteurs, aujourdhui }: { recherch
         </div>
         <div className="flex flex-col gap-2">
           <Etiquette htmlFor="historique-q">{textes.recherche}</Etiquette>
-          <input id="historique-q" name="q" type="search" defaultValue={recherche.texte} maxLength={LONGUEUR_MAX_RECHERCHE} placeholder={textes.exempleRecherche} className={CHAMP} />
+          <input id="historique-q" name="q" type="search" defaultValue={recherche.texte} maxLength={LONGUEUR_MAX_RECHERCHE} className={CHAMP} />
         </div>
         <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-3 xl:col-span-6 xl:justify-end">
           <Link
