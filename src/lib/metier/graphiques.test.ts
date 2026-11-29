@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { graduations, hauteurPourcent, segmentsCourbe } from "./graphiques.ts";
+import { graduations, hauteurPourcent, moyenneConnue, segmentsCourbe } from "./graphiques.ts";
 
 describe("graduations", () => {
   it("choisit un pas rond qui couvre le maximum", () => {
@@ -45,5 +45,14 @@ describe("segmentsCourbe", () => {
   it("ne donne aucun segment sans valeur", () => {
     assert.deepEqual(segmentsCourbe([null, null], 100), []);
     assert.deepEqual(segmentsCourbe([], 100), []);
+  });
+});
+
+describe("moyenneConnue", () => {
+  it("ignore les jours sans valeur, jamais comptés à 0", () => {
+    assert.equal(moyenneConnue([10, null, 20]), 15);
+    assert.equal(moyenneConnue([1, 2, 2]), 1.7);
+    assert.equal(moyenneConnue([null, null]), null);
+    assert.equal(moyenneConnue([]), null);
   });
 });

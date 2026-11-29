@@ -7,33 +7,36 @@ import { cn } from "@/lib/utils";
 import { InfobulleGraphique } from "./infobulle-graphique";
 import { TableauValeurs } from "./tableau-valeurs";
 
-const textes = TEXTES_PRESENCE.statistiques;
-const g = textes.graphiques;
-/** Axe fixe de 0 à 100 % : les jours restent comparables d'une période à l'autre. */
-const GRADUATIONS = [0, 25, 50, 75, 100];
+const g = TEXTES_PRESENCE.statistiques.graphiques;
 const ETIQUETTES_AXE_MAX = 10;
 
 type Proprietes = {
   id: string;
   titre: string;
+  /** Nom de la valeur tracée (légende, infobulle, tableau). */
+  nom: string;
   etiquettes: string[];
   etiquettesLongues: string[];
-  /** Taux de présence de chaque jour en %, null quand personne n'était attendu. */
-  taux: (number | null)[];
-  /** Taux de la période entière (même calcul que le chiffre clé), tracé en pointillé. */
+  /** Valeur de chaque jour, null quand elle n'a pas de sens (personne attendu) : la courbe est coupée. */
+  valeurs: (number | null)[];
+  /** Graduations de l'axe, de 0 au haut de l'axe. */
+  graduations: number[];
+  formaterAxe: (valeur: number) => string;
+  formater: (valeur: number | null) => string;
+  /** Moyenne de la période, tracée en pointillé. */
   moyenne: number | null;
 };
 
 /**
- * Courbe du taux de présence par jour, faite main en SVG : ligne de la moyenne, légende,
- * infobulle au survol et au clavier, tableau des valeurs. Un jour sans personne attendu coupe la courbe.
+ * Courbe d'un indicateur par jour, faite main en SVG : moyenne en pointillé, légende, infobulle au
+ * survol et au clavier, tableau des valeurs. Un jour sans valeur coupe la courbe (jamais tracé à 0).
  */
-export function CourbeTaux({ id, titre, etiquettes, etiquettesLongues, taux, moyenne }: Proprietes) {
+export function CourbeIndicateur({ id, titre, nom, etiquettes, etiquettesLongues, valeurs, graduations, formaterAxe, formater, moyenne }: Proprietes) {
   const [actif, setActif] = useState<number | null>(null);
-  const formater = (valeur: number | null) => (valeur === null ? g.personneAttendu : textes.pourcentage(valeur));
-  const segments = segmentsCourbe(taux, 100);
+  const haut = graduations[graduations.length - 1] ?? 1;
+  const segments = segmentsCourbe(valeurs, haut);
   const pasEtiquette = Math.ceil(etiquettes.length / ETIQUETTES_AXE_MAX);
-  const yMoyenne = moyenne === null ? null : 100 - hauteurPourcent(moyenne, 100);
+  const yMoyenne = moyenne === null ? null : 100 - hauteurPourcent(moyenne, haut);
 
   return (
     <figure className="flex min-w-0 flex-col gap-3">
@@ -42,22 +45,22 @@ export function CourbeTaux({ id, titre, etiquettes, etiquettesLongues, taux, moy
         <span id={`${id}-titre`} className="block text-base font-semibold text-marine">{titre}</span>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-texte-secondaire" aria-label={titre}>
           <li className="flex items-center gap-1.5">
-            <span className="h-0.5 w-4 rounded-full bg-graphe-a-l-heure" aria-hidden="true" />
-            {g.tauxValeur}
+            <span className="h-0.5 w-4 rounded-full bg-primaire" aria-hidden="true" />
+            {nom}
           </li>
           {moyenne !== null && (
             <li className="flex items-center gap-1.5">
               <span className="w-4 border-t-2 border-dashed border-graphe-reference" aria-hidden="true" />
-              {g.tauxMoyen} : {textes.pourcentage(moyenne)}
+              {g.tauxMoyen} : {formater(moyenne)}
             </li>
           )}
         </ul>
       </figcaption>
 
-      <div className="relative mt-3 h-36 ps-14" onPointerLeave={() => setActif(null)}>
-        {GRADUATIONS.map((tick) => (
-          <div key={tick} className="absolute inset-x-0 flex h-0 items-center" style={{ bottom: `${tick}%` }} aria-hidden="true">
-            <span className="w-14 shrink-0 whitespace-nowrap pe-2 text-end text-sm tabular-nums text-texte-secondaire">{tick} %</span>
+      <div className="relative mt-3 h-56 ps-14" onPointerLeave={() => setActif(null)}>
+        {graduations.map((tick) => (
+          <div key={tick} className="absolute inset-x-0 flex h-0 items-center" style={{ bottom: `${hauteurPourcent(tick, haut)}%` }} aria-hidden="true">
+            <span className="w-14 shrink-0 whitespace-nowrap pe-2 text-end text-sm tabular-nums text-texte-secondaire">{formaterAxe(tick)}</span>
             <span className={cn("h-px flex-1", tick === 0 ? "bg-bordure-champ" : "bg-graphe-grille")} />
           </div>
         ))}
@@ -72,8 +75,8 @@ export function CourbeTaux({ id, titre, etiquettes, etiquettesLongues, taux, moy
                 key={segment[0]?.rang}
                 points={segment.map((point) => `${point.x},${point.y}`).join(" ")}
                 fill="none"
-                className="stroke-graphe-a-l-heure"
-                strokeWidth="2.5"
+                className="stroke-primaire"
+                strokeWidth="2"
                 strokeLinejoin="round"
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
@@ -86,7 +89,7 @@ export function CourbeTaux({ id, titre, etiquettes, etiquettesLongues, taux, moy
               key={point.rang}
               aria-hidden="true"
               className={cn(
-                "absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-graphe-a-l-heure transition-transform duration-150",
+                "absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-primaire transition-transform duration-150",
                 actif === point.rang ? "size-3.5" : "size-2.5",
               )}
               style={{ left: `${point.x}%`, top: `${point.y}%` }}
@@ -97,7 +100,7 @@ export function CourbeTaux({ id, titre, etiquettes, etiquettesLongues, taux, moy
               <div
                 key={`${etiquette}-${rang}`}
                 tabIndex={0}
-                aria-label={`${etiquettesLongues[rang]} : ${g.tauxValeur} ${formater(taux[rang] ?? null)}`}
+                aria-label={`${etiquettesLongues[rang]} : ${nom} ${formater(valeurs[rang] ?? null)}`}
                 onPointerEnter={() => setActif(rang)}
                 onFocus={() => setActif(rang)}
                 onBlur={() => setActif(null)}
@@ -114,7 +117,7 @@ export function CourbeTaux({ id, titre, etiquettes, etiquettesLongues, taux, moy
             rang={actif}
             nombre={etiquettes.length}
             titre={etiquettesLongues[actif] ?? ""}
-            lignes={[{ cle: "taux", nom: g.tauxValeur, couleur: "bg-graphe-a-l-heure", valeur: formater(taux[actif] ?? null) }]}
+            lignes={[{ cle: "valeur", nom, couleur: "bg-primaire", valeur: formater(valeurs[actif] ?? null) }]}
           />
         )}
       </div>
@@ -129,8 +132,8 @@ export function CourbeTaux({ id, titre, etiquettes, etiquettesLongues, taux, moy
       <TableauValeurs
         titre={titre}
         libelleCategorie={g.jour}
-        colonnes={[{ cle: "taux", nom: g.tauxValeur }]}
-        lignes={etiquettesLongues.map((etiquette, rang) => ({ etiquette, valeurs: [formater(taux[rang] ?? null)] }))}
+        colonnes={[{ cle: "valeur", nom }]}
+        lignes={etiquettesLongues.map((etiquette, rang) => ({ etiquette, valeurs: [formater(valeurs[rang] ?? null)] }))}
       />
     </figure>
   );

@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 import { BarresDepartements } from "./barres-departements";
 import { BarresEvenements } from "./barres-evenements";
 import { ChiffresCles } from "./chiffres-cles";
-import { CourbeTaux } from "./courbe-taux";
 import { GraphiqueColonnes } from "./graphique-colonnes";
 
 const textes = TEXTES_PRESENCE.statistiques;
@@ -56,10 +55,10 @@ export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesSta
         <ChoixPeriode periode={periode} />
       </div>
 
-      <ChiffresCles aujourdhui={aujourdhui} cumul={cumul} periode={periode} />
+      <ChiffresCles bilans={bilans} aujourdhui={aujourdhui} cumul={cumul} periode={periode} etiquettes={jours.map(formaterJourCourt)} etiquettesLongues={jours.map(formaterJour)} />
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className={cn(CARTE, "lg:col-span-3")}>
+        <div className={cn(CARTE, "lg:col-span-2")}>
           <GraphiqueColonnes
             id="presence-jours"
             titre={textes.graphiques.presenceJours}
@@ -77,54 +76,12 @@ export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesSta
           />
         </div>
 
-        <div className={cn(CARTE, "lg:col-span-2")}>
-          <CourbeTaux
-            id="taux-jours"
-            titre={g.taux}
-            etiquettes={jours.map(formaterJourCourt)}
-            etiquettesLongues={jours.map(formaterJour)}
-            taux={bilans.map(tauxPresence)}
-            moyenne={tauxPresence(cumul)}
-          />
-        </div>
-
         <div className={CARTE}>
           <BarresDepartements lignes={presenceParDepartement(employes, maintenant)} />
         </div>
 
-        <div className={cn(CARTE, "lg:col-span-2")}>
-          <GraphiqueColonnes
-            id="heures-jours"
-            titre={textes.graphiques.heures}
-            etiquettes={jours.map(formaterJourCourt)}
-            etiquettesLongues={jours.map(formaterJour)}
-            mode="groupe"
-            unite="heures"
-            series={[
-              { cle: "prevues", nom: textes.graphiques.prevues, couleur: "bg-graphe-reference", valeurs: bilans.map((b) => b.minutesPrevues) },
-              { cle: "travaillees", nom: textes.graphiques.travaillees, couleur: "bg-primaire", valeurs: bilans.map((b) => b.minutesTravaillees) },
-            ]}
-          />
-        </div>
-
         <div className={CARTE}>
           <BarresEvenements lignes={joursParEvenement(employes)} />
-        </div>
-
-        <div className={CARTE}>
-          <GraphiqueColonnes
-            id="ecarts-jours"
-            hauteur="compacte"
-            titre={g.ecarts}
-            etiquettes={jours.map(formaterJourCourt)}
-            etiquettesLongues={jours.map(formaterJour)}
-            mode="groupe"
-            unite="heures"
-            series={[
-              { cle: "retard", nom: g.retardCumule, couleur: "bg-graphe-retard", valeurs: bilans.map((b) => b.minutesRetard) },
-              { cle: "heures_sup", nom: g.heuresSup, couleur: "bg-primaire", valeurs: bilans.map((b) => b.minutesSupplementaires) },
-            ]}
-          />
         </div>
 
         {/* Trois graphiques côte à côte sur ordinateur, empilés sur téléphone. */}

@@ -40,3 +40,9 @@ export function segmentsCourbe(valeurs: readonly (number | null)[], haut: number
   if (courant.length > 0) segments.push(courant);
   return segments;
 }
+
+/** Moyenne des seules valeurs connues (null ignoré) ; null s'il n'y en a aucune. */
+export function moyenneConnue(valeurs: readonly (number | null)[]): number | null {
+  const connues = valeurs.filter((valeur): valeur is number => valeur !== null);
+  return connues.length === 0 ? null : Math.round((connues.reduce((total, valeur) => total + valeur, 0) / connues.length) * 10) / 10;
+}
