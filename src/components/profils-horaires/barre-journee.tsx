@@ -34,9 +34,11 @@ export function BarreJournee({ plages, avecReperes = false, className }: { plage
         ))}
       </div>
       {avecReperes && (
-        <div className="flex justify-between text-xs tabular-nums text-texte-secondaire" aria-hidden="true">
+        <div className="relative h-4 text-xs tabular-nums text-texte-secondaire" aria-hidden="true">
           {reperes.map((minute) => (
-            <span key={minute}>{heureLisible(minute)}</span>
+            <span key={minute} className={cn("absolute whitespace-nowrap", minute === 0 ? "" : minute === total ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${(minute / total) * 100}%` }}>
+              {heureLisible(minute)}
+            </span>
           ))}
         </div>
       )}
