@@ -4,9 +4,8 @@
  */
 import {
   CARTE_DEMI_CADRE_DEGRES,
-  ETATS_PAR_DROIT_POINTAGE,
+  DROITS_POINTAGE_DISTANCE,
   ETATS_POINTAGE,
-  ETATS_POINTAGE_PRESENCE,
   FORMAT_IDENTIFIANT,
   LONGUEUR_MAX_IDENTIFIANT,
   LONGUEUR_MIN_IDENTIFIANT,
@@ -74,42 +73,29 @@ export function lienCarte(latitude: number, longitude: number): string {
   return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`;
 }
 
-/**
- * États que l'employé peut pointer à distance, dans l'ordre d'une journée : la présence (entrée,
- * sortie, pauses) toujours, puis la mission et les heures sup. seulement si elles sont accordées.
- */
-export function etatsAutorises(droits: readonly DroitPointageDistance[]): EtatPointage[] {
-  const accordes = new Set<EtatPointage>([...ETATS_POINTAGE_PRESENCE, ...droits.flatMap((droit) => ETATS_PAR_DROIT_POINTAGE[droit] ?? [])]);
-  return ETATS_POINTAGE.filter((etat) => accordes.has(etat));
-}
+/** Type de pointage choisi par l'employé : la présence (toujours accordée), la mission ou les heures sup. */
+export type TypePointageDistance = "presence" | DroitPointageDistance;
 
-/** Suite logique d'un pointage, sans tenir compte des droits. */
-function etatSuivant(dernierEtat: string | null): EtatPointage {
-  switch (dernierEtat) {
-    case "entree":
-    case "fin_pause":
-    case "fin_mission":
-    case "fin_heures_sup":
-      return "sortie";
-    case "debut_pause":
-      return "fin_pause";
-    case "debut_mission":
-      return "fin_mission";
-    case "debut_heures_sup":
-      return "fin_heures_sup";
-    default:
-      return "entree";
-  }
+/** Début et fin de chaque type (les pauses ne se pointent pas à distance). */
+const DEBUT_ET_FIN: Record<TypePointageDistance, readonly [EtatPointage, EtatPointage]> = {
+  presence: ["entree", "sortie"],
+  mission: ["debut_mission", "fin_mission"],
+  heures_sup: ["debut_heures_sup", "fin_heures_sup"],
+};
+
+/** Types accordés, dans l'ordre d'une journée : la présence, puis la mission et les heures sup. si accordées. */
+export function typesAutorises(droits: readonly DroitPointageDistance[]): TypePointageDistance[] {
+  return ["presence", ...DROITS_POINTAGE_DISTANCE.filter((droit) => droits.includes(droit))];
 }
 
 /**
- * État proposé pour le prochain pointage d'après le dernier de la journée, parmi les états
- * accordés (l'employé peut en choisir un autre). Une suite non accordée (droit retiré entre-temps)
- * laisse la place à la sortie, toujours permise.
+ * État enregistré pour un type, détecté d'après les pointages du jour (dans l'ordre) : la fin si le
+ * dernier pointage de ce type est un début, sinon le début.
  */
-export function etatPropose(dernierEtat: string | null, autorises: readonly EtatPointage[] = ETATS_POINTAGE): EtatPointage {
-  const suivant = etatSuivant(dernierEtat);
-  return autorises.includes(suivant) ? suivant : "sortie";
+export function etatDetecte(type: TypePointageDistance, etatsDuJour: readonly string[]): EtatPointage {
+  const [debut, fin] = DEBUT_ET_FIN[type];
+  const dernier = etatsDuJour.findLast((etat) => etat === debut || etat === fin);
+  return dernier === debut ? fin : debut;
 }
 
 /** Photo de pointage acceptée : JPEG (vérifié par sa signature), non vide, 200 Ko au plus. */

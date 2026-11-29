@@ -1,58 +1,55 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Briefcase, BriefcaseBusiness, CirclePause, CirclePlay, ClockArrowDown, ClockArrowUp, Fingerprint, LoaderCircle, LogIn, LogOut } from "lucide-react";
+import { BriefcaseBusiness, Clock4, Fingerprint, LoaderCircle, UserCheck } from "lucide-react";
 import { pointerADistance } from "@/app/pointage/actions";
 import { Bouton } from "@/components/ui/bouton";
 import { ChoixCartes, type OptionCarte } from "@/components/ui/choix-cartes";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { MessageSucces } from "@/components/ui/message-succes";
-import { etatPropose } from "@/lib/metier/pointage-distance";
+import { etatDetecte, type TypePointageDistance } from "@/lib/metier/pointage-distance";
 import { TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
 import { TEXTES_POINTAGE_DISTANCE } from "@/lib/textes/pointage-distance";
 import { CHAMPS_POINTAGE_DISTANCE } from "@/lib/validation/pointage-distance";
-import type { EtatPointage } from "@/lib/validation/pointage";
 import { CartePosition } from "./carte-position";
 import { PrisePhoto } from "./prise-photo";
 import { usePosition } from "./utiliser-position";
 
 const textes = TEXTES_POINTAGE_DISTANCE;
-const { etats, etatsBadgeuse } = TEXTES_EXCEPTIONS.pointages;
-const ICONES = {
-  entree: LogIn,
-  sortie: LogOut,
-  debut_pause: CirclePause,
-  fin_pause: CirclePlay,
-  debut_mission: BriefcaseBusiness,
-  fin_mission: Briefcase,
-  debut_heures_sup: ClockArrowUp,
-  fin_heures_sup: ClockArrowDown,
-};
+const { etats } = TEXTES_EXCEPTIONS.pointages;
+const ICONES = { presence: UserCheck, mission: BriefcaseBusiness, heures_sup: Clock4 };
+// Une à trois cartes : côte à côte dès que la place le permet.
+const GRILLES: Record<number, string> = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-1 sm:grid-cols-3" };
 
 /**
  * Écran de pointage de l'employé : position détectée (si exigée), photo prise sur le moment
- * (si exigée), type de pointage parmi `etats` (ceux accordés sur sa fiche), puis un seul bouton « Pointer ». L'heure est celle du serveur.
+ * (si exigée), type de pointage parmi `types` (ceux accordés sur sa fiche), puis un seul bouton « Pointer » :
+ * entrée ou sortie (début ou fin) est détectée d'après les pointages du jour, et redécidée par le serveur.
+ * L'heure est celle du serveur.
  * Sur ordinateur : position et photo côte à côte, puis le pointage à côté de `aCote`
  * (pointages du jour).
  */
 export function EcranPointage({
   exigePosition,
   exigePhoto,
-  etats: etatsAccordes,
-  dernierEtat,
+  types,
+  etatsDuJour,
   aCote,
 }: {
   exigePosition: boolean;
   exigePhoto: boolean;
-  etats: EtatPointage[];
-  dernierEtat: string | null;
+  types: TypePointageDistance[];
+  /** États déjà pointés aujourd'hui, du plus ancien au plus récent. */
+  etatsDuJour: string[];
   aCote: ReactNode;
 }) {
   const position = usePosition(exigePosition);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [numeroPhoto, setNumeroPhoto] = useState(0);
-  const options: OptionCarte<EtatPointage>[] = etatsAccordes.map((valeur) => ({ valeur, libelle: etats[valeur], aide: etatsBadgeuse[valeur], Icone: ICONES[valeur] }));
-  const [etat, setEtat] = useState<EtatPointage>(() => etatPropose(dernierEtat, etatsAccordes));
+  const [pointes, setPointes] = useState(etatsDuJour);
+  const [type, setType] = useState<TypePointageDistance>("presence");
+  const options: OptionCarte<TypePointageDistance>[] = types.map((valeur) => ({ valeur, libelle: textes.choix.types[valeur], aide: etats[etatDetecte(valeur, pointes)], Icone: ICONES[valeur] }));
+  const etat = etatDetecte(type, pointes);
   const [enCours, setEnCours] = useState(false);
   const [message, setMessage] = useState<{ type: "succes" | "erreur"; texte: string } | null>(null);
 
@@ -61,7 +58,7 @@ export function EcranPointage({
 
   async function pointer() {
     const formulaire = new FormData();
-    formulaire.set(CHAMPS_POINTAGE_DISTANCE.etat, etat);
+    formulaire.set(CHAMPS_POINTAGE_DISTANCE.type, type);
     if (positionTrouvee) {
       formulaire.set(CHAMPS_POINTAGE_DISTANCE.latitude, String(positionTrouvee.latitude));
       formulaire.set(CHAMPS_POINTAGE_DISTANCE.longitude, String(positionTrouvee.longitude));
@@ -75,8 +72,8 @@ export function EcranPointage({
     setEnCours(false);
     if (!resultat.ok) return setMessage({ type: "erreur", texte: resultat.erreur });
     setMessage({ type: "succes", texte: resultat.donnees.message });
-    // Pointage suivant : nouvelle photo, état suivant proposé.
-    setEtat(etatPropose(etat, etatsAccordes));
+    // Pointage suivant : nouvelle photo ; le prochain état se déduit du pointage ajouté.
+    setPointes((avant) => [...avant, etat]);
     setPhoto(null);
     setNumeroPhoto((numero) => numero + 1);
   }
@@ -96,7 +93,7 @@ export function EcranPointage({
             <Fingerprint className="size-5 text-primaire" aria-hidden="true" />
             {textes.choix.titre}
           </h2>
-          <ChoixCartes nom={CHAMPS_POINTAGE_DISTANCE.etat} legende={textes.choix.legende} options={options} valeur={etat} onChanger={setEtat} classeGrille="grid-cols-2" />
+          <ChoixCartes nom={CHAMPS_POINTAGE_DISTANCE.type} legende={textes.choix.legende} options={options} valeur={type} onChanger={setType} classeGrille={GRILLES[types.length] ?? "grid-cols-1"} />
 
           <div aria-live="polite">
             {message?.type === "succes" && <MessageSucces message={message.texte} />}

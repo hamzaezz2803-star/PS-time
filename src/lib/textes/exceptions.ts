@@ -31,17 +31,6 @@ export const TEXTES_EXCEPTIONS = {
       debut_heures_sup: "Début heures sup.",
       fin_heures_sup: "Fin heures sup.",
     },
-    /** Nom anglais affiché par les badgeuses, pour s'y retrouver. */
-    etatsBadgeuse: {
-      entree: "Check In",
-      sortie: "Check Out",
-      debut_pause: "Break Out",
-      fin_pause: "Break In",
-      debut_mission: "Mission In",
-      fin_mission: "Mission Out",
-      debut_heures_sup: "Overtime In",
-      fin_heures_sup: "Overtime Out",
-    },
     filtres: {
       titre: "Filtrer les pointages",
       employe: "Employé (nom ou matricule)",

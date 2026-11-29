@@ -45,6 +45,7 @@ export const TEXTES_POINTAGE_DISTANCE = {
   choix: {
     legende: "Type de pointage",
     titre: "Je pointe",
+    types: { presence: "P. Présence", mission: "P. Mission", heures_sup: "P. Heures supp." },
   },
   pointer: "Pointer",
   enCours: "Enregistrement...",

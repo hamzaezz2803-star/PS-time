@@ -21,7 +21,7 @@ import { TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
 import type { EtatFormulaire } from "@/types";
 
 const textes = TEXTES_EXCEPTIONS.pointages;
-const OPTIONS_ETAT = ETATS_POINTAGE.map((etat) => ({ valeur: etat, libelle: `${textes.etats[etat]} (${textes.etatsBadgeuse[etat]})` }));
+const OPTIONS_ETAT = ETATS_POINTAGE.map((etat) => ({ valeur: etat, libelle: textes.etats[etat] }));
 
 type Succes = NonNullable<EtatFormulaire["succes"]>;
 

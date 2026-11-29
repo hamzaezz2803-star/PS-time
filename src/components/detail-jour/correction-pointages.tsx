@@ -17,7 +17,7 @@ import type { EtatFormulaire } from "@/types";
 
 const t = TEXTES_DETAIL_JOUR.pointages;
 const textesPointage = TEXTES_EXCEPTIONS.pointages;
-const OPTIONS_ETAT = ETATS_POINTAGE.map((etat) => ({ valeur: etat, libelle: `${textesPointage.etats[etat]} (${textesPointage.etatsBadgeuse[etat]})` }));
+const OPTIONS_ETAT = ETATS_POINTAGE.map((etat) => ({ valeur: etat, libelle: textesPointage.etats[etat] }));
 
 type Succes = NonNullable<EtatFormulaire["succes"]>;
 

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { ReactNode } from "react";
 import { DateDuJour } from "@/components/ui/date-du-jour";
 import { HorlogePalettes } from "@/components/ui/horloge-palettes";
 import { TEXTES_CONNEXION } from "@/lib/textes/connexion";
@@ -11,19 +12,20 @@ function LogoPsTime({ className, sizes }: { className: string; sizes: string }) 
 
 /**
  * Partie gauche de la carte de connexion : logo PS Time ; sur ordinateur, l'heure de Casablanca en palettes sur un cadran gradué, puis l'accroche.
- * Bandeau compact sur téléphone et tablette.
+ * Bandeau compact sur téléphone et tablette : logo PS Time et logo de l'entreprise (`entreprise`) sur la même ligne, puis l'accroche.
  */
-export function PanneauMarque() {
+export function PanneauMarque({ entreprise }: { entreprise?: ReactNode }) {
   return (
     <aside className="relative isolate overflow-hidden bg-marine text-white">
       {/* Téléphone et tablette : bandeau compact. */}
       <div className="flex flex-col gap-4 px-6 py-6 sm:px-10 lg:hidden">
-        <div className="flex items-center gap-4">
+        <div className="flex items-center justify-between gap-4">
           <LogoPsTime sizes="56px" className="size-14 shrink-0" />
-          <div>
-            <p className="text-xl font-semibold leading-tight">{TEXTES_CONNEXION.bienvenue}</p>
-            <p className="mt-1 text-sm text-white/85">{TEXTES_CONNEXION.accroche}</p>
-          </div>
+          {entreprise}
+        </div>
+        <div>
+          <p className="text-xl font-semibold leading-tight">{TEXTES_CONNEXION.bienvenue}</p>
+          <p className="mt-1 text-sm text-white/85">{TEXTES_CONNEXION.accroche}</p>
         </div>
       </div>
 

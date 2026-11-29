@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { adresseCarteIntegree, detecterAppareil, etatPropose, etatsAutorises, identifiantDepuisMatricule, lienCarte, photoPointageValide, positionValide } from "./pointage-distance.ts";
+import { adresseCarteIntegree, detecterAppareil, etatDetecte, identifiantDepuisMatricule, lienCarte, photoPointageValide, positionValide, typesAutorises } from "./pointage-distance.ts";
 
 describe("identifiantDepuisMatricule", () => {
   it("met le matricule en minuscules", () => {
@@ -52,36 +52,26 @@ describe("cartes", () => {
   });
 });
 
-describe("etatPropose", () => {
-  it("propose une entrée en début de journée, puis la suite logique", () => {
-    assert.equal(etatPropose(null), "entree");
-    assert.equal(etatPropose("entree"), "sortie");
-    assert.equal(etatPropose("debut_pause"), "fin_pause");
-    assert.equal(etatPropose("fin_pause"), "sortie");
-    assert.equal(etatPropose("debut_heures_sup"), "fin_heures_sup");
-    assert.equal(etatPropose("sortie"), "entree");
-    assert.equal(etatPropose("debut_mission"), "fin_mission");
-    assert.equal(etatPropose("fin_mission"), "sortie");
+describe("etatDetecte", () => {
+  it("détecte l'entrée, puis la sortie, d'après le dernier pointage de présence du jour", () => {
+    assert.equal(etatDetecte("presence", []), "entree");
+    assert.equal(etatDetecte("presence", ["entree"]), "sortie");
+    assert.equal(etatDetecte("presence", ["entree", "sortie"]), "entree");
+    // Les pauses et les autres types ne comptent pas pour la présence.
+    assert.equal(etatDetecte("presence", ["entree", "debut_pause", "fin_pause", "debut_mission"]), "sortie");
   });
-  it("ne propose qu'un état accordé (sortie si la suite ne l'est plus)", () => {
-    const presence = etatsAutorises([]);
-    assert.equal(etatPropose("debut_heures_sup", presence), "sortie");
-    assert.equal(etatPropose("debut_mission", presence), "sortie");
-    assert.equal(etatPropose("debut_pause", presence), "fin_pause");
-    assert.equal(etatPropose("debut_mission", etatsAutorises(["mission"])), "fin_mission");
+  it("fait de même pour la mission et les heures sup., chacune de son côté", () => {
+    assert.equal(etatDetecte("mission", ["entree"]), "debut_mission");
+    assert.equal(etatDetecte("mission", ["entree", "debut_mission"]), "fin_mission");
+    assert.equal(etatDetecte("heures_sup", ["debut_mission", "debut_heures_sup", "fin_mission"]), "fin_heures_sup");
+    assert.equal(etatDetecte("heures_sup", ["debut_heures_sup", "fin_heures_sup"]), "debut_heures_sup");
   });
 });
 
-describe("etatsAutorises", () => {
-  it("accorde toujours la présence (entrée, sortie, pauses), seule par défaut", () => {
-    assert.deepEqual(etatsAutorises([]), ["entree", "sortie", "debut_pause", "fin_pause"]);
-  });
-  it("ajoute la mission et les heures sup. accordées, dans l'ordre d'une journée", () => {
-    assert.deepEqual(etatsAutorises(["mission"]), ["entree", "sortie", "debut_pause", "fin_pause", "debut_mission", "fin_mission"]);
-    assert.deepEqual(etatsAutorises(["heures_sup"]), ["entree", "sortie", "debut_pause", "fin_pause", "debut_heures_sup", "fin_heures_sup"]);
-    assert.deepEqual(etatsAutorises(["heures_sup", "mission"]), [
-      "entree", "sortie", "debut_pause", "fin_pause", "debut_mission", "fin_mission", "debut_heures_sup", "fin_heures_sup",
-    ]);
+describe("typesAutorises", () => {
+  it("accorde toujours la présence, puis les types accordés dans l'ordre d'une journée", () => {
+    assert.deepEqual(typesAutorises([]), ["presence"]);
+    assert.deepEqual(typesAutorises(["heures_sup", "mission"]), ["presence", "mission", "heures_sup"]);
   });
 });
 

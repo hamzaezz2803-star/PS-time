@@ -219,7 +219,6 @@ export type AppareilPointage = (typeof APPAREILS_POINTAGE)[number];
  */
 export const DROITS_POINTAGE_DISTANCE = ["mission", "heures_sup"] as const;
 export type DroitPointageDistance = (typeof DROITS_POINTAGE_DISTANCE)[number];
-export const ETATS_POINTAGE_PRESENCE = ["entree", "sortie", "debut_pause", "fin_pause"] as const;
 export const ETATS_PAR_DROIT_POINTAGE: Record<DroitPointageDistance, readonly (typeof ETATS_POINTAGE)[number][]> = {
   mission: ["debut_mission", "fin_mission"],
   heures_sup: ["debut_heures_sup", "fin_heures_sup"],
