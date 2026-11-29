@@ -104,3 +104,18 @@ export async function supprimerPointageManuel(id: string): Promise<boolean> {
   return (resultat.rowCount ?? 0) > 0;
 }
 
+
+export type DernierPointage = { id: string; employeId: string; prenom: string; nom: string; horodatage: Date; etat: string; source: string };
+
+/** Derniers pointages du jour local `jour` (AAAA-MM-JJ), toutes origines, du plus récent au plus ancien. */
+export async function listerDerniersPointages(jour: string, limite: number): Promise<DernierPointage[]> {
+  const debut = heureLocaleVersUtc(jour, "00:00", FUSEAU_HORAIRE);
+  if (!debut) return [];
+  return obtenirBase()
+    .select({ id: pointages.id, employeId: employes.id, prenom: employes.prenom, nom: employes.nom, horodatage: pointages.horodatage, etat: pointages.etat, source: pointages.source })
+    .from(pointages)
+    .innerJoin(employes, eq(employes.id, pointages.employeId))
+    .where(and(gte(pointages.horodatage, debut), lt(pointages.horodatage, new Date(debut.getTime() + MILLISECONDES_PAR_JOUR))))
+    .orderBy(desc(pointages.horodatage), desc(pointages.creeLe))
+    .limit(limite);
+}

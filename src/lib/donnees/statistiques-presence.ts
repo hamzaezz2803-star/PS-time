@@ -5,7 +5,7 @@ import { FUSEAU_HORAIRE, STATISTIQUES_EMPLOYES_MAX, UN_JOUR_MILLISECONDES } from
 import { ajouterJours, joursEntre } from "@/lib/metier/compteurs/periodes";
 import { horaireDuProfil } from "@/lib/metier/compteurs/variables";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
-import { planningDuJour } from "@/lib/metier/planning-jour";
+import { jourDeService, planningDuJour } from "@/lib/metier/planning-jour";
 import type { EmployeStatistiques, EvenementEnJournees, Maintenant } from "@/lib/metier/statistiques-presence";
 import { evenementsEnJourneesDeLaPeriode } from "./absences";
 import { obtenirBase } from "./base";
@@ -86,7 +86,8 @@ export async function chargerJourneesEquipe(debut: string, fin: string, filtre?:
   return {
     estTronque,
     employes: equipe.map((employe) => {
-      const siens = pointagesParEmploye.get(employe.id) ?? [];
+      // Un pointage après minuit peut appartenir au service de nuit de la veille.
+      const siens = (pointagesParEmploye.get(employe.id) ?? []).map((pointage) => ({ ...pointage, ...jourDeService(employe, pointage, donnees) }));
       const evenements: EvenementEnJournees[] = (evenementsParEmploye.get(employe.id) ?? []).map(({ id, debut: du, fin: au, code, nom, type, priorite, neutralisePointage }) => ({
         id,
         debut: du,
@@ -111,6 +112,8 @@ export async function chargerJourneesEquipe(debut: string, fin: string, filtre?:
             jour,
             horaire: prevu.type === "travail" ? horaireDuProfil(prevu.profil) : null,
             profil: prevu.type === "travail" ? { code: prevu.profil.code, nom: prevu.profil.nom, estDynamique: prevu.rotation === null } : null,
+            estSansPlanning: prevu.type === "aucun",
+            ferie: prevu.type === "repos" ? (prevu.ferie ?? null) : null,
             pointages: siens.filter((pointage) => pointage.jour === jour).map((pointage) => pointage.minutes),
           };
         }),

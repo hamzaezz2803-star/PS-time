@@ -1,124 +1,132 @@
-import { CalendarRange, CircleAlert, Clock4, Timer, UserCheck, UserX } from "lucide-react";
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { CalendarRange, CircleAlert, Clock4, Timer, UserCheck, UserX, type LucideIcon } from "lucide-react";
+import { graduations, moyenneConnue, segmentsCourbe } from "@/lib/metier/graphiques";
 import { formaterDuree } from "@/lib/metier/programme";
 import { tauxPresence, type BilanJour } from "@/lib/metier/statistiques-presence";
 import { TEXTES_PRESENCE } from "@/lib/textes/presence";
 import { cn } from "@/lib/utils";
-import { Anneau, type PartAnneau } from "./anneau";
-import { TuileStatistique } from "./tuile-statistique";
+import { CourbeIndicateur } from "./courbe-indicateur";
+import { TuileStatistique, type TonTuile } from "./tuile-statistique";
 
 const textes = TEXTES_PRESENCE.statistiques;
 const t = textes.tuiles;
+const g = textes.graphiques;
 type Bilan = Omit<BilanJour, "jour" | "effectif">;
+type Unite = "pourcent" | "nombre" | "minutes";
 
 const pourcent = (taux: number | null) => (taux === null ? t.sansDonnee : textes.pourcentage(taux));
-const partEnPourcent = (valeur: number, total: number) => (total === 0 ? 0 : Math.round((valeur / total) * 100));
 
-/** Parts d'un bilan (à l'heure, en retard, absents, absences justifiées), pour un anneau et sa légende. */
-function partsDuBilan(bilan: Bilan): PartAnneau[] {
+/** Barre segmentée de la période (à l'heure, en retard, absents, justifiés) : part du tout, sans anneau. */
+function BarreRepartition({ cumul }: { cumul: Bilan }) {
+  const parts = [
+    { cle: "a_l_heure", valeur: cumul.aLHeure, fond: "bg-graphe-a-l-heure" },
+    { cle: "en_retard", valeur: cumul.enRetard, fond: "bg-graphe-retard" },
+    { cle: "absent", valeur: cumul.absents, fond: "bg-graphe-absent" },
+    { cle: "justifie", valeur: cumul.justifies, fond: "bg-graphe-justifie" },
+  ] as const;
+  const total = parts.reduce((somme, part) => somme + part.valeur, 0);
+  if (total === 0) return null;
+  const libelle = parts.map((part) => t.partStatut(textes.statuts[part.cle], part.valeur, Math.round((part.valeur / total) * 100))).join(", ");
+  return (
+    <span role="img" aria-label={libelle} title={libelle} className="flex h-2 gap-[2px] overflow-hidden rounded-sm">
+      {parts.map((part) => part.valeur > 0 && <span key={part.cle} className={cn("h-full", part.fond)} style={{ flexGrow: part.valeur }} />)}
+    </span>
+  );
+}
+
+/** Mini courbe de la période dans une tuile (décor : la grande courbe et son tableau portent les valeurs). */
+function MiniCourbe({ valeurs }: { valeurs: (number | null)[] }) {
+  const haut = Math.max(1, ...valeurs.map((valeur) => valeur ?? 0));
+  return (
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-8 w-full overflow-visible" aria-hidden="true">
+      {segmentsCourbe(valeurs, haut).map((segment) => (
+        <polyline key={segment[0]?.rang} points={segment.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" className="stroke-primaire/60" strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      ))}
+    </svg>
+  );
+}
+
+type Indicateur = {
+  cle: string;
+  libelle: string;
+  valeur: string;
+  detail: string;
+  Icone: LucideIcon;
+  ton: TonTuile;
+  titreCourbe: string;
+  nom: string;
+  unite: Unite;
+  serie: (number | null)[];
+  visuel?: ReactNode;
+};
+
+/** Les six indicateurs : chiffre de la tuile et série par jour (null = personne attendu ce jour-là). */
+function indicateurs(bilans: BilanJour[], aujourdhui: BilanJour, cumul: Bilan, periode: number): Indicateur[] {
+  const attendu = (b: BilanJour, valeur: number) => (b.prevus === 0 && valeur === 0 ? null : valeur);
+  const presents = aujourdhui.aLHeure + aujourdhui.enRetard;
   return [
-    { cle: "a_l_heure", libelle: textes.statuts.a_l_heure, valeur: bilan.aLHeure, trait: "stroke-graphe-a-l-heure" },
-    { cle: "en_retard", libelle: textes.statuts.en_retard, valeur: bilan.enRetard, trait: "stroke-graphe-retard" },
-    { cle: "absent", libelle: textes.statuts.absent, valeur: bilan.absents, trait: "stroke-graphe-absent" },
-    { cle: "justifie", libelle: textes.statuts.justifie, valeur: bilan.justifies, trait: "stroke-graphe-justifie" },
+    { cle: "taux", libelle: t.tauxPeriode(periode), valeur: pourcent(tauxPresence(cumul)), detail: t.tauxPeriodeDetail(cumul.absents), Icone: CalendarRange, ton: "succes", titreCourbe: g.taux, nom: g.tauxValeur, unite: "pourcent", serie: bilans.map(tauxPresence), visuel: <BarreRepartition cumul={cumul} /> },
+    { cle: "presents", libelle: t.presents, valeur: pourcent(tauxPresence(aujourdhui)), detail: t.presentsDetail(presents, presents + aujourdhui.absents), Icone: UserCheck, ton: "succes", titreCourbe: g.indicateurs.presents, nom: g.indicateurs.presentsNom, unite: "nombre", serie: bilans.map((b) => attendu(b, b.aLHeure + b.enRetard)) },
+    { cle: "retards", libelle: t.retards, valeur: String(aujourdhui.enRetard), detail: t.retardsDetail(formaterDuree(aujourdhui.minutesRetard)), Icone: CircleAlert, ton: "attention", titreCourbe: g.indicateurs.retards, nom: g.retards, unite: "nombre", serie: bilans.map((b) => attendu(b, b.enRetard)) },
+    { cle: "absents", libelle: t.absents, valeur: String(aujourdhui.absents), detail: t.absentsDetail(aujourdhui.attendus, aujourdhui.justifies), Icone: UserX, ton: "erreur", titreCourbe: g.indicateurs.absents, nom: g.absents, unite: "nombre", serie: bilans.map((b) => attendu(b, b.absents)) },
+    { cle: "heures", libelle: t.heuresTravaillees(periode), valeur: formaterDuree(cumul.minutesTravaillees), detail: t.heuresTravailleesDetail(formaterDuree(cumul.minutesPrevues)), Icone: Timer, ton: "primaire", titreCourbe: g.indicateurs.heures, nom: g.travaillees, unite: "minutes", serie: bilans.map((b) => attendu(b, b.minutesTravaillees)) },
+    { cle: "sup", libelle: t.heuresSup(periode), valeur: formaterDuree(cumul.minutesSupplementaires), detail: t.heuresSupDetail(formaterDuree(cumul.minutesRetard)), Icone: Clock4, ton: "primaire", titreCourbe: g.indicateurs.sup, nom: g.heuresSup, unite: "minutes", serie: bilans.map((b) => attendu(b, b.minutesSupplementaires)) },
   ];
 }
 
-const PASTILLES: Record<string, string> = {
-  a_l_heure: "bg-graphe-a-l-heure",
-  en_retard: "bg-graphe-retard",
-  absent: "bg-graphe-absent",
-  justifie: "bg-graphe-justifie",
-};
-
-/** Grande tuile de la période : anneau de répartition, taux au centre, légende chiffrée. */
-function TuilePeriode({ cumul, periode }: { cumul: Bilan; periode: number }) {
-  const parts = partsDuBilan(cumul);
-  const total = parts.reduce((somme, part) => somme + part.valeur, 0);
-  const libelles = parts.map((part) => t.partStatut(part.libelle, part.valeur, partEnPourcent(part.valeur, total)));
-
-  return (
-    <div className="flex flex-col rounded-xl border border-succes/25 bg-succes/5 p-5 shadow-carte sm:row-span-2">
-      <CalendarRange className="mb-5 size-9 shrink-0 stroke-[1.75] text-succes" aria-hidden="true" />
-      <span className="text-base font-medium text-texte">{t.tauxPeriode(periode)}</span>
-      <span className="text-sm text-texte-secondaire">{t.tauxPeriodeDetail(cumul.absents)}</span>
-      <Anneau
-        parts={parts}
-        libelleAccessible={`${t.tauxPeriode(periode)} : ${pourcent(tauxPresence(cumul))}. ${libelles.join(", ")}`}
-        className="mx-auto my-5"
-        taille={168}
-        centre={
-          <>
-            <span className="text-3xl font-semibold tracking-tight text-marine tabular-nums">{pourcent(tauxPresence(cumul))}</span>
-            <span className="text-sm text-texte-secondaire">{t.dePresence}</span>
-          </>
-        }
-      />
-      <ul className="mt-auto grid gap-1.5 text-sm">
-        {parts.map((part) => (
-          <li key={part.cle} className="flex items-center gap-2 text-texte">
-            <span className={cn("size-3 shrink-0 rounded-[3px]", PASTILLES[part.cle])} aria-hidden="true" />
-            <span className="flex-1">{part.libelle}</span>
-            <span className="font-semibold tabular-nums">{part.valeur}</span>
-            <span className="w-11 text-end text-texte-secondaire tabular-nums">{partEnPourcent(part.valeur, total)} %</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+/** Axe et formats selon l'unité : 0 à 100 % fixe, nombres entiers, ou heures rondes. */
+function axe(unite: Unite, serie: (number | null)[]) {
+  if (unite === "pourcent") return { graduations: [0, 25, 50, 75, 100], formaterAxe: (v: number) => `${v} %`, formater: (v: number | null) => (v === null ? g.personneAttendu : textes.pourcentage(v)) };
+  const maximum = Math.max(0, ...serie.map((v) => v ?? 0));
+  if (unite === "nombre") return { graduations: graduations(maximum), formaterAxe: String, formater: (v: number | null) => (v === null ? g.personneAttendu : String(v)) };
+  return { graduations: graduations(maximum / 60).map((h) => h * 60), formaterAxe: (v: number) => `${v / 60} h`, formater: (v: number | null) => (v === null ? g.personneAttendu : formaterDuree(Math.round(v))) };
 }
 
-/** Jauge horizontale : heures travaillées sur heures prévues. */
-function JaugeHeures({ travaillees, prevues }: { travaillees: number; prevues: number }) {
-  const taux = prevues === 0 ? 0 : Math.round((travaillees / prevues) * 100);
-  return (
-    <div role="img" aria-label={t.jaugeHeures(taux)} className="flex items-center gap-3">
-      <span className="h-2.5 flex-1 overflow-hidden rounded-sm bg-surface ring-1 ring-bordure" aria-hidden="true">
-        <span className="block h-full rounded-sm bg-primaire" style={{ width: `${Math.min(taux, 100)}%` }} />
-      </span>
-      <span className="text-sm font-semibold text-marine tabular-nums">{taux} %</span>
-    </div>
-  );
-}
-
-/** Chiffres clés en mosaïque : la période en grand (anneau), puis aujourd'hui et les heures. */
-export function ChiffresCles({ aujourdhui, cumul, periode }: { aujourdhui: BilanJour; cumul: Bilan; periode: number }) {
-  const tauxJour = tauxPresence(aujourdhui);
-  const presents = aujourdhui.aLHeure + aujourdhui.enRetard;
+/**
+ * Chiffres clés sur une rangée, chacun avec sa mini courbe ; un clic choisit l'indicateur tracé
+ * en grand dessous (avec la moyenne de la période).
+ */
+export function ChiffresCles({ bilans, aujourdhui, cumul, periode, etiquettes, etiquettesLongues, aCote }: { bilans: BilanJour[]; aujourdhui: BilanJour; cumul: Bilan; periode: number; etiquettes: string[]; etiquettesLongues: string[]; /** Panneau à droite de la grande courbe sur grand écran (derniers pointages). */ aCote?: ReactNode }) {
+  const liste = indicateurs(bilans, aujourdhui, cumul, periode);
+  const [choisi, setChoisi] = useState(liste[0]?.cle);
+  const actif = liste.find((indicateur) => indicateur.cle === choisi) ?? liste[0];
 
   return (
-    <div className="grid grid-flow-dense grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <TuilePeriode cumul={cumul} periode={periode} />
-      <TuileStatistique
-        libelle={t.presents}
-        valeur={pourcent(tauxJour)}
-        detail={t.presentsDetail(presents, presents + aujourdhui.absents)}
-        Icone={UserCheck}
-        ton="succes"
-        visuel={
-          <Anneau
-            parts={[
-              { cle: "presents", libelle: t.presents, valeur: presents, trait: "stroke-graphe-a-l-heure" },
-              { cle: "absents", libelle: textes.statuts.absent, valeur: aujourdhui.absents, trait: "stroke-graphe-grille" },
-            ]}
-            libelleAccessible={`${t.presents} : ${pourcent(tauxJour)}`}
-            taille={52}
-            epaisseur={7}
+    <>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
+        {liste.map((indicateur) => (
+          <TuileStatistique
+            key={indicateur.cle}
+            libelle={indicateur.libelle}
+            valeur={indicateur.valeur}
+            detail={indicateur.detail}
+            Icone={indicateur.Icone}
+            ton={indicateur.ton}
+            visuel={indicateur.visuel ?? <MiniCourbe valeurs={indicateur.serie} />}
+            estActif={indicateur.cle === actif?.cle}
+            onChoisir={() => setChoisi(indicateur.cle)}
           />
-        }
-      />
-      <TuileStatistique libelle={t.retards} valeur={String(aujourdhui.enRetard)} detail={t.retardsDetail(formaterDuree(aujourdhui.minutesRetard))} Icone={CircleAlert} ton="attention" />
-      <TuileStatistique libelle={t.absents} valeur={String(aujourdhui.absents)} detail={t.absentsDetail(aujourdhui.attendus, aujourdhui.justifies)} Icone={UserX} ton="erreur" />
-      <TuileStatistique
-        libelle={t.heuresTravaillees(periode)}
-        valeur={formaterDuree(cumul.minutesTravaillees)}
-        detail={t.heuresTravailleesDetail(formaterDuree(cumul.minutesPrevues))}
-        Icone={Timer}
-        ton="primaire"
-        visuel={<JaugeHeures travaillees={cumul.minutesTravaillees} prevues={cumul.minutesPrevues} />}
-        visuelEnBas
-        className="sm:col-span-2"
-      />
-      <TuileStatistique libelle={t.heuresSup(periode)} valeur={formaterDuree(cumul.minutesSupplementaires)} detail={t.heuresSupDetail(formaterDuree(cumul.minutesRetard))} Icone={Clock4} ton="primaire" />
-    </div>
+        ))}
+      </div>
+      <div className="grid gap-4 xl:grid-cols-[1fr_20rem]">
+        {actif && (
+          <div className="min-w-0 rounded-xl border border-bordure bg-surface p-4 shadow-carte">
+            <CourbeIndicateur
+              id={`courbe-${actif.cle}`}
+              titre={actif.titreCourbe}
+              nom={actif.nom}
+              etiquettes={etiquettes}
+              etiquettesLongues={etiquettesLongues}
+              valeurs={actif.serie}
+              moyenne={actif.unite === "pourcent" ? tauxPresence(cumul) : moyenneConnue(actif.serie)}
+              {...axe(actif.unite, actif.serie)}
+            />
+          </div>
+        )}
+        {aCote && <div className="rounded-xl border border-bordure bg-surface p-4 shadow-carte">{aCote}</div>}
+      </div>
+    </>
   );
 }

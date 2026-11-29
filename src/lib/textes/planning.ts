@@ -1,7 +1,6 @@
 /** Textes de Consultation > Planning (planning mensuel et annuel d'un employé). */
 export const TEXTES_PLANNING = {
   titrePage: "Planning",
-  sousTitre: "Le planning d'un employé sur un mois ou sur une année : horaire prévu, événements, temps réalisé et anomalies.",
   chargement: "Chargement du planning...",
   miseAJour: "Mise à jour du planning...",
   droits: "Votre compte n'a pas accès à cette page. Demandez-la au super administrateur.",
@@ -16,7 +15,6 @@ export const TEXTES_PLANNING = {
     departement: "Département",
     tousDepartements: "Tous les départements",
     recherche: "Rechercher",
-    exempleRecherche: "Nom ou matricule",
     employe: "Employé",
     choisirEmploye: "Choisir un employé",
     aucunEmploye: "Aucun employé ne correspond",
@@ -41,6 +39,9 @@ export const TEXTES_PLANNING = {
   theoriqueCourt: "Théo.",
   realiseCourt: "Réal.",
   repos: "Repos",
+  ferie: "Férié",
+  ferieNom: (nom: string) => `Férié : ${nom}`,
+  aucunHoraire: "Aucun horaire",
   horsMois: "Jour hors du mois",
   aujourdhui: "Aujourd'hui",
   voirJour: (jour: string) => `Voir le détail du ${jour}`,
@@ -62,8 +63,11 @@ export const TEXTES_PLANNING = {
     absence: "Événement d'absence (congé, maladie...)",
     presence: "Événement de présence (formation, mission...)",
     repos: "Repos ou week-end",
+    aucunHoraire: "Aucun horaire (pas d'affectation)",
     enHeures: "Événement saisi en heures",
     anomalie: "Anomalie (absence non justifiée, retard, sortie manquante)",
     aujourdhui: "Aujourd'hui",
+    couleursChoisies: "Couleurs choisies dans Apparence",
+    codeColore: (code: string, nom: string) => `${code} : ${nom}`,
   },
 } as const;

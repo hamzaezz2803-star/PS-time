@@ -5,8 +5,6 @@ const pointages = TEXTES_EXCEPTIONS.pointages;
 
 export const TEXTES_ABSENCES = {
   titrePage: "Absences et événements",
-  sousTitre:
-    "Indiquez pourquoi un employé n'a pas pointé ou n'était pas au poste : congé, maladie, formation, mission... Le tableau de bord et le Détail jour en tiennent compte.",
   chargement: "Chargement des absences...",
   droits: pointages.droits,
   titreListe: "Absences et événements saisis",
@@ -33,7 +31,6 @@ export const TEXTES_ABSENCES = {
   filtres: {
     titre: "Filtrer les absences",
     employe: pointages.filtres.employe,
-    exempleEmploye: pointages.filtres.exempleEmploye,
     jour: "Jour concerné",
     rechercher: pointages.filtres.rechercher,
     effacer: pointages.filtres.effacer,
@@ -48,7 +45,6 @@ export const TEXTES_ABSENCES = {
   sectionEmployes: "Employés concernés",
   sectionEvenement: "Événement et période",
   rechercher: pointages.rechercher,
-  exempleRecherche: pointages.exempleRecherche,
   filtreDepartement: pointages.filtreDepartement,
   tousDepartements: pointages.tousDepartements,
   selectionnes: pointages.selectionnes,
@@ -58,19 +54,15 @@ export const TEXTES_ABSENCES = {
   aucunEmployeTrouve: pointages.aucunEmployeTrouve,
   evenement: "Événement",
   choisirEvenement: "Choisir un événement...",
-  aideEvenement: "Les événements masqués du planning ne sont pas proposés.",
   duree: "Durée",
   journees: "Journées entières",
   enHeures: "Quelques heures",
-  aideEnHeures: "Possible seulement pour un événement « saisi en heures », sur un seul jour.",
   du: "Du",
   au: "Au",
   jour: "Jour",
   de: "De",
   a: "À",
-  aideHeures: "Heures locales de l'entreprise (Casablanca).",
   remarque: "Remarque",
-  exempleRemarque: "Par exemple : certificat médical reçu",
   enregistrer: "Enregistrer",
   enregistrementEnCours: "Enregistrement...",
   annuler: "Annuler",
@@ -87,7 +79,7 @@ export const TEXTES_ABSENCES = {
   carteVide: "Aucune absence ni événement ce jour-là.",
   valide: "Validé",
   nonValide: "Non validé",
-  aideNonValide: "Un pointage ou un événement plus prioritaire l'emporte ce jour-là.",
+  aideNonValide: "Un pointage, un événement plus prioritaire ou un jour de repos du planning l'emporte ce jour-là : rien n'est décompté.",
   erreurs: {
     employesVides: pointages.erreurs.employesVides,
     tropDEmployes: pointages.erreurs.tropDEmployes,

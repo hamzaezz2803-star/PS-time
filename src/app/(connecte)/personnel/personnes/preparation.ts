@@ -4,7 +4,7 @@ import { LIMITE_INFORMATIONS_EMPLOYE } from "@/lib/constantes";
 import { listerDepartements } from "@/lib/donnees/departements";
 import { indexEnDoublon } from "@/lib/donnees/erreurs";
 import type { ChangementPhoto } from "@/lib/donnees/photos-employes";
-import { verifierPhoto } from "@/lib/metier/photo";
+import { lirePhotoEnvoyee } from "@/lib/validation/photo";
 import { listerPostes } from "@/lib/donnees/postes";
 import { listerOptionsSites } from "@/lib/donnees/sites";
 import { TEXTES_SITES } from "@/lib/textes/sites";
@@ -37,21 +37,6 @@ function lireInformations(formulaire: FormData): Information[] {
   return libelles.map((libelle, index) => ({ libelle, valeur: valeurs[index] ?? "" }));
 }
 
-/**
- * Photo envoyée avec le formulaire : vérifiée par sa signature et sa taille (jamais d'après
- * le nom ou le type annoncé). Sans fichier : on garde la photo actuelle, sauf « retirer ».
- */
-async function lirePhoto(formulaire: FormData): Promise<{ ok: true; changement: ChangementPhoto } | { ok: false; erreur: string }> {
-  const fichier = formulaire.get("photo");
-  if (fichier instanceof File && fichier.size > 0) {
-    const octets = Buffer.from(await fichier.arrayBuffer());
-    const verification = verifierPhoto(octets);
-    if (!verification.ok) return { ok: false, erreur: verification.erreur === "taille" ? erreurs.photoTaille : erreurs.photoFormat };
-    return { ok: true, changement: { action: "remplacer", photo: { type: verification.type, octets } } };
-  }
-  return { ok: true, changement: { action: formulaire.get("retirerPhoto") === "oui" ? "retirer" : "garder" } };
-}
-
 type Preparation =
   | {
       ok: true;
@@ -81,7 +66,7 @@ export async function preparerEmploye(formulaire: FormData): Promise<Preparation
   const validation = validerEmploye(formulaire);
   const acces = validerAccesPointage(formulaire);
   const informations = validerInformations(saisieInformations);
-  const photo = await lirePhoto(formulaire);
+  const photo = await lirePhotoEnvoyee(formulaire);
   const erreursChamps: Record<string, string | undefined> = validation.ok ? {} : { ...validation.erreursChamps };
   if (!acces.ok) Object.assign(erreursChamps, acces.erreursChamps);
   if (!photo.ok) erreursChamps.photo = photo.erreur;

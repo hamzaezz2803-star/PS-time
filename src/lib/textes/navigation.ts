@@ -45,6 +45,8 @@ export const TEXTES_NAVIGATION = {
   utilisateurs: "Utilisateurs",
   historique: "Historique",
   apparence: "Apparence",
+  entreprise: "Entreprise",
+  joursFeries: "Jours fériés",
   sauvegarde: "Sauvegarde",
   heureActuelle: "Date et heure actuelles",
   /** Phrase courte sous chaque page dans les menus déroulants. */
@@ -74,10 +76,13 @@ export const TEXTES_NAVIGATION = {
     utilisateurs: "Comptes et pages accordées",
     historique: "Traçabilité des actions",
     apparence: "Thème, police et taille",
+    entreprise: "Nom, coordonnées et logo",
+    joursFeries: "Fêtes nationales et religieuses",
     sauvegarde: "Export et restauration",
   },
   compte: {
     ouvrir: "Ouvrir le menu du compte",
+    monProfil: "Mon profil",
     changerMotDePasse: "Changer le mot de passe",
     deconnexion: "Se déconnecter",
   },

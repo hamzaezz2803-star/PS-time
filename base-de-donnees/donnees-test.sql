@@ -30,6 +30,8 @@ DELETE FROM profils_horaires WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM departements WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM postes WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM sites WHERE id::text LIKE '00000000-0000-4000-8000-%';
+-- Jours fériés de test (ceux saisis dans l'application sont gardés).
+DELETE FROM jours_feries WHERE id::text LIKE '00000000-0000-4000-8000-%';
 
 -- 1 bis. Sites (adresses inventées). Rattachés aux départements, postes et employés en fin de fichier.
 INSERT INTO sites (id, nom, adresse) VALUES
@@ -197,9 +199,10 @@ UPDATE employes e SET site_id = d.site_id
   WHERE d.id = e.departement_id AND e.id::text LIKE '00000000-0000-4000-8000-%';
 
 -- 9 bis. Pointage à distance et doigts à enrôler (jamais d'empreinte) : Hamid Bouzid (T011), souvent en
--- mission, peut pointer depuis son téléphone ou une tablette, position et photo exigées ; Karim Benali
--- (T001) depuis son PC. Doigts prévus : index droit et index gauche pour T001, pouces pour T011.
-UPDATE employes SET pointage_distance = true, appareils_distance = 'tablette,telephone', distance_exige_position = true, distance_exige_photo = true, doigts_a_enroler = '45'
+-- mission, peut pointer depuis son téléphone ou une tablette, position et photo exigées, avec le droit
+-- « P. Mission » en plus de la présence ; Karim Benali (T001) depuis son PC, présence seule. Doigts
+-- prévus : index droit et index gauche pour T001, pouces pour T011.
+UPDATE employes SET pointage_distance = true, appareils_distance = 'tablette,telephone', distance_exige_position = true, distance_exige_photo = true, distance_droit_mission = true, doigts_a_enroler = '45'
   WHERE id = '00000000-0000-4000-8000-000000000311';
 UPDATE employes SET pointage_distance = true, appareils_distance = 'pc', doigts_a_enroler = '36'
   WHERE id = '00000000-0000-4000-8000-000000000301';
@@ -229,6 +232,7 @@ INSERT INTO compteurs_versions (id, compteur_id, version, formule, journalier, h
 SELECT ('00000000-0000-4000-8000-0000000017' || right(id::text, 2))::uuid, id, 1, formule, journalier, hebdomadaire, mensuel, unite
 FROM compteurs WHERE id::text LIKE '00000000-0000-4000-8000-%';
 
+
 -- 12. Événements : motifs d'absence et de présence courants, à la journée, à la demi-journée ou en heures.
 -- La récupération est non active. Congés payés, reportés et récupération sont soumis à la gestion des droits.
 INSERT INTO evenements (id, code, nom, type, unite_saisie, duree_minutes, est_prioritaire_sur_pointages, est_visible_planning, priorite, code_paie, est_soumis_droits) VALUES
@@ -242,7 +246,12 @@ INSERT INTO evenements (id, code, nom, type, unite_saisie, duree_minutes, est_pr
   ('00000000-0000-4000-8000-000000001808', 'ABA', 'Absence autorisée', 'absence', 'heures', 120, false, true, 20, NULL, false),
   ('00000000-0000-4000-8000-000000001809', 'FOR', 'Formation', 'presence', 'heures', 120, true, true, 30, 'FOR', false),
   ('00000000-0000-4000-8000-000000001810', 'MIS', 'Mission', 'presence', 'journee', NULL, true, true, 30, 'MIS', false),
-  ('00000000-0000-4000-8000-000000001811', 'RCP', 'Récupération', 'absence', 'heures', 120, false, false, 15, NULL, true);
+  ('00000000-0000-4000-8000-000000001811', 'RCP', 'Récupération', 'absence', 'heures', 120, false, false, 15, NULL, true),
+  -- Codes repris par les formules du pack standard (Gestor) : heures sup. à récupérer (HSR, REC), à payer (HSP), RTT.
+  ('00000000-0000-4000-8000-000000001812', 'HSR', 'Heures sup. à récupérer', 'presence', 'heures', 60, false, true, 25, 'HSR', false),
+  ('00000000-0000-4000-8000-000000001813', 'REC', 'Récupération d''heures sup.', 'absence', 'heures', 60, false, true, 25, NULL, false),
+  ('00000000-0000-4000-8000-000000001814', 'HSP', 'Heures sup. à payer', 'presence', 'heures', 60, false, true, 25, 'HSP', false),
+  ('00000000-0000-4000-8000-000000001815', 'RTT', 'Jour de RTT', 'absence', 'journee', NULL, false, true, 10, 'RTT', true);
 
 -- 13. Absences et événements des employés, autour de la date du jour (en jours : -2 = avant-hier).
 -- Cas couverts : congé en cours, passé et à venir ; maladie ; accident du travail ; paternité ;
@@ -271,6 +280,15 @@ FROM (
   UNION ALL SELECT '00000000-0000-4000-8000-000000002009', '00000000-0000-4000-8000-000000000308', '00000000-0000-4000-8000-000000001804', -20, -15, NULL, NULL, 'Déclaration d''accident envoyée'
   UNION ALL SELECT '00000000-0000-4000-8000-000000002010', '00000000-0000-4000-8000-000000000309', '00000000-0000-4000-8000-000000001807', -12, -12, NULL, NULL, 'Convenance personnelle'
   UNION ALL SELECT '00000000-0000-4000-8000-000000002011', '00000000-0000-4000-8000-000000000314', '00000000-0000-4000-8000-000000001806', -25, -23, NULL, NULL, 'Naissance'
+  -- Heures sup. à récupérer, récupérées et à payer (compteurs du pack 10 et 11), saisies en heures.
+  UNION ALL SELECT '00000000-0000-4000-8000-000000002018', '00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000001812', -3, -3, 1050, 1170, 'Inventaire de fin de mois'
+  UNION ALL SELECT '00000000-0000-4000-8000-000000002019', '00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000001813', -1, -1, 960, 1020, 'Récupération d''une heure'
+  UNION ALL SELECT '00000000-0000-4000-8000-000000002020', '00000000-0000-4000-8000-000000000316', '00000000-0000-4000-8000-000000001814', -4, -4, 1080, 1230, 'Commande urgente'
+  -- Jour de RTT un jour ouvré (deux semaines avant le dernier jour ouvré), décompté du droit RTT.
+  UNION ALL SELECT '00000000-0000-4000-8000-000000002021', '00000000-0000-4000-8000-000000000313', '00000000-0000-4000-8000-000000001815',
+    -(CASE extract(dow FROM (now() AT TIME ZONE 'UTC')::date) WHEN 1 THEN 3 WHEN 0 THEN 2 ELSE 1 END + 14),
+    -(CASE extract(dow FROM (now() AT TIME ZONE 'UTC')::date) WHEN 1 THEN 3 WHEN 0 THEN 2 ELSE 1 END + 14),
+    NULL, NULL, 'Jour de RTT'
   UNION ALL SELECT '00000000-0000-4000-8000-000000002012', '00000000-0000-4000-8000-000000000312', '00000000-0000-4000-8000-000000001802', -18, -17, NULL, NULL, 'Reliquat de l''an dernier'
   UNION ALL SELECT '00000000-0000-4000-8000-000000002013', '00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000001801', -15, -11, NULL, NULL, NULL
   UNION ALL SELECT '00000000-0000-4000-8000-000000002014', '00000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000001801', 10, 14, NULL, NULL, 'Prévu, en attente de confirmation du droit'
@@ -278,6 +296,33 @@ FROM (
   UNION ALL SELECT '00000000-0000-4000-8000-000000002016', '00000000-0000-4000-8000-000000000306', '00000000-0000-4000-8000-000000001801', -40, -36, NULL, NULL, NULL
   UNION ALL SELECT '00000000-0000-4000-8000-000000002017', '00000000-0000-4000-8000-000000000316', '00000000-0000-4000-8000-000000001809', 1, 1, 840, 960, 'Formation d''accueil des stagiaires'
 ) a;
+
+-- 13 bis. Jours fériés (Maroc) : les fêtes nationales de l'année en cours (dates fixes, comme le bouton
+-- « Ajouter les fêtes nationales » d'Administration > Jours fériés), plus un « Jour férié de test » il y a
+-- 10 jours, pour qu'un jour férié tombe toujours dans les 30 derniers jours des statistiques. Une date déjà
+-- saisie dans l'application est gardée. Avant la section 14 : la plupart des employés ne pointent pas ces
+-- jours-là ; Nadia Tazi (T004), Mehdi Ouazzani (T008), Sanaa Kettani (T012) et Adil Naciri (T016) viennent
+-- quand même (« Travail un jour de repos »).
+INSERT INTO jours_feries (id, jour, nom)
+SELECT ('00000000-0000-4000-8000-' || lpad((3000 + f.rang)::text, 12, '0'))::uuid, f.jour, f.nom
+FROM (
+  SELECT rang, make_date(extract(year FROM now() AT TIME ZONE 'UTC')::int, mois, jour) AS jour, nom
+  FROM (VALUES
+    (1, 1, 1, 'Nouvel An'),
+    (2, 1, 11, 'Manifeste de l''Indépendance'),
+    (3, 1, 14, 'Nouvel An amazigh'),
+    (4, 5, 1, 'Fête du Travail'),
+    (5, 7, 30, 'Fête du Trône'),
+    (6, 8, 14, 'Allégeance d''Oued Eddahab'),
+    (7, 8, 20, 'Révolution du Roi et du Peuple'),
+    (8, 8, 21, 'Fête de la Jeunesse'),
+    (9, 10, 31, 'Fête de l''Unité'),
+    (10, 11, 6, 'Marche Verte'),
+    (11, 11, 18, 'Fête de l''Indépendance')
+  ) AS fetes(rang, mois, jour, nom)
+  UNION ALL SELECT 12, (now() AT TIME ZONE 'UTC')::date - 10, 'Jour férié de test'
+) f
+ON CONFLICT (jour) DO NOTHING;
 
 -- 14. Pointages de badgeuse de tous les employés, des 30 derniers jours jusqu'à maintenant (aujourd'hui :
 -- seulement les pointages déjà passés, donc des employés « pas encore arrivés » ou encore présents).
@@ -383,7 +428,9 @@ FROM (
         WHERE j.jour >= emp.date_debut_emploi
           AND (emp.date_fin_emploi IS NULL OR j.jour <= emp.date_fin_emploi)
           -- Jour des pointages manuels de Zineb Alaoui et Anas Mansouri (section 15).
-          AND NOT (e.n IN (13, 14) AND j.jour = (now() AT TIME ZONE 'UTC')::date - CASE extract(dow FROM (now() AT TIME ZONE 'UTC')::date) WHEN 1 THEN 3 WHEN 0 THEN 2 ELSE 1 END)
+          -- Jour férié (section 13 bis) : seuls T004, T008, T012 et T016 viennent travailler.
+          AND NOT (mod(e.n, 4) <> 0 AND EXISTS (SELECT 1 FROM jours_feries f WHERE f.jour = j.jour))
+          AND NOT (e.n IN (13, 14) AND j.jour =(now() AT TIME ZONE 'UTC')::date - CASE extract(dow FROM (now() AT TIME ZONE 'UTC')::date) WHEN 1 THEN 3 WHEN 0 THEN 2 ELSE 1 END)
           AND NOT EXISTS (
             SELECT 1 FROM evenements_employes ee JOIN evenements ev ON ev.id = ee.evenement_id
             WHERE ee.employe_id = e.id AND ev.type = 'absence' AND ee.debut_minutes IS NULL
@@ -398,6 +445,14 @@ FROM (
   WHERE m.minutes IS NOT NULL
 ) t
 WHERE t.horodatage <= now();
+
+-- 14 bis. Pack standard (migrations 0007 à 0009) : tous ses compteurs sont activés pour les essais. Les pointages de la section 14 donnent les durées :
+-- journées de plus de 10 h (J8 : heures écrêtées, temps hors limite), semaines de plus de 42 h et 44 h
+-- (Bureau : repos compensateur, heures sup. à 125 %), de plus de 52 h (J8 du lundi au samedi, Adil Naciri
+-- T016 : heures sup. à 150 %), sorties oubliées (débit). Les sections 12, 13 et 16 donnent les absences,
+-- maladie (MAL), missions et formations, heures sup. HSR, REC, HSP, congés (CP) et RTT. Après les événements
+-- (section 12), dont les formules citent les codes. supprimer-donnees-test.sql les désactive de nouveau.
+UPDATE compteurs SET est_actif = true WHERE numero_pack IS NOT NULL AND NOT est_a_adapter;
 
 -- 15. Pointages saisis à la main (page Pointage manuel), le dernier jour ouvré avant aujourd'hui :
 -- deux employés de bureau (08:30-17:30) : Zineb Alaoui (T013) a oublié son badge (à l'heure) et a fait
@@ -449,6 +504,64 @@ FROM (
   UNION ALL SELECT '00000000-0000-4000-8000-000000002107', '00000000-0000-4000-8000-000000000312', '00000000-0000-4000-8000-000000001802', 0, 5, 0, 0, 'journee', true, false, false, NULL
   UNION ALL SELECT '00000000-0000-4000-8000-000000002108', '00000000-0000-4000-8000-000000000314', '00000000-0000-4000-8000-000000001801', 0, 9.5, 0, 0, 'demi_journee', true, false, false, 'Contrat à durée déterminée, au prorata'
   UNION ALL SELECT '00000000-0000-4000-8000-000000002109', '00000000-0000-4000-8000-000000000305', '00000000-0000-4000-8000-000000001811', 0, 16, 0, 0, 'heures', true, false, false, 'Heures de récupération'
+  UNION ALL SELECT '00000000-0000-4000-8000-000000002110', '00000000-0000-4000-8000-000000000313', '00000000-0000-4000-8000-000000001815', 0, 10, 0, 0, 'journee', true, false, false, 'Jours de RTT de l''année'
 ) d;
+
+-- 17. Service de nuit : profil qui finit le lendemain (plages au-delà de 1440 = 24:00, 1800 = 06:00 le
+-- lendemain), une équipe de nuit du lundi au vendredi (la nuit compte pour le jour où elle commence),
+-- deux employés et leurs pointages de 22:00 à 06:00 sur les 30 derniers jours. Cas couverts : sortie
+-- après minuit rattachée à la veille ; retard à l'arrivée (Driss Benjelloun, T017, 22:25 une nuit sur
+-- sept) ; départ anticipé (Hanane Skalli, T018, 05:20 une nuit sur six) ; sortie oubliée (T018, une nuit
+-- sur onze) ; pas de nuit commencée un jour férié (repos).
+INSERT INTO profils_horaires (id, code, nom, type, est_badge, repas_minimum_minutes, repas_maximum_minutes) VALUES
+  ('00000000-0000-4000-8000-000000000407', 'NUI', 'Nuit 22:00 → 06:00', 'travail', true, NULL, NULL);
+INSERT INTO plages_profils (id, profil_id, debut_minutes, fin_minutes, type) VALUES
+  -- 00-20 neutralisée, 20-22 variable, 22:00-06:00 (+1) fixe (8 h), 06-07 (+1) variable, 07-12 (+1) neutralisée.
+  ('00000000-0000-4000-8000-000000001451', '00000000-0000-4000-8000-000000000407', 0, 1200, 'neutralisee'),
+  ('00000000-0000-4000-8000-000000001452', '00000000-0000-4000-8000-000000000407', 1200, 1320, 'variable'),
+  ('00000000-0000-4000-8000-000000001453', '00000000-0000-4000-8000-000000000407', 1320, 1800, 'fixe'),
+  ('00000000-0000-4000-8000-000000001454', '00000000-0000-4000-8000-000000000407', 1800, 1860, 'variable'),
+  ('00000000-0000-4000-8000-000000001455', '00000000-0000-4000-8000-000000000407', 1860, 2160, 'neutralisee');
+INSERT INTO rotations (id, nom, type, nombre_jours) VALUES
+  ('00000000-0000-4000-8000-000000000505', 'Nuit du lundi au vendredi', 'hebdomadaire', 7);
+INSERT INTO jours_rotation (id, rotation_id, numero_jour, profil_id)
+SELECT ('00000000-0000-4000-8000-' || lpad((641 + j)::text, 12, '0'))::uuid, '00000000-0000-4000-8000-000000000505', j, '00000000-0000-4000-8000-000000000407'
+FROM generate_series(0, 4) AS j;
+INSERT INTO groupes (id, nom, description) VALUES
+  ('00000000-0000-4000-8000-000000000705', 'Équipe Nuit', 'Atelier A, de nuit du lundi au vendredi');
+INSERT INTO employes (id, matricule, numero_badge, prenom, nom, departement_id, poste_id, genre, telephone, email, type_emploi, date_embauche, date_debut_emploi, date_fin_emploi, groupe_id, site_id) VALUES
+  ('00000000-0000-4000-8000-000000000317', 'T017', 'B1017', 'Driss', 'Benjelloun', '00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-000000000203', 'homme', '+212600000017', NULL, 'cdi', '2024-02-05', '2024-02-05', NULL, '00000000-0000-4000-8000-000000000705', '00000000-0000-4000-8000-000000000902'),
+  ('00000000-0000-4000-8000-000000000318', 'T018', 'B1018', 'Hanane', 'Skalli', '00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-000000000203', 'femme', NULL, 'hanane.skalli@exemple.test', 'cdd', '2025-10-01', '2025-10-01', '2027-09-30', '00000000-0000-4000-8000-000000000705', '00000000-0000-4000-8000-000000000902');
+INSERT INTO affectations (id, rotation_id, groupe_id, employe_id, date_debut, date_fin) VALUES
+  ('00000000-0000-4000-8000-000000000809', '00000000-0000-4000-8000-000000000505', '00000000-0000-4000-8000-000000000705', NULL, '2026-01-05', NULL);
+
+-- Pointages de nuit : entrée vers 22:00 le jour J, sortie vers 06:00 le lendemain (minute > 1440).
+INSERT INTO pointages (id, employe_id, horodatage, etat, source)
+SELECT
+  ('00000000-0000-4000-8000-' || lpad((900000 + t.n * 1000 + t.d * 10 + t.k)::text, 12, '0'))::uuid,
+  t.id,
+  (t.jour + make_interval(mins => t.minutes - CASE WHEN extract(month FROM t.jour) BETWEEN 4 AND 10 THEN 60 ELSE 0 END)) AT TIME ZONE 'UTC',
+  CASE t.k WHEN 0 THEN 'entree' ELSE 'sortie' END,
+  'badgeuse'
+FROM (
+  SELECT e.n, e.id, j.d, j.jour, k.k,
+    CASE k.k
+      WHEN 0 THEN CASE WHEN e.n = 17 AND mod(j.d, 7) = 3 THEN 1345 ELSE 1310 + mod(e.n * 3 + j.d * 5, 12) END
+      ELSE CASE
+        WHEN e.n = 18 AND mod(j.d, 11) = 4 THEN NULL
+        WHEN e.n = 18 AND mod(j.d, 6) = 2 THEN 1760
+        ELSE 1800 + mod(e.n * 7 + j.d * 3, 15)
+      END
+    END AS minutes
+  FROM (VALUES (17, '00000000-0000-4000-8000-000000000317'::uuid), (18, '00000000-0000-4000-8000-000000000318'::uuid)) AS e(n, id)
+  CROSS JOIN (
+    SELECT d, (now() AT TIME ZONE 'UTC')::date - d AS jour FROM generate_series(1, 30) AS d
+  ) j
+  CROSS JOIN generate_series(0, 1) AS k(k)
+  WHERE extract(isodow FROM j.jour) <= 5
+    AND NOT EXISTS (SELECT 1 FROM jours_feries f WHERE f.jour = j.jour)
+) t
+WHERE t.minutes IS NOT NULL
+  AND (t.jour + make_interval(mins => t.minutes - CASE WHEN extract(month FROM t.jour) BETWEEN 4 AND 10 THEN 60 ELSE 0 END)) AT TIME ZONE 'UTC' <= now();
 
 COMMIT;

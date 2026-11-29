@@ -1,5 +1,5 @@
 /** Textes du menu État (rapports sur les présences, événements, congés et pointages manuels). */
-import type { Etat } from "@/lib/metier/etats";
+import type { Etat, StatutEtat } from "@/lib/metier/etats";
 
 export const TEXTES_ETATS = {
   chargement: "Chargement de l'état...",
@@ -9,30 +9,25 @@ export const TEXTES_ETATS = {
   etats: {
     presences: {
       titre: "Présences et retards",
-      sousTitre: "Jour par jour et pour chaque employé : horaire prévu, entrée, sortie, temps travaillé, retard et statut du jour.",
       vide: "Aucun employé attendu, pointé ni absent sur cette période.",
     },
     evenements: {
       titre: "Absences et événements",
-      sousTitre: "Congés, maladies, formations... saisis pour les employés, avec les jours où ils sont validés (retenus) ou non.",
       vide: "Aucun événement saisi sur cette période.",
     },
     conges: {
       titre: "Congés et soldes",
-      sousTitre: "Droits aux congés valables sur la période, avec le total, les jours pris, prévus et le solde prévisionnel.",
       vide: "Aucun droit aux congés sur cette période.",
     },
     "pointages-manuels": {
       titre: "Pointages manuels",
-      sousTitre: "Pointages saisis à la main (oubli de badge, badgeuse en panne...), avec qui les a saisis.",
       vide: "Aucun pointage manuel sur cette période.",
     },
-  } satisfies Record<Etat, { titre: string; sousTitre: string; vide: string }>,
+  } satisfies Record<Etat, { titre: string; vide: string }>,
 
   filtres: {
     titre: "Filtrer l'état",
     employe: "Employé",
-    exempleEmploye: "Nom ou matricule",
   },
 
   tableau: {
@@ -59,8 +54,8 @@ export const TEXTES_ETATS = {
     code: "Code",
     type: "Type",
     periode: "Période",
-    joursPrevus: "Jours prévus",
-    joursValides: "Jours validés",
+    joursPrevus: "Jours hors repos (période)",
+    joursValides: "Jours validés (période)",
     unite: "Unité",
     total: "Total",
     pris: "Pris",
@@ -74,7 +69,22 @@ export const TEXTES_ETATS = {
 
   valeurs: {
     repos: "Repos",
-    statuts: { a_l_heure: "À l'heure", en_retard: "En retard", absent: "Absent", justifie: "Absence justifiée", attendu: "Pas encore arrivé", sans_horaire: "Sans horaire" },
+    ferie: (nom: string) => `Férié : ${nom}`,
+    aucunHoraire: "Aucun horaire",
+    evenement: (code: string, nom: string) => `${code} · ${nom}`,
+    nonValide: (evenement: string) => `${evenement} (non validé)`,
+    nonDecompteRepos: (evenement: string) => `${evenement} (non décompté : repos)`,
+    statuts: {
+      a_l_heure: "À l'heure",
+      en_retard: "En retard",
+      absent: "Absent",
+      justifie: "Absence justifiée",
+      evenement_presence: "Présent (événement)",
+      attendu: "Pas encore arrivé",
+      repos: "Repos",
+      repos_travaille: "Travail un jour de repos",
+      aucun_horaire: "Aucun horaire (pas d'affectation)",
+    } satisfies Record<StatutEtat, string>,
     types: { absence: "Absence", presence: "Présence" },
     duAu: (du: string, au: string) => (du === au ? du : `Du ${du} au ${au}`),
     heures: (jour: string, debut: string, fin: string) => `${jour}, de ${debut} à ${fin}`,

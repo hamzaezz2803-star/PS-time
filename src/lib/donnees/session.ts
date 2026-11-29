@@ -14,6 +14,8 @@ export type UtilisateurConnecte = {
   nom: string;
   email: string;
   identifiant: string;
+  /** Adresse versionnée de la photo de profil, ou null. */
+  photo: string | null;
   doitChangerMotDePasse: boolean;
   estSuperAdmin: boolean;
   /** Employé dont c'est le compte (pointage à distance), ou null pour un administrateur. */
@@ -48,6 +50,7 @@ export const obtenirUtilisateurConnecte = cache(async (): Promise<UtilisateurCon
     email: user.email,
     // Toujours renseigné : la colonne `identifiant` est obligatoire en base.
     identifiant: user.username ?? "",
+    photo: user.image ?? null,
     doitChangerMotDePasse: user.doitChangerMotDePasse,
     estSuperAdmin: user.estSuperAdmin,
     employeId,

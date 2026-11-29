@@ -2,8 +2,6 @@
 export const TEXTES_EXCEPTIONS = {
   pointages: {
     titrePage: "Pointage manuel",
-    sousTitre:
-      "Ajoutez à la main une entrée, une sortie ou une pause pour un ou plusieurs employés : oubli de badge, correction ou test.",
     chargement: "Chargement des pointages...",
     droits: "Votre compte n'a pas accès à cette page. Demandez-la au super administrateur.",
     titreListe: "Pointages saisis à la main",
@@ -28,22 +26,14 @@ export const TEXTES_EXCEPTIONS = {
       sortie: "Sortie",
       debut_pause: "Début de pause",
       fin_pause: "Fin de pause",
+      debut_mission: "Début de mission",
+      fin_mission: "Fin de mission",
       debut_heures_sup: "Début heures sup.",
       fin_heures_sup: "Fin heures sup.",
-    },
-    /** Nom anglais affiché par les badgeuses, pour s'y retrouver. */
-    etatsBadgeuse: {
-      entree: "Check In",
-      sortie: "Check Out",
-      debut_pause: "Break Out",
-      fin_pause: "Break In",
-      debut_heures_sup: "Overtime In",
-      fin_heures_sup: "Overtime Out",
     },
     filtres: {
       titre: "Filtrer les pointages",
       employe: "Employé (nom ou matricule)",
-      exempleEmploye: "Par exemple : Alami",
       jour: "Jour",
       rechercher: "Rechercher",
       effacer: "Effacer les filtres",
@@ -58,7 +48,6 @@ export const TEXTES_EXCEPTIONS = {
     sectionEmployes: "Employés concernés",
     sectionPointage: "Pointage",
     rechercher: "Rechercher un employé",
-    exempleRecherche: "Nom ou matricule...",
     filtreDepartement: "Département",
     tousDepartements: "Tous les départements",
     selectionnes: (n: number) => (n <= 1 ? `${n} sélectionné` : `${n} sélectionnés`),
@@ -68,10 +57,8 @@ export const TEXTES_EXCEPTIONS = {
     aucunEmployeTrouve: "Aucun employé ne correspond à cette recherche.",
     jour: "Date du pointage",
     heure: "Heure",
-    aideHeure: "Heure locale de l'entreprise (Casablanca).",
     etat: "État",
     remarque: "Remarque",
-    exempleRemarque: "Par exemple : oubli de badge",
     enregistrer: "Enregistrer",
     enregistrerEtNouveau: "Enregistrer et nouveau",
     enregistrementEnCours: "Enregistrement...",

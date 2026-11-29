@@ -1,8 +1,6 @@
 /** Textes de la gestion des sites (entreprises ou établissements). */
 export const TEXTES_SITES = {
   titrePage: "Sites",
-  sousTitre:
-    "Ajoutez les entreprises ou établissements que vous gérez, puis rattachez-y départements, postes et employés.",
   chargement: "Chargement des sites...",
   titre: "Sites",
   total: (n: number) => (n <= 1 ? `${n} site` : `${n} sites`),
@@ -28,9 +26,7 @@ export const TEXTES_SITES = {
       employes <= 1 ? `${employes} employé` : `${employes} employés`,
     ].join(" · "),
   nom: "Nom du site",
-  exempleNom: "Par exemple : Usine de Kénitra",
   adresse: "Adresse",
-  exempleAdresse: "Par exemple : Zone industrielle, Kénitra",
   enregistrer: "Enregistrer",
   enregistrementEnCours: "Enregistrement...",
   cree: "Site créé.",

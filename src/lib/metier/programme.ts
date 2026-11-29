@@ -4,6 +4,8 @@
  */
 
 export const MINUTES_PAR_JOUR = 1440;
+/** Fin la plus tardive d'un profil : 24:00 le lendemain (service de nuit). */
+export const FIN_PROFIL_MAX_MINUTES = 2 * MINUTES_PAR_JOUR;
 const MILLISECONDES_PAR_JOUR = 86_400_000;
 const JOURS_PAR_SEMAINE = 7;
 
@@ -11,6 +13,11 @@ const JOURS_PAR_SEMAINE = 7;
 export function minutesVersHeure(minutes: number): string {
   const heures = Math.floor(minutes / 60);
   return `${String(heures).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** Heure à afficher : au-delà de 24:00 (service de nuit), l'heure du lendemain suivie de « (+1) ». */
+export function heureLisible(minutes: number): string {
+  return minutes >= MINUTES_PAR_JOUR ? `${minutesVersHeure(minutes - MINUTES_PAR_JOUR)} (+1)` : minutesVersHeure(minutes);
 }
 
 /** 480 donne « 8 h 00 », 45 donne « 0 h 45 ». */

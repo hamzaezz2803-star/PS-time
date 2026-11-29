@@ -16,6 +16,18 @@ describe("verifierPlages", () => {
     assert.equal(verifierPlages([{ debut: 0, fin: 0, type: "fixe" }, { debut: 0, fin: h(24), type: "fixe" }]), "duree_nulle");
     assert.equal(verifierPlages([{ debut: 0, fin: h(24), type: "variable" }]), "pas_de_fixe");
   });
+
+  it("accepte un service de nuit qui finit le lendemain, jusqu'à 48:00", () => {
+    const nuit = [
+      { debut: 0, fin: h(21), type: "neutralisee" as const },
+      { debut: h(21), fin: h(22), type: "variable" as const },
+      { debut: h(22), fin: h(30), type: "fixe" as const },
+      { debut: h(30), fin: h(36), type: "neutralisee" as const },
+    ];
+    assert.equal(verifierPlages(nuit), null);
+    assert.equal(theoriqueMinutes(nuit), h(8));
+    assert.equal(verifierPlages([{ debut: 0, fin: h(49), type: "fixe" }]), "trou");
+  });
 });
 
 describe("theoriqueMinutes et dureeRepasMinutes", () => {

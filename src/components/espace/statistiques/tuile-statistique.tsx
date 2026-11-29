@@ -2,21 +2,20 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Teinte d'une tuile : fond et bordure légers, icône de la même couleur. */
+/** Teinte d'une tuile : seule l'icône porte la couleur du statut, le fond reste neutre. */
 export type TonTuile = "succes" | "attention" | "erreur" | "primaire" | "justifie";
 
-const TONS: Record<TonTuile, { carte: string; icone: string }> = {
-  succes: { carte: "border-succes/25 bg-succes/5", icone: "text-succes" },
-  attention: { carte: "border-attention/25 bg-attention/5", icone: "text-attention" },
-  erreur: { carte: "border-erreur/25 bg-erreur/5", icone: "text-erreur" },
-  primaire: { carte: "border-primaire/20 bg-ciel/70", icone: "text-primaire" },
-  justifie: { carte: "border-graphe-justifie/25 bg-graphe-justifie/5", icone: "text-graphe-justifie" },
+const ICONES: Record<TonTuile, string> = {
+  succes: "text-succes",
+  attention: "text-attention",
+  erreur: "text-erreur",
+  primaire: "text-primaire",
+  justifie: "text-graphe-justifie",
 };
 
 /**
- * Chiffre clé : grande icône, valeur en grand, libellé et précision dessous. L'icône et le libellé
- * portent le sens, jamais la couleur seule. `visuel` (anneau, jauge) s'affiche à côté de l'icône ou
- * sous le texte (`visuelEnBas`).
+ * Chiffre clé : libellé avec sa petite icône, valeur en grand, précision dessous, puis un `visuel`
+ * facultatif (barre, jauge). L'icône et le libellé portent le sens, jamais la couleur seule.
  */
 export function TuileStatistique({
   libelle,
@@ -25,8 +24,8 @@ export function TuileStatistique({
   Icone,
   ton,
   visuel,
-  visuelEnBas = false,
-  className,
+  estActif = false,
+  onChoisir,
 }: {
   libelle: string;
   valeur: string;
@@ -34,20 +33,27 @@ export function TuileStatistique({
   Icone: LucideIcon;
   ton: TonTuile;
   visuel?: ReactNode;
-  visuelEnBas?: boolean;
-  className?: string;
+  /** Tuile sélectionnable : son indicateur est alors tracé en grand. */
+  estActif?: boolean;
+  onChoisir?: () => void;
 }) {
-  const teinte = TONS[ton];
+  const Racine = onChoisir ? "button" : "div";
   return (
-    <div className={cn("flex flex-col rounded-xl border p-5 shadow-carte", teinte.carte, className)}>
-      <div className="mb-5 flex items-start justify-between gap-3">
-        <Icone className={cn("size-9 shrink-0 stroke-[1.75]", teinte.icone)} aria-hidden="true" />
-        {!visuelEnBas && visuel}
-      </div>
-      <span className="text-4xl font-semibold tracking-tight text-marine tabular-nums">{valeur}</span>
-      <span className="mt-2 text-base font-medium text-texte">{libelle}</span>
+    <Racine
+      {...(onChoisir ? { type: "button" as const, onClick: onChoisir, "aria-pressed": estActif } : {})}
+      className={cn(
+        "flex min-w-0 flex-col gap-1 rounded-xl border bg-surface p-4 text-start shadow-carte",
+        estActif ? "border-primaire ring-2 ring-primaire/20" : "border-bordure",
+        onChoisir && "transition-colors duration-150 hover:border-primaire/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaire",
+      )}
+    >
+      <span className="flex items-center gap-2 text-sm font-medium text-texte-secondaire">
+        <Icone className={cn("size-4 shrink-0", ICONES[ton])} aria-hidden="true" />
+        <span className="truncate" title={libelle}>{libelle}</span>
+      </span>
+      <span className="text-3xl font-semibold tracking-tight text-marine tabular-nums">{valeur}</span>
       <span className="text-sm text-texte-secondaire">{detail}</span>
-      {visuelEnBas && visuel && <div className="mt-auto pt-5">{visuel}</div>}
-    </div>
+      {visuel && <span className="mt-auto pt-2">{visuel}</span>}
+    </Racine>
   );
 }

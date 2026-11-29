@@ -67,7 +67,7 @@ export type EntreeHistorique = {
 export type Notification = {
   id: string;
   action: "creation" | "modification" | "suppression";
-  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "evenement" | "absence" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence";
+  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "evenement" | "absence" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie";
   libelle: string | null;
   lien: string | null;
   auteurId: string | null;
@@ -303,6 +303,22 @@ export type Compteur = {
   description: string | null;
   estActif: boolean;
   version: number;
+  /** Vrai tant que la formule du pack attend des données que PS Time ne calcule pas encore (activation refusée). */
+  estAAdapter: boolean;
+  /** Fiche du pack standard ; null pour un compteur créé par le client. */
+  pack: FichePackCompteur | null;
+};
+
+/** Événement qui donne des variables aux formules : JOURS_<code>, MIN_<code> et, s'il est soumis aux droits, PRIS_<code>, SOLDE_<code>. */
+export type CodeEvenementCompteur = { code: string; nom: string; estSoumisDroits: boolean };
+
+/** Explication d'un compteur du pack standard (migration 0007). */
+export type FichePackCompteur = {
+  numero: number;
+  famille: (typeof import("@/lib/constantes").FAMILLES_COMPTEUR)[number];
+  fonctionnement: string | null;
+  adaptation: string | null;
+  remiseAZero: string | null;
 };
 
 /** Version passée ou actuelle d'un compteur (historique). */

@@ -52,6 +52,23 @@ export const PAGES = [...PAGES_PAR_MODULE.personnel, ...PAGES_PAR_MODULE.plannin
 export const PAGES_MASQUEES: readonly string[] = ["absences"];
 export const CHEMIN_UTILISATEURS = "/administration/utilisateurs";
 export const CHEMIN_APPARENCE = "/administration/apparence";
+/** Informations de l'entreprise (Administration > Entreprise) et son logo, servi sans session (écran de connexion). */
+export const CHEMIN_ENTREPRISE = "/administration/entreprise";
+export const CHEMIN_JOURS_FERIES = "/administration/jours-feries";
+export const LONGUEUR_MAX_NOM_FERIE = 100;
+export const CHEMIN_LOGO_ENTREPRISE = "/logo-entreprise";
+/** Logo réduit dans le navigateur (plus grand côté, proportions gardées), puis vérifié par le serveur. */
+export const LOGO_ENTREPRISE_COTE_MAX_PIXELS = 512;
+export const LOGO_ENTREPRISE_QUALITE_WEBP = 0.9;
+/** 256 Ko : identique à la contrainte de la base (entreprise_logo). */
+export const LOGO_ENTREPRISE_TAILLE_MAX_OCTETS = 262_144;
+export const LONGUEUR_MAX_NOM_ENTREPRISE = 150;
+export const LONGUEUR_MAX_ADRESSE_ENTREPRISE = 255;
+/** Registre de commerce (ex. « Casablanca 123456 ») ; ICE : 15 chiffres ; IF et CNSS : chiffres seulement. */
+export const LONGUEUR_MAX_RC = 40;
+export const LONGUEUR_ICE = 15;
+export const LONGUEUR_MAX_IDENTIFIANT_FISCAL = 15;
+export const LONGUEUR_MAX_NUMERO_CNSS = 15;
 /** Apparence de l'application, choisie par le super administrateur (même liste que la base). */
 export const THEMES = ["bleu", "emeraude", "ocean", "ardoise", "personnalise"] as const;
 export const POLICES = ["hanken", "inter", "source_sans", "atkinson"] as const;
@@ -60,6 +77,15 @@ export const TAILLES_TEXTE = ["normale", "grande", "tres_grande"] as const;
 export const THEME_PAR_DEFAUT = "bleu";
 export const POLICE_PAR_DEFAUT = "hanken";
 export const TAILLE_TEXTE_PAR_DEFAUT = "normale";
+/** Menus de la barre de navigation : icônes et texte (quand la place le permet), ou texte seul. */
+export const MODES_MENU = ["icones", "texte"] as const;
+/** Hauteur des lignes des tableaux et des cases du planning (sur tablette et ordinateur). */
+export const DENSITES = ["confortable", "compacte"] as const;
+/** Couleurs des pages imprimées ou enregistrées en PDF. */
+export const MODES_IMPRESSION = ["couleurs", "gris", "noir_blanc"] as const;
+export const MODE_MENU_PAR_DEFAUT = "icones";
+export const DENSITE_PAR_DEFAUT = "confortable";
+export const MODE_IMPRESSION_PAR_DEFAUT = "couleurs";
 /** Couleurs que le thème « Personnalisé » laisse choisir ; les autres nuances en sont déduites. */
 export const COULEURS_PERSONNALISABLES = ["primaire", "marine", "accent", "fond"] as const;
 /** Point de départ du thème personnalisé : les couleurs du thème Bleu PS Time (mêmes valeurs que globals.css). */
@@ -77,6 +103,9 @@ export const CHEMIN_CONNEXION = "/connexion";
 export const PARAMETRE_MOT_DE_PASSE_CHANGE = "motDePasseChange";
 export const CHEMIN_ESPACE = "/espace";
 export const CHEMIN_CHANGER_MOT_DE_PASSE = "/changer-mot-de-passe";
+export const CHEMIN_PROFIL = "/profil";
+/** Photo de profil du compte connecté (jamais celle d'un autre compte). */
+export const CHEMIN_PHOTO_PROFIL = "/profil/photo";
 export const CHEMIN_DEPARTEMENTS = "/personnel/departements";
 
 /** Sites (entreprises ou établissements) gérés par l'installation. */
@@ -158,7 +187,16 @@ export const JOURS_PAR_SEMAINE = 7;
 /** Gestion des exceptions : pointages saisis à la main (corrections, tests). */
 export const CHEMIN_POINTAGES_MANUELS = "/exceptions/pointages-manuels";
 /** États d'un pointage, dans l'ordre d'une journée. */
-export const ETATS_POINTAGE = ["entree", "sortie", "debut_pause", "fin_pause", "debut_heures_sup", "fin_heures_sup"] as const;
+export const ETATS_POINTAGE = [
+  "entree",
+  "sortie",
+  "debut_pause",
+  "fin_pause",
+  "debut_mission",
+  "fin_mission",
+  "debut_heures_sup",
+  "fin_heures_sup",
+] as const;
 export const SOURCES_POINTAGE = ["manuel", "badgeuse", "distance"] as const;
 export const POINTAGES_PAR_PAGE = 50;
 /**
@@ -177,6 +215,16 @@ export const UNITES_SAISIE_EVENEMENT = ["journee", "demi_journee", "heures"] as 
 /** Appareils hors badgeuse depuis lesquels un employé peut être autorisé à pointer. */
 export const APPAREILS_POINTAGE = ["pc", "tablette", "telephone"] as const;
 export type AppareilPointage = (typeof APPAREILS_POINTAGE)[number];
+/**
+ * Types de pointage à distance. La présence (entrée, sortie, pauses) est toujours accordée à un
+ * employé autorisé ; la mission et les heures supplémentaires sont des droits cochés en plus.
+ */
+export const DROITS_POINTAGE_DISTANCE = ["mission", "heures_sup"] as const;
+export type DroitPointageDistance = (typeof DROITS_POINTAGE_DISTANCE)[number];
+export const ETATS_PAR_DROIT_POINTAGE: Record<DroitPointageDistance, readonly (typeof ETATS_POINTAGE)[number][]> = {
+  mission: ["debut_mission", "fin_mission"],
+  heures_sup: ["debut_heures_sup", "fin_heures_sup"],
+};
 
 /**
  * Espace de pointage de l'employé (compte créé avec le pointage à distance : identifiant et
@@ -274,6 +322,7 @@ export const COMPTEURS_JOURS_MAX = 62;
 /** Statistiques de présence du tableau de bord : périodes proposées (jours, aujourd'hui compris) et plafond d'employés. */
 export const STATISTIQUES_PERIODES = [7, 14, 30] as const;
 export const STATISTIQUES_PERIODE_DEFAUT = 7;
+export const DERNIERS_POINTAGES_MAX = 8;
 export const STATISTIQUES_EMPLOYES_MAX = 2000;
 /** Nombre de départements affichés dans le graphique ; les autres sont regroupés. */
 export const STATISTIQUES_DEPARTEMENTS_MAX = 8;
@@ -281,6 +330,14 @@ export const CHEMIN_COMPTEURS = "/presence/compteurs";
 export const LIMITE_COMPTEURS = 500;
 export const LONGUEUR_MAX_LIBELLE_COMPTEUR = 100;
 export const LONGUEUR_MAX_DESCRIPTION_COMPTEUR = 500;
+/**
+ * Pack standard des compteurs (d'après la « Description des compteurs du Pack-Easy » de Gestor) :
+ * inséré désactivé à l'installation par la migration 0007. Familles pour le regroupement à l'écran.
+ */
+export const FAMILLES_COMPTEUR = ["presence", "absences", "heures_sup", "conges", "autres"] as const;
+/** Travail de nuit (Code du travail marocain, art. 172 : de 21 h à 6 h), en minutes depuis minuit. */
+export const NUIT_DEBUT_MINUTES = 21 * 60;
+export const NUIT_FIN_MINUTES = 6 * 60;
 export const CHEMIN_DETAIL_JOUR = "/presence/detail-jour";
 /** Détail jour : pointages affichés au plus, et longueurs d'historique proposées (jours). */
 export const DETAIL_POINTAGES_MAX = 200;
@@ -308,8 +365,22 @@ export const CHEMIN_EXPORT_ETAT = (etat: string) => `${CHEMIN_ETATS}/${etat}/exp
 export const CHEMIN_IMPRESSION_ETAT = (etat: string) => `${CHEMIN_IMPRESSION_ETATS}/${etat}`;
 /** Lignes affichées à l'écran (l'export Excel ou PDF en contient jusqu'à RAPPORT_LIGNES_MAX). */
 export const ETAT_LIGNES_ECRAN_MAX = 500;
-/** Appareils (badgeuses) : page d'attente, la gestion des badgeuses viendra ensuite. */
+/** Appareils > Badgeuses : détection sur le réseau local et synchronisation, rien en base. */
 export const CHEMIN_APPAREILS = "/appareils";
+/** Port réseau des badgeuses ZKTeco (TCP). */
+export const PORT_BADGEUSE = 4370;
+/** Attente d'une adresse pendant la recherche : une badgeuse du réseau local répond bien plus vite. */
+export const DELAI_SONDAGE_BADGEUSE_MS = 700;
+/** Attente d'une réponse d'une badgeuse déjà trouvée (connexion, lecture, réglage de l'heure). */
+export const DELAI_REPONSE_BADGEUSE_MS = 4000;
+/** Adresses essayées en même temps pendant la recherche. */
+export const SONDAGES_SIMULTANES = 64;
+/** Réseaux du serveur parcourus au plus (cartes réseau privées). */
+export const RESEAUX_PARCOURUS_MAX = 4;
+export const RECHERCHES_BADGEUSES_PAR_MINUTE = 4;
+export const ACTIONS_BADGEUSE_PAR_MINUTE = 30;
+/** Au-delà de cet écart, l'heure de la badgeuse est signalée comme à régler. */
+export const ECART_HEURE_TOLERE_SECONDES = 60;
 /** Sauvegarde (Administration > Sauvegarde) : fichier SQL signé, produit et relu par l'application. */
 export const CHEMIN_SAUVEGARDE = "/administration/sauvegarde";
 export const CHEMIN_EXPORT_SAUVEGARDE = "/administration/sauvegarde/export";
@@ -319,7 +390,7 @@ export const FORMAT_SAUVEGARDE = 2;
 /** Jamais sauvegardées : sessions ouvertes et jetons temporaires (on pourrait s'en servir pour se connecter). */
 export const TABLES_JAMAIS_SAUVEGARDEES = ["sessions", "verifications"] as const;
 /** Comptes de connexion : sauvegardés seulement si la case « comptes » est cochée. */
-export const TABLES_COMPTES = ["utilisateurs", "comptes", "autorisations_pages"] as const;
+export const TABLES_COMPTES = ["utilisateurs", "comptes", "autorisations_pages", "photos_utilisateurs"] as const;
 export const TAILLE_MAX_IMPORT_OCTETS = 100 * 1024 * 1024;
 export const MOT_CONFIRMATION_IMPORT = "IMPORTER";
 export const LIGNES_PAR_LECTURE_SAUVEGARDE = 500;

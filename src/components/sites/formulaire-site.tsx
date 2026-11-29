@@ -22,7 +22,6 @@ export function FormulaireSite({ element, onTermine, onAnnuler }: ProprietesForm
           nom="nom"
           libelle={textes.nom}
           defaultValue={valeurSaisie(etat, "nom", element?.nom ?? "")}
-          placeholder={textes.exempleNom}
           maxLength={LONGUEUR_MAX_NOM_SITE}
           autoComplete="off"
           required
@@ -33,7 +32,6 @@ export function FormulaireSite({ element, onTermine, onAnnuler }: ProprietesForm
           nom="adresse"
           libelle={textes.adresse}
           defaultValue={valeurSaisie(etat, "adresse", element?.adresse ?? "")}
-          placeholder={textes.exempleAdresse}
           maxLength={LONGUEUR_MAX_ADRESSE_SITE}
           autoComplete="off"
           erreur={erreurs?.adresse}

@@ -68,6 +68,13 @@ describe("planningDuJour", () => {
     assert.equal(planningDuJour(OUVRIER, "2026-11-22", DONNEES).type, "repos");
     assert.equal(planningDuJour({ id: "seul", groupeId: null }, "2026-11-16", DONNEES).type, "aucun");
   });
+
+  it("fait d'un jour férié un repos pour qui a un planning, jamais pour qui n'en a pas", () => {
+    const avecFerie: DonneesPlanning = { ...DONNEES, feries: new Map([["2026-11-18", "Fête de l'Indépendance"]]) };
+    assert.deepEqual(planningDuJour(OUVRIER, "2026-11-18", avecFerie), { type: "repos", rotation: SEMAINE, profil: null, ferie: "Fête de l'Indépendance" });
+    assert.equal(planningDuJour(OUVRIER, "2026-11-17", avecFerie).type, "travail");
+    assert.equal(planningDuJour({ id: "seul", groupeId: null }, "2026-11-18", avecFerie).type, "aucun");
+  });
 });
 
 describe("statutPointage : exemple du schéma (réel 7:30, 12:00, 13:30, 19:00)", () => {
@@ -91,6 +98,12 @@ describe("statutPointage : plages fixes", () => {
     assert.equal(statut("debut_pause", "11:50").minutes, 10);
     assert.equal(statut("fin_pause", "14:05").code, "retour_pause_retard");
     assert.equal(statut("fin_pause", "14:05").minutes, 5);
+  });
+
+  it("traite un début de mission comme une arrivée et une fin de mission comme un départ", () => {
+    assert.deepEqual(statut("debut_mission", "08:12"), { code: "retard", minutes: 12, pointValide: h(8, 12), profil: JOURNEE });
+    assert.equal(statut("fin_mission", "17:40").code, "depart_anticipe");
+    assert.equal(statut("fin_mission", "18:00").code, "conforme");
   });
 });
 

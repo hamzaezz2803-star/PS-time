@@ -3,8 +3,10 @@
  * anomalies, la grille d'un mois (semaines du lundi au dimanche) et les totaux. Fonctions pures,
  * testées dans planning-consultation.test.ts ; mêmes règles que les compteurs et le Détail jour.
  */
+import { bornesDuMois, moisVoisin } from "./calendrier.ts";
 import { ajouterJours } from "./compteurs/periodes.ts";
 import type { JourService } from "./compteurs/variables.ts";
+import { AUCUNE_COULEUR_CHOISIE, teinteDuJour, type CouleursPlanning, type TeinteCase } from "./couleurs-planning.ts";
 import { resumerJour, type EvenementPeriode, type ResumeJour } from "./resume-jour.ts";
 import { estEnPoste } from "./statistiques-presence.ts";
 
@@ -21,6 +23,8 @@ export type JourPlanning = ResumeJour & {
   aEvenementEnHeures: boolean;
   estFutur: boolean;
   anomalies: Anomalie[];
+  /** Couleur de la case : celle choisie pour le code (Administration > Apparence), sinon selon le type. */
+  teinte: TeinteCase;
 };
 
 /** Anomalies d'une journée : seulement pour un jour passé (aujourd'hui n'est pas terminé), sauf le retard. */
@@ -41,6 +45,7 @@ export function jourDePlanning(
   joursEnHeures: ReadonlySet<string>,
   aujourdhui: string,
   emploi: PeriodeEmploi = { debutEmploi: null, finEmploi: null },
+  couleurs: CouleursPlanning = AUCUNE_COULEUR_CHOISIE,
 ): JourPlanning {
   const resume = resumerJour(journee, evenements);
   return {
@@ -49,6 +54,7 @@ export function jourDePlanning(
     aEvenementEnHeures: joursEnHeures.has(journee.jour),
     estFutur: journee.jour > aujourdhui,
     anomalies: estEnPoste(emploi, journee.jour) ? anomaliesDuJour(journee, resume, aujourdhui) : [],
+    teinte: teinteDuJour(resume, couleurs),
   };
 }
 
@@ -63,12 +69,8 @@ export function numeroSemaine(jour: string): number {
   return 1 + Math.round((date.getTime() - premierJeudi.getTime()) / (7 * 24 * 60 * 60 * 1000));
 }
 
-/** Premier et dernier jour d'un mois « AAAA-MM ». */
-export function bornesDuMois(mois: string): { debut: string; fin: string } {
-  const [annee, rang] = mois.split("-").map(Number);
-  const nombreJours = new Date(Date.UTC(annee, rang, 0)).getUTCDate();
-  return { debut: `${mois}-01`, fin: `${mois}-${String(nombreJours).padStart(2, "0")}` };
-}
+// Définis dans calendrier.ts (léger, partagé avec le calendrier du navigateur).
+export { bornesDuMois, moisVoisin };
 
 export type SemaineDuMois = { numero: number; debut: string; jours: (string | null)[] };
 
@@ -84,12 +86,6 @@ export function semainesDuMois(mois: string): SemaineDuMois[] {
   return semaines;
 }
 
-/** Mois voisin d'un mois « AAAA-MM » (-1 : précédent, +1 : suivant). */
-export function moisVoisin(mois: string, decalage: number): string {
-  const [annee, rang] = mois.split("-").map(Number);
-  const date = new Date(Date.UTC(annee, rang - 1 + decalage, 1));
-  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-}
 
 export type TotauxPlanning = {
   joursPlanifies: number;

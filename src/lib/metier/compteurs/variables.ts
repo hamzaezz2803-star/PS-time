@@ -1,11 +1,21 @@
 /**
  * Variables des formules de compteurs, calculées pour une journée de service puis additionnées
- * sur la semaine ou le mois. Pas de service de nuit : la journée de service est le jour civil
+ * sur la semaine ou le mois. La journée de service est le jour civil, prolongé le lendemain pour un service de nuit (pointages rattachés par `jourDeService`)
  * (heure de Casablanca). Fonctions pures, testées dans variables.test.ts.
  * Libellés et règles affichés : lib/textes/variables-compteurs.ts.
  */
 import type { ProfilHoraire } from "../../../types/index.ts";
+import { NUIT_DEBUT_MINUTES, NUIT_FIN_MINUTES } from "../../constantes.ts";
 import { theoriqueMinutes } from "../profil-horaire.ts";
+import {
+  AUCUN_CODE,
+  minutesDeNuit,
+  variablesDroitsDesCodes,
+  variablesEvenementsDuJour,
+  variablesJourDesCodes,
+  type CodesCompteurs,
+  type EvenementCompteur,
+} from "./variables-evenements.ts";
 import type { Periodicite } from "./periodes.ts";
 
 export type UniteVariable = "minutes" | "nombre" | "jours";
@@ -24,6 +34,10 @@ export const VARIABLES_COMPTEURS = [
   { nom: "DEPART_ANTICIPE_MIN", unite: "minutes", periodicites: TOUTES },
   { nom: "DEPASSEMENT_MIN", unite: "minutes", periodicites: TOUTES },
   { nom: "NB_POINTAGES", unite: "nombre", periodicites: TOUTES },
+  { nom: "DUREE_NUIT_MIN", unite: "minutes", periodicites: TOUTES },
+  { nom: "DUREE_ABSENCE_MIN", unite: "minutes", periodicites: TOUTES },
+  { nom: "DUREE_EVT_PRESENCE_MIN", unite: "minutes", periodicites: TOUTES },
+  { nom: "JOURS_ABSENCE", unite: "jours", periodicites: TOUTES },
   { nom: "A_HORAIRE", unite: "nombre", periodicites: JOUR },
   { nom: "PRESENT", unite: "nombre", periodicites: JOUR },
   { nom: "NB_JOURS", unite: "jours", periodicites: CUMULS },
@@ -34,8 +48,9 @@ export const VARIABLES_COMPTEURS = [
 ] as const satisfies readonly DefinitionVariable[];
 
 /** Noms des variables utilisables pour une périodicité. */
-export function variablesPour(periodicite: Periodicite): string[] {
-  return VARIABLES_COMPTEURS.filter((variable) => (variable.periodicites as readonly Periodicite[]).includes(periodicite)).map((variable) => variable.nom);
+export function variablesPour(periodicite: Periodicite, codes: CodesCompteurs = AUCUN_CODE): string[] {
+  const fixes = VARIABLES_COMPTEURS.filter((variable) => (variable.periodicites as readonly Periodicite[]).includes(periodicite)).map((variable) => variable.nom);
+  return [...fixes, ...variablesJourDesCodes(codes), ...variablesDroitsDesCodes(codes)];
 }
 
 export type ValeursVariables = Record<string, number | null>;
@@ -50,7 +65,16 @@ export type JourService = {
   pointages: number[];
   /** Profil appliqué, pour l'affichage (absent dans les calculs purs). */
   profil?: { code: string; nom: string; estDynamique: boolean } | null;
+  /** Aucune affectation ne couvre ce jour (ni rotation, ni horaire dynamique) : ce n'est pas un repos. */
+  estSansPlanning?: boolean;
+  /** Nom du jour férié qui en fait un repos, pour l'affichage. */
+  ferie?: string | null;
+  /** Événements de l'employé qui touchent le jour ; absent = non chargés (variables d'événement inconnues). */
+  evenements?: readonly EvenementCompteur[];
 };
+
+/** Jour de repos du planning (rotation ou profil Repos), à ne pas confondre avec un jour sans aucune affectation. */
+export const estJourDeRepos = (journee: Pick<JourService, "horaire" | "estSansPlanning">): boolean => !journee.horaire && journee.estSansPlanning !== true;
 
 /** Horaire prévu d'un profil de travail : de la première à la dernière plage fixe ; durée = somme des plages fixes. */
 export function horaireDuProfil(profil: ProfilHoraire): HorairePrevu | null {
@@ -75,8 +99,11 @@ export function entreeSortie({ horaire, pointages }: JourService): { entree: num
   return { entree, sortie: sortie !== null && sortie > (entree ?? sortie) ? sortie : null };
 }
 
-/** Variables d'une journée. Une valeur inconnue vaut null, jamais 0. */
-export function variablesDuJour(jour: JourService): ValeursVariables {
+/**
+ * Variables d'une journée. Une valeur inconnue vaut null, jamais 0. `codes` : codes d'événements
+ * qui donnent JOURS_<code> et MIN_<code>.
+ */
+export function variablesDuJour(jour: JourService, codes: CodesCompteurs = AUCUN_CODE): ValeursVariables {
   const { horaire } = jour;
   const { entree, sortie } = entreeSortie(jour);
   const ecart = (calcul: (h: HorairePrevu, minute: number) => number, minute: number | null) =>
@@ -91,6 +118,11 @@ export function variablesDuJour(jour: JourService): ValeursVariables {
     NB_POINTAGES: jour.pointages.length,
     A_HORAIRE: horaire ? 1 : 0,
     PRESENT: entree !== null ? 1 : 0,
+    DUREE_NUIT_MIN: minutesDeNuit(entree, sortie, NUIT_FIN_MINUTES, NUIT_DEBUT_MINUTES),
+    ...variablesEvenementsDuJour(
+      { jour: jour.jour, dureePrevue: horaire ? horaire.dureePrevue : null, aPointe: jour.pointages.length > 0, estRepos: estJourDeRepos(jour), evenements: jour.evenements },
+      codes,
+    ),
   };
 }
 
@@ -100,9 +132,9 @@ const VARIABLES_ADDITIONNEES = VARIABLES_COMPTEURS.filter((variable) => (variabl
 );
 
 /** Variables d'une semaine ou d'un mois à partir des variables de ses jours écoulés. */
-export function agregerJours(jours: readonly ValeursVariables[]): ValeursVariables {
+export function agregerJours(jours: readonly ValeursVariables[], codes: CodesCompteurs = AUCUN_CODE): ValeursVariables {
   const resultat: ValeursVariables = {};
-  for (const nom of VARIABLES_ADDITIONNEES) {
+  for (const nom of [...VARIABLES_ADDITIONNEES, ...variablesJourDesCodes(codes)]) {
     const connues = jours.map((jour) => jour[nom]).filter((valeur): valeur is number => valeur !== null && valeur !== undefined);
     resultat[nom] = connues.length > 0 ? connues.reduce((total, valeur) => total + valeur, 0) : null;
   }

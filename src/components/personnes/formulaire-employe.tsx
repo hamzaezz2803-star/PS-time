@@ -9,7 +9,7 @@ import { ChampFormulaire } from "@/components/ui/champ-formulaire";
 import { ChampSelection, type OptionSelection } from "@/components/ui/champ-selection";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { ListeOnglets, PanneauOnglet } from "@/components/ui/onglets";
-import { LONGUEUR_MAX_MATRICULE, LONGUEUR_MAX_NOM_EMPLOYE, LONGUEUR_MAX_NUMERO_BADGE } from "@/lib/constantes";
+import { CHEMIN_PHOTO_EMPLOYE, LONGUEUR_MAX_MATRICULE, LONGUEUR_MAX_NOM_EMPLOYE, LONGUEUR_MAX_NUMERO_BADGE } from "@/lib/constantes";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import { accesVersValeurs, CHAMPS_ACCES } from "@/lib/validation/acces-pointage";
 import type { EmployeDetail, EtatFormulaireEmploye } from "@/types";
@@ -123,15 +123,15 @@ export function FormulaireEmploye({
       {employe && <input type="hidden" name="id" value={employe.id} />}
       <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
         {/* Hors du bloc recréé après chaque réponse : la photo choisie reste en cas d'erreur. */}
-        <ChampPhoto employeId={employe?.id} photoModifieeLe={employe?.photoModifieeLe ?? null} erreur={erreurs?.photo} />
+        <ChampPhoto photoActuelle={employe?.photoModifieeLe ? `${CHEMIN_PHOTO_EMPLOYE(employe.id)}?v=${new Date(employe.photoModifieeLe).getTime()}` : null} erreur={erreurs?.photo} />
         <div key={etat.numeroReponse} className="mt-6">
         <fieldset className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
           <legend className="mb-3 flex w-full items-baseline justify-between gap-4">
             <span className="text-base font-semibold text-marine">{textes.sectionPrincipale}</span>
             <span className="text-sm text-texte-secondaire">* {textes.obligatoire}</span>
           </legend>
-          <ChampFormulaire nom="matricule" libelle={obligatoire(textes.matricule)} defaultValue={valeurs.matricule ?? ""} maxLength={LONGUEUR_MAX_MATRICULE} autoComplete="off" spellCheck={false} required aide={textes.aideMatricule} erreur={erreurs?.matricule} />
-          <ChampFormulaire nom="numeroBadge" libelle={obligatoire(textes.numeroBadge)} defaultValue={valeurs.numeroBadge ?? ""} maxLength={LONGUEUR_MAX_NUMERO_BADGE} autoComplete="off" spellCheck={false} required aide={textes.aideBadge} erreur={erreurs?.numeroBadge} />
+          <ChampFormulaire nom="matricule" libelle={obligatoire(textes.matricule)} defaultValue={valeurs.matricule ?? ""} maxLength={LONGUEUR_MAX_MATRICULE} autoComplete="off" spellCheck={false} required erreur={erreurs?.matricule} />
+          <ChampFormulaire nom="numeroBadge" libelle={obligatoire(textes.numeroBadge)} defaultValue={valeurs.numeroBadge ?? ""} maxLength={LONGUEUR_MAX_NUMERO_BADGE} autoComplete="off" spellCheck={false} required erreur={erreurs?.numeroBadge} />
           <ChampFormulaire nom="prenom" libelle={obligatoire(textes.prenom)} defaultValue={valeurs.prenom ?? ""} maxLength={LONGUEUR_MAX_NOM_EMPLOYE} autoComplete="off" required erreur={erreurs?.prenom} />
           <ChampFormulaire nom="nom" libelle={obligatoire(textes.nom)} defaultValue={valeurs.nom ?? ""} maxLength={LONGUEUR_MAX_NOM_EMPLOYE} autoComplete="off" required erreur={erreurs?.nom} />
           <ChampSite sites={sites} valeurInitiale={valeurs.siteId || null} erreur={erreurs?.siteId} />

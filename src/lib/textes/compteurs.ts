@@ -2,7 +2,6 @@
 
 export const TEXTES_COMPTEURS = {
   titrePage: "Gestion des compteurs",
-  sousTitre: "Définissez vos indicateurs (retards, heures, absences...) par une formule. Les valeurs sont calculées à partir des pointages et de l'horaire prévu.",
   chargement: "Chargement des compteurs...",
   droits: "Votre compte n'a pas accès à cette page. Demandez-la au super administrateur.",
   echec: "L'opération a échoué. Réessayez dans un instant.",
@@ -13,10 +12,12 @@ export const TEXTES_COMPTEURS = {
   total: (n: number) => (n <= 1 ? `${n} compteur` : `${n} compteurs`),
   nouveau: "Nouveau compteur",
   vide: "Aucun compteur pour l'instant.",
-  videAction: "Créez le premier, par exemple « Retard du jour » avec la formule RETARD_MIN.",
+  videAction: "Créez le premier compteur.",
   aucunFiltre: "Aucun compteur ne correspond à ces filtres.",
   titreCreation: "Nouveau compteur",
   titreModification: (nom: string) => `Modifier « ${nom} »`,
+  titreConsultation: (nom: string) => `Compteur standard « ${nom} »`,
+  consulter: (nom: string) => `Voir ${nom}`,
   titreSuppression: "Supprimer le compteur",
   explicationSuppression:
     "Le compteur et tout l'historique de ses versions sont supprimés. Ses valeurs disparaissent des écrans (elles ne sont jamais enregistrées). Pour seulement arrêter de le calculer, désactivez-le plutôt. Cette action ne peut pas être annulée.",
@@ -29,7 +30,7 @@ export const TEXTES_COMPTEURS = {
   fermer: "Fermer",
   annuler: "Annuler",
   colonnes: { compteur: "Compteur", periodicites: "Périodicités", unite: "Unité", etat: "État" },
-  filtres: { libelle: "Filtrer les compteurs", periodicite: "Périodicité", toutes: "Toutes", etat: "État", tous: "Tous", actifs: "Actifs", inactifs: "Inactifs" },
+  filtres: { libelle: "Filtrer les compteurs", type: "Type", types: { tous: "Tous", standards: "Standards", personnalises: "Personnalisés" }, periodicite: "Périodicité", toutes: "Toutes", etat: "État", tous: "Tous", actifs: "Actifs", inactifs: "Inactifs" },
   actif: "Actif",
   inactif: "Inactif",
   activer: (nom: string) => `Activer ${nom}`,
@@ -41,21 +42,15 @@ export const TEXTES_COMPTEURS = {
   sectionIdentite: "Identité",
   sectionFormule: "Formule",
   code: "Identifiant",
-  aideCode: "Majuscules, chiffres, « _ » ou « - » (30 caractères au plus). Ne change plus après la création.",
   libelle: "Libellé",
-  exempleLibelle: "Par exemple : Retard du jour",
   periodicites: "Calculé pour",
-  aidePeriodicites: "Semaine : du lundi au dimanche. Seuls les jours écoulés comptent.",
   unite: "Unité du résultat",
   unites: { minutes: "Minutes (vues en h et min)", heures: "Heures", jours: "Jours", nombre: "Nombre", pourcentage: "Pourcentage" },
   unitesCourtes: { minutes: "Minutes", heures: "Heures", jours: "Jours", nombre: "Nombre", pourcentage: "%" },
   description: "Description (facultative)",
   estActif: "Compteur actif",
-  aideActif: "Un compteur inactif n'est plus calculé.",
   formule: "Formule",
-  exempleFormule: "Par exemple : IF(RETARD_MIN > 5, RETARD_MIN, 0)",
   formuleValide: "Formule valide",
-  aideFormuleVide: "Écrivez la formule, ou cliquez sur une variable ou une fonction dans l'aide.",
   erreurPour: (periode: string, message: string) => `${periode} : ${message}`,
   choisirPeriodicite: "Cochez au moins une périodicité pour vérifier la formule.",
   versionChangera: "Formule, unité ou périodicités modifiées : une nouvelle version sera créée.",
@@ -71,7 +66,6 @@ export const TEXTES_COMPTEURS = {
   // Test
   test: {
     titre: "Tester la formule",
-    aide: "Saisissez des valeurs d'essai. Un champ vide = donnée manquante.",
     periodicite: "Variables de",
     aucuneVariable: "Cette formule n'utilise aucune variable.",
     resultat: "Résultat",
@@ -87,6 +81,22 @@ export const TEXTES_COMPTEURS = {
     actuelle: "Actuelle",
     par: (nom: string) => `par ${nom}`,
     auteurInconnu: "compte supprimé",
+  },
+
+  // Compteurs standards (livrés avec l'application, désactivés à l'installation, fixes)
+  standard: {
+    badge: "Standard",
+    familles: { presence: "Présence et temps de travail", absences: "Absences", heures_sup: "Heures supplémentaires", conges: "Congés et RTT", autres: "Autres" },
+    formule: "Formule",
+    fonctionnement: "Fonctionnement",
+    adaptation: "Calcul dans PS Time",
+    remiseAZero: "Remise à zéro",
+    aAdapter: "Formule à écrire",
+    aCompleter: "Événement à créer",
+    formuleIncomplete: (detail: string) => `Activation impossible : ${detail} Créez l'événement manquant (Présence > Gestion des exceptions > Événements).`,
+    activationRefusee: "Ce compteur n'a pas encore de formule : il ne peut pas être activé.",
+    modificationRefusee: "Un compteur standard ne se modifie pas. Créez votre propre compteur avec « Nouveau compteur ».",
+    suppressionRefusee: "Un compteur standard ne se supprime pas. Désactivez-le s'il ne sert pas.",
   },
 
   erreurs: {

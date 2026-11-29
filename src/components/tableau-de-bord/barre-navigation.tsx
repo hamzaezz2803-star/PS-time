@@ -5,19 +5,23 @@ import { usePathname } from "next/navigation";
 import { useState, type PointerEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import { useMenuDeroulant } from "@/components/ui/utiliser-menu-deroulant";
+import type { LogoAffiche } from "@/lib/donnees/entreprise";
 import type { Droits } from "@/lib/metier/droits";
 import { TEXTES_NAVIGATION } from "@/lib/textes/navigation";
 import { cn } from "@/lib/utils";
-import { estLienActif, menusVisibles, type MenuNavigation } from "./navigation";
+import { DETAIL_GRAND_ECRAN, MENUS_VISIBLES, estLienActif, menusVisibles, type MenuNavigation } from "./navigation";
 import { PanneauMenu } from "./panneau-menu";
 import { TiroirNavigation } from "./tiroir-navigation";
 
 // Entrée active : texte en gras et trait sous l'entrée (jamais la couleur seule).
 // Le fond de survol est un repère unique qui glisse d'une entrée à l'autre (voir BarreNavigation).
 const ENTREE =
-  "relative flex h-10 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-texte-secondaire transition-colors duration-150 hover:text-texte focus-visible:outline-2 focus-visible:outline-primaire";
+  "relative flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-texte-secondaire transition-colors duration-150 hover:text-texte focus-visible:outline-2 focus-visible:outline-primaire";
 const ENTREE_ACTIVE =
-  "font-semibold text-marine after:absolute after:inset-x-3 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-primaire";
+  "font-semibold text-marine after:absolute after:inset-x-2.5 after:-bottom-[13px] after:h-0.5 after:rounded-full after:bg-primaire";
+
+// Icônes des menus seulement sur un grand écran (voir DETAIL_GRAND_ECRAN) : sinon, la place manque.
+const ICONE_ENTREE = cn("size-4 shrink-0", DETAIL_GRAND_ECRAN);
 
 /** Vrai pour une souris : au doigt, le menu s'ouvre seulement au toucher (sinon il s'ouvrirait puis se refermerait). */
 const estSouris = (evenement: PointerEvent) => evenement.pointerType === "mouse";
@@ -43,7 +47,7 @@ function MenuDeroulant({ menu, chemin, alignerAFin }: { menu: MenuNavigation; ch
         aria-controls={idPanneau}
         className={cn(ENTREE, contientPageActive && ENTREE_ACTIVE, estOuvert && "text-texte")}
       >
-        <Icone className="hidden size-4 shrink-0 xl:block" aria-hidden="true" />
+        <Icone className={ICONE_ENTREE} aria-hidden="true" data-icone-menu="" />
         {menu.libelle}
         <ChevronDown
           className={cn("size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none", estOuvert && "rotate-180")}
@@ -58,7 +62,7 @@ function MenuDeroulant({ menu, chemin, alignerAFin }: { menu: MenuNavigation; ch
 type Repere = { gauche: number; largeur: number };
 
 /** Barre de navigation (ordinateur) et tiroir (mobile), limités aux pages accordées au compte. */
-export function BarreNavigation({ droits }: { droits: Droits }) {
+export function BarreNavigation({ droits, logoEntreprise }: { droits: Droits; logoEntreprise: LogoAffiche | null }) {
   const chemin = usePathname();
   const menus = menusVisibles(droits);
   const [repere, setRepere] = useState<Repere | null>(null);
@@ -73,8 +77,8 @@ export function BarreNavigation({ droits }: { droits: Droits }) {
 
   return (
     <>
-      <nav aria-label={TEXTES_NAVIGATION.menuPrincipal} className="hidden lg:block">
-        <ul className="relative flex items-center gap-1" onPointerLeave={() => setEstRepereVisible(false)}>
+      <nav aria-label={TEXTES_NAVIGATION.menuPrincipal} className={MENUS_VISIBLES}>
+        <ul className="relative flex items-center gap-0.5" onPointerLeave={() => setEstRepereVisible(false)}>
           {repere && (
             <span
               aria-hidden="true"
@@ -100,7 +104,7 @@ export function BarreNavigation({ droits }: { droits: Droits }) {
             return (
               <li key={menu.libelle} onPointerEnter={survoler}>
                 <Link href={menu.href} aria-current={estActif ? "page" : undefined} className={cn(ENTREE, estActif && ENTREE_ACTIVE)}>
-                  <Icone className="hidden size-4 shrink-0 xl:block" aria-hidden="true" />
+                  <Icone className={ICONE_ENTREE} aria-hidden="true" data-icone-menu="" />
                   {menu.libelle}
                 </Link>
               </li>
@@ -108,7 +112,7 @@ export function BarreNavigation({ droits }: { droits: Droits }) {
           })}
         </ul>
       </nav>
-      <TiroirNavigation menus={menus} chemin={chemin} />
+      <TiroirNavigation menus={menus} chemin={chemin} logoEntreprise={logoEntreprise} />
     </>
   );
 }

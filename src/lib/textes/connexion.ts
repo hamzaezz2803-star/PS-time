@@ -2,15 +2,15 @@
 export const TEXTES_CONNEXION = {
   titrePage: "Connexion",
   titre: "Connexion à PS Time",
-  sousTitre: "Saisissez vos identifiants pour accéder à votre espace de pointage.",
+  bienvenue: "Bienvenue sur PS Time",
   accroche: "Le pointage de vos équipes, simple et fiable.",
   phraseAppui:
     "Arrivées, pauses et heures travaillées, suivies au même endroit.",
   altLogo: "Logo PS Time",
+  heureCasablanca: "Heure de Casablanca",
   champs: {
     identifiant: {
       libelle: "Identifiant",
-      exemple: "Par exemple : y.alaoui",
     },
     motDePasse: {
       libelle: "Mot de passe",
@@ -41,7 +41,6 @@ export const TEXTES_CONNEXION = {
     explication:
       "Première installation : choisissez l'identifiant et le mot de passe du compte administrateur. Vous vous connecterez ensuite avec ce compte.",
     identifiant: "Identifiant",
-    exempleIdentifiant: "Par exemple : admin",
     aideIdentifiant: (minimum: number, maximum: number) =>
       `De ${minimum} à ${maximum} caractères : lettres minuscules sans accent, chiffres, point, tiret ou tiret bas.`,
     nouveau: "Nouveau mot de passe",

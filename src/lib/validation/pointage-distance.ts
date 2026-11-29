@@ -1,22 +1,22 @@
 import { z } from "zod";
-import { ETATS_POINTAGE } from "@/lib/constantes";
-import { positionValide, type Position } from "@/lib/metier/pointage-distance";
-import type { EtatPointage } from "./pointage";
+import { DROITS_POINTAGE_DISTANCE } from "@/lib/constantes";
+import { positionValide, type Position, type TypePointageDistance } from "@/lib/metier/pointage-distance";
 
 /** Noms des champs envoyés par l'écran de pointage de l'employé. */
 export const CHAMPS_POINTAGE_DISTANCE = {
-  etat: "etat",
+  type: "type",
   latitude: "latitude",
   longitude: "longitude",
   precision: "precision",
   photo: "photo",
 } as const;
 
-const schemaEtat = z.enum(ETATS_POINTAGE);
+const schemaType = z.enum(["presence", ...DROITS_POINTAGE_DISTANCE]);
 const nombre = z.coerce.number();
 
-export function lireEtatPointage(formulaire: FormData): EtatPointage | null {
-  const analyse = schemaEtat.safeParse(formulaire.get(CHAMPS_POINTAGE_DISTANCE.etat));
+/** Type de pointage choisi (présence, mission, heures sup.), ou null s'il est inconnu. */
+export function lireTypePointage(formulaire: FormData): TypePointageDistance | null {
+  const analyse = schemaType.safeParse(formulaire.get(CHAMPS_POINTAGE_DISTANCE.type));
   return analyse.success ? analyse.data : null;
 }
 

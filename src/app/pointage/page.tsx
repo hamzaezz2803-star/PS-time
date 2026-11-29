@@ -11,7 +11,7 @@ import { MessageErreur } from "@/components/ui/message-erreur";
 import { CHEMIN_CHANGER_MOT_DE_PASSE } from "@/lib/constantes";
 import { lireEmployePourPointage, listerPointagesDuJour } from "@/lib/donnees/pointage-distance";
 import { obtenirEmployeConnecte } from "@/lib/donnees/session";
-import { detecterAppareil } from "@/lib/metier/pointage-distance";
+import { detecterAppareil, typesAutorises } from "@/lib/metier/pointage-distance";
 import { TEXTES_POINTAGE_DISTANCE } from "@/lib/textes/pointage-distance";
 
 const textes = TEXTES_POINTAGE_DISTANCE;
@@ -68,7 +68,8 @@ async function ContenuPointage() {
         <EcranPointage
           exigePosition={employe.exigePosition}
           exigePhoto={employe.exigePhoto}
-          dernierEtat={pointages.at(-1)?.etat ?? null}
+          types={typesAutorises(employe.droits)}
+          etatsDuJour={pointages.map((pointage) => pointage.etat)}
           aCote={<PointagesDuJour pointages={pointages} />}
         />
       )}

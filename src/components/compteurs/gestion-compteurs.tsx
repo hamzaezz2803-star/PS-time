@@ -1,27 +1,37 @@
 "use client";
 
 import { useState } from "react";
-import { Gauge } from "lucide-react";
-import { changerEtatCompteur, supprimerCompteur } from "@/app/(connecte)/presence/compteurs/actions";
+import { Gauge, Lock } from "lucide-react";
+import { supprimerCompteur } from "@/app/(connecte)/presence/compteurs/actions";
 import { GestionListe, type ColonneListe } from "@/components/liste/gestion-liste";
-import { Interrupteur } from "@/components/ui/interrupteur";
 import { Pastille } from "@/components/ui/pastille";
 import { PERIODICITES, type Periodicite } from "@/lib/metier/compteurs/periodes";
 import { TEXTES_COMPTEURS as textes } from "@/lib/textes/compteurs";
 import { TEXTES_PERIODICITES } from "@/lib/textes/variables-compteurs";
-import { cn } from "@/lib/utils";
 import type { Compteur } from "@/types";
+import { BoutonFiltre } from "./bouton-filtre";
+import { EtatCompteur } from "./etat-compteur";
 import { FormulaireCompteur } from "./formulaire-compteur";
 
 type FiltreEtat = "tous" | "actifs" | "inactifs";
+type FiltreType = "tous" | "standards" | "personnalises";
+
+const estStandard = (compteur: Compteur) => compteur.pack !== null;
+
+/** Compteurs standards d'abord (ordre du document), puis ceux du client par libellé. */
+const trier = (compteurs: Compteur[]) =>
+  [...compteurs].sort((a, b) => (a.pack?.numero ?? Infinity) - (b.pack?.numero ?? Infinity) || a.nom.localeCompare(b.nom, "fr"));
 
 const COLONNES: ColonneListe<Compteur>[] = [
   {
     titre: textes.colonnes.compteur,
     rendu: (compteur) => (
       <span className="flex min-w-0 flex-col">
-        <span>{compteur.nom}</span>
-        <span className="truncate font-mono text-sm font-normal text-texte-secondaire">{compteur.code}</span>
+        <span className="flex flex-wrap items-center gap-2">
+          {compteur.nom}
+          {compteur.pack && <Pastille ton="neutre" Icone={Lock}>{textes.standard.badge}</Pastille>}
+        </span>
+        <span className="truncate text-sm font-normal text-texte-secondaire">{compteur.description ?? compteur.code}</span>
       </span>
     ),
   },
@@ -36,41 +46,20 @@ const COLONNES: ColonneListe<Compteur>[] = [
     ),
   },
   { titre: textes.colonnes.unite, estSecondaire: true, rendu: (compteur) => textes.unitesCourtes[compteur.unite] },
-  {
-    titre: textes.colonnes.etat,
-    rendu: (compteur) => (
-      <Interrupteur
-        estActif={compteur.estActif}
-        basculer={(nouvelEtat) => changerEtatCompteur(compteur.id, nouvelEtat)}
-        libelles={{ actif: textes.actif, inactif: textes.inactif, activer: textes.activer(compteur.nom), desactiver: textes.desactiver(compteur.nom) }}
-      />
-    ),
-  },
+  { titre: textes.colonnes.etat, rendu: (compteur) => <EtatCompteur compteur={compteur} /> },
 ];
 
-/** Bouton d'un filtre (état pressé annoncé aux lecteurs d'écran). */
-function BoutonFiltre({ estChoisi, onClick, children }: { estChoisi: boolean; onClick: () => void; children: string }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={estChoisi}
-      onClick={onClick}
-      className={cn(
-        "min-h-11 rounded-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-9",
-        estChoisi ? "bg-surface text-marine shadow-carte ring-1 ring-bordure" : "text-texte-secondaire hover:text-texte",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-/** Liste des compteurs avec filtres (périodicité, état), création et modification en fenêtre. */
+/**
+ * Tous les compteurs dans une seule liste : les standards (fixes : consultés, activés ou désactivés)
+ * et ceux créés par le client (« Nouveau compteur »). Filtres type, périodicité et état.
+ */
 export function GestionCompteurs({ compteurs }: { compteurs: Compteur[] }) {
+  const [type, setType] = useState<FiltreType>("tous");
   const [periodicite, setPeriodicite] = useState<Periodicite | null>(null);
   const [filtreEtat, setFiltreEtat] = useState<FiltreEtat>("tous");
-  const visibles = compteurs.filter(
+  const visibles = trier(compteurs).filter(
     (compteur) =>
+      (type === "tous" || estStandard(compteur) === (type === "standards")) &&
       (!periodicite || compteur.periodicites.includes(periodicite)) &&
       (filtreEtat === "tous" || compteur.estActif === (filtreEtat === "actifs")),
   );
@@ -79,6 +68,11 @@ export function GestionCompteurs({ compteurs }: { compteurs: Compteur[] }) {
     <div className="flex flex-col gap-4">
       {compteurs.length > 0 && (
         <div role="group" aria-label={textes.filtres.libelle} className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-canevas p-1" role="group" aria-label={textes.filtres.type}>
+            {(["tous", "standards", "personnalises"] as const).map((valeur) => (
+              <BoutonFiltre key={valeur} estChoisi={type === valeur} onClick={() => setType(valeur)}>{textes.filtres.types[valeur]}</BoutonFiltre>
+            ))}
+          </div>
           <div className="flex flex-wrap items-center gap-1 rounded-lg bg-canevas p-1" role="group" aria-label={textes.filtres.periodicite}>
             <BoutonFiltre estChoisi={periodicite === null} onClick={() => setPeriodicite(null)}>{textes.filtres.toutes}</BoutonFiltre>
             {PERIODICITES.map((valeur) => (
@@ -99,6 +93,7 @@ export function GestionCompteurs({ compteurs }: { compteurs: Compteur[] }) {
         icone={Gauge}
         rendreFormulaire={(proprietes) => <FormulaireCompteur {...proprietes} />}
         actionSupprimer={supprimerCompteur}
+        estEnLectureSeule={estStandard}
       />
     </div>
   );

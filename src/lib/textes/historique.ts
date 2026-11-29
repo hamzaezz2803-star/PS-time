@@ -13,8 +13,6 @@ const EXPORTS: Partial<Record<EntreeHistorique["objet"], string>> = {
 
 export const TEXTES_HISTORIQUE = {
   titrePage: "Historique",
-  sousTitre:
-    "Toutes les actions de tous les comptes, super administrateurs compris : créations, modifications, suppressions, connexions et exports. Réservé au super administrateur.",
   chargement: "Chargement de l'historique...",
   droits: "L'historique est réservé au super administrateur.",
   echec: "Impossible de charger l'historique. Réessayez dans un instant.",
@@ -56,15 +54,12 @@ export const TEXTES_HISTORIQUE = {
     action: "Action",
     toutesActions: "Toutes les actions",
     recherche: "Recherche",
-    exempleRecherche: "Nom, identifiant, élément...",
     rechercher: "Rechercher",
     reinitialiser: "Réinitialiser",
     periodeRapide: "Période :",
     aujourdhui: "Aujourd'hui",
     septJours: "7 derniers jours",
     trenteJours: "30 derniers jours",
-    aideLimite: (jours: number, conservation: number) =>
-      `Jusqu'à ${jours} jours par recherche. Les actions sont gardées ${conservation} jours.`,
   },
   liste: {
     titre: "Actions",
@@ -91,6 +86,7 @@ export const TEXTES_HISTORIQUE = {
     if (entree.action === "deconnexion") return `Déconnexion de ${auteur}`;
     if (entree.action === "export") return `${auteur} a exporté ${EXPORTS[entree.objet] ?? "des données"}${precision}`;
     if (entree.objet === "sauvegarde") return `${auteur} a importé une sauvegarde des données${precision}`;
+    if (entree.objet === "badgeuse") return `${auteur} a synchronisé une badgeuse${precision}`;
     if (entree.objet === "rapport_presences" || entree.objet === "etat" || entree.objet === "session") return `${auteur} : ${entree.libelle ?? ""}`;
     return TEXTES_NOTIFICATIONS.phrase({ action: entree.action, objet: entree.objet, libelle: entree.libelle }, auteur);
   },

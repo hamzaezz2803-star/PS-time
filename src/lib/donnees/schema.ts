@@ -17,7 +17,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { ACTIONS_HISTORIQUE, COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES,MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS } from "../constantes.ts";
+import { ACTIONS_HISTORIQUE, COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS } from "../constantes.ts";
 
 /**
  * Schéma de la base. Toute modification passe par une migration :
@@ -59,8 +59,10 @@ export const utilisateurs = pgTable(
     email: varchar("email", { length: 254 }).notNull(),
     emailVerifie: boolean("email_verifie").notNull().default(false),
     nom: varchar("nom", { length: 100 }).notNull(),
-    // Exigée par Better Auth ; non collectée pour l'instant (reste vide).
+    // Exigée par Better Auth. Adresse versionnée de la photo de profil (Mon profil), vide sans photo.
     image: varchar("image", { length: 500 }),
+    // Téléphone facultatif saisi dans Mon profil (E.164).
+    telephone: varchar("telephone", { length: 16 }),
     doitChangerMotDePasse: boolean("doit_changer_mot_de_passe")
       .notNull()
       .default(true),
@@ -87,6 +89,7 @@ export const utilisateurs = pgTable(
       sql`${table.identifiant} = lower(${table.identifiant})`,
     ),
     check("utilisateurs_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
+    check("utilisateurs_telephone", sql`${table.telephone} IS NULL OR ${table.telephone} ~ '^[+][1-9][0-9]{7,14}$'`),
   ],
 );
 
@@ -160,7 +163,8 @@ export const autorisationsPages = pgTable(
 
 /**
  * Réglages de l'installation (une ligne par réglage), modifiés par le super administrateur :
- * thème, police, taille du texte et couleurs personnalisées (`#rrggbb`). La base n'accepte
+ * thème, police, taille du texte, couleurs personnalisées (`#rrggbb`), menus, densité des
+ * tableaux et couleurs d'impression. La base n'accepte
  * que les valeurs connues de l'application.
  */
 export const parametres = pgTable(
@@ -178,7 +182,7 @@ export const parametres = pgTable(
     index("parametres_modifie_par_idx").on(table.modifiePar),
     check(
       "parametres_valeur_valide",
-      sql`(${table.cle} = 'theme' AND ${table.valeur} IN (${listeSql(THEMES)})) OR (${table.cle} = 'police' AND ${table.valeur} IN (${listeSql(POLICES)})) OR (${table.cle} = 'taille_texte' AND ${table.valeur} IN (${listeSql(TAILLES_TEXTE)})) OR (${table.cle} IN (${listeSql(COULEURS_PERSONNALISABLES.map((couleur) => `couleur_${couleur}`))}) AND ${table.valeur} ~ '^#[0-9a-f]{6}$')`,
+      sql`(${table.cle} = 'theme' AND ${table.valeur} IN (${listeSql(THEMES)})) OR (${table.cle} = 'police' AND ${table.valeur} IN (${listeSql(POLICES)})) OR (${table.cle} = 'taille_texte' AND ${table.valeur} IN (${listeSql(TAILLES_TEXTE)})) OR (${table.cle} = 'menu' AND ${table.valeur} IN (${listeSql(MODES_MENU)})) OR (${table.cle} = 'densite' AND ${table.valeur} IN (${listeSql(DENSITES)})) OR (${table.cle} = 'impression' AND ${table.valeur} IN (${listeSql(MODES_IMPRESSION)})) OR (${table.cle} IN (${listeSql(COULEURS_PERSONNALISABLES.map((couleur) => `couleur_${couleur}`))}) AND ${table.valeur} ~ '^#[0-9a-f]{6}$')`,
     ),
   ],
 );
@@ -388,6 +392,9 @@ export const employes = pgTable(
     appareilsDistance: varchar("appareils_distance", { length: 30 }).notNull().default(""),
     distanceExigePosition: boolean("distance_exige_position").notNull().default(false),
     distanceExigePhoto: boolean("distance_exige_photo").notNull().default(false),
+    // Droits en plus de la présence (entrée, sortie, pauses), toujours accordée : mission, heures sup.
+    distanceDroitMission: boolean("distance_droit_mission").notNull().default(false),
+    distanceDroitHeuresSup: boolean("distance_droit_heures_sup").notNull().default(false),
     // Doigts prévus pour l'enrôlement sur la badgeuse (chiffres 0 à 9, ex. « 56 »). Jamais d'empreinte.
     doigtsAEnroler: varchar("doigts_a_enroler", { length: 10 }).notNull().default(""),
     creeLe: dateCreation(),
@@ -396,10 +403,10 @@ export const employes = pgTable(
   (table) => [
     check("employes_appareils_distance_valides", sql`${table.appareilsDistance} ~ '^((pc|tablette|telephone)(,(pc|tablette|telephone)){0,2})?$'`),
     check("employes_doigts_valides", sql`${table.doigtsAEnroler} ~ '^[0-9]{0,10}$'`),
-    // Sans autorisation, aucun appareil ni condition n'est gardé.
+    // Sans autorisation, aucun appareil, condition ni droit n'est gardé.
     check(
       "employes_distance_coherente",
-      sql`${table.pointageDistance} OR (${table.appareilsDistance} = '' AND NOT ${table.distanceExigePosition} AND NOT ${table.distanceExigePhoto})`,
+      sql`${table.pointageDistance} OR (${table.appareilsDistance} = '' AND NOT ${table.distanceExigePosition} AND NOT ${table.distanceExigePhoto} AND NOT ${table.distanceDroitMission} AND NOT ${table.distanceDroitHeuresSup})`,
     ),
     uniqueIndex("employes_matricule_idx").on(sql`lower(${table.matricule})`),
     uniqueIndex("employes_numero_badge_idx").on(sql`lower(${table.numeroBadge})`),
@@ -499,6 +506,25 @@ export const photosEmployes = pgTable(
   ],
 );
 
+/** Photo de profil d'un compte (Mon profil), une au plus : mêmes règles que celle d'un employé. */
+export const photosUtilisateurs = pgTable(
+  "photos_utilisateurs",
+  {
+    utilisateurId: uuid("utilisateur_id")
+      .primaryKey()
+      .references(() => utilisateurs.id, { onDelete: "cascade" }),
+    typeMime: varchar("type_mime", { length: 20 }).notNull(),
+    contenu: binaire("contenu").notNull(),
+    tailleOctets: int("taille_octets").notNull(),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    check("photos_utilisateurs_type_mime", sql`${table.typeMime} IN ('image/jpeg', 'image/png', 'image/webp')`),
+    check("photos_utilisateurs_taille", sql`${table.tailleOctets} BETWEEN 1 AND 524288`),
+  ],
+);
+
 /**
  * Pointages (arrivées, départs, pauses, heures supplémentaires). Pour l'instant saisis à la main
  * (gestion des exceptions) ; la badgeuse les ajoutera avec la source « badgeuse ».
@@ -536,7 +562,7 @@ export const pointages = pgTable(
     index("pointages_saisi_par_idx").on(table.saisiPar),
     check(
       "pointages_etat",
-      sql`${table.etat} IN ('entree', 'sortie', 'debut_pause', 'fin_pause', 'debut_heures_sup', 'fin_heures_sup')`,
+      sql`${table.etat} IN ('entree', 'sortie', 'debut_pause', 'fin_pause', 'debut_mission', 'fin_mission', 'debut_heures_sup', 'fin_heures_sup')`,
     ),
     check("pointages_source", sql`${table.source} IN ('manuel', 'badgeuse', 'distance')`),
   ],
@@ -580,6 +606,8 @@ export const profilsHoraires = pgTable(
     // Durée de la pause repas : minimum et maximum (vides = non contrôlée).
     repasMinimumMinutes: int("repas_minimum_minutes"),
     repasMaximumMinutes: int("repas_maximum_minutes"),
+    // Couleur dans le planning (palette fixe, Administration > Apparence) ; vide = couleur selon le type.
+    couleur: varchar("couleur", { length: 15 }),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
@@ -589,6 +617,7 @@ export const profilsHoraires = pgTable(
     check("profils_horaires_code_valide", sql`${table.code} ~ '^[A-Z0-9]{1,3}$'`),
     check("profils_horaires_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
     check("profils_horaires_type_valide", sql`${table.type} IN ('travail', 'repos')`),
+    check("profils_horaires_couleur_valide", sql`${table.couleur} IS NULL OR ${table.couleur} IN (${listeSql(COULEURS_REGLE)})`),
     check(
       "profils_horaires_repas_borne",
       sql`(${table.repasMinimumMinutes} IS NULL OR ${table.repasMinimumMinutes} BETWEEN 0 AND 720) AND (${table.repasMaximumMinutes} IS NULL OR ${table.repasMaximumMinutes} BETWEEN 0 AND 720)`,
@@ -597,7 +626,7 @@ export const profilsHoraires = pgTable(
 );
 
 /**
- * Plages d'un profil : de `debut` à `fin` (minutes depuis minuit, fin exclue, 1440 = 24:00).
+ * Plages d'un profil : de `debut` à `fin` (minutes depuis minuit, fin exclue, 1440 = 24:00 ; jusqu'à 2880 = 24:00 le lendemain pour un service de nuit).
  * Bout à bout de 00:00 à 24:00 (vérifié par l'application). Supprimées avec leur profil.
  */
 export const plagesProfils = pgTable(
@@ -615,7 +644,7 @@ export const plagesProfils = pgTable(
   },
   (table) => [
     uniqueIndex("plages_profils_profil_debut_idx").on(table.profilId, table.debutMinutes),
-    check("plages_profils_bornes", sql`${table.debutMinutes} BETWEEN 0 AND 1439 AND ${table.finMinutes} BETWEEN 1 AND 1440 AND ${table.finMinutes} > ${table.debutMinutes}`),
+    check("plages_profils_bornes", sql`${table.debutMinutes} BETWEEN 0 AND 2879 AND ${table.finMinutes} BETWEEN 1 AND 2880 AND ${table.finMinutes} > ${table.debutMinutes}`),
     check(
       "plages_profils_type_valide",
       sql`${table.type} IN ('interdite', 'neutralisee', 'variable', 'fixe', 'repas', 'retard_tolere')`,
@@ -770,6 +799,16 @@ export const compteurs = pgTable(
     unite: varchar("unite", { length: 12 }).notNull(),
     description: varchar("description", { length: 500 }),
     estActif: boolean("est_actif").notNull().default(true),
+    // Pack standard (migration 0007) : numéro dans le pack (vide = compteur créé par le client),
+    // famille, fonctionnement d'origine, calcul dans PS Time et remise à zéro.
+    numeroPack: int("numero_pack"),
+    famille: varchar("famille", { length: 15 }),
+    fonctionnement: varchar("fonctionnement", { length: 2000 }),
+    adaptation: varchar("adaptation", { length: 1000 }),
+    remiseAZero: varchar("remise_a_zero", { length: 300 }),
+    // Vrai tant que la formule du pack attend des données que PS Time ne calcule pas encore :
+    // le compteur ne peut pas être activé avant que sa formule soit modifiée.
+    estAAdapter: boolean("est_a_adapter").notNull().default(false),
     // Augmente à chaque changement de formule, d'unité ou de périodicité.
     version: int("version").notNull().default(1),
     creePar: referenceAuteur("cree_par"),
@@ -788,6 +827,10 @@ export const compteurs = pgTable(
     check("compteurs_une_periodicite", sql`${table.journalier} OR ${table.hebdomadaire} OR ${table.mensuel}`),
     check("compteurs_unite_valide", sql`${table.unite} IN ('minutes', 'heures', 'jours', 'nombre', 'pourcentage')`),
     check("compteurs_version_positive", sql`${table.version} >= 1`),
+    uniqueIndex("compteurs_numero_pack_idx").on(table.numeroPack),
+    check("compteurs_numero_pack_valide", sql`${table.numeroPack} IS NULL OR ${table.numeroPack} BETWEEN 1 AND 99`),
+    check("compteurs_famille_valide", sql`${table.famille} IS NULL OR ${table.famille} IN (${listeSql(FAMILLES_COMPTEUR)})`),
+    check("compteurs_a_adapter_inactif", sql`NOT (${table.estAAdapter} AND ${table.estActif})`),
   ],
 );
 
@@ -837,6 +880,8 @@ export const evenements = pgTable(
     estVisiblePlanning: boolean("est_visible_planning").notNull().default(true),
     priorite: int("priorite").notNull().default(0),
     codePaie: varchar("code_paie", { length: 20 }),
+    // Couleur dans le planning (palette fixe, Administration > Apparence) ; vide = couleur selon le type.
+    couleur: varchar("couleur", { length: 15 }),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
@@ -846,6 +891,7 @@ export const evenements = pgTable(
     check("evenements_code_valide", sql`${table.code} ~ '^[A-Z0-9]{1,3}$'`),
     check("evenements_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
     check("evenements_type_valide", sql`${table.type} IN (${listeSql(TYPES_EVENEMENT)})`),
+    check("evenements_couleur_valide", sql`${table.couleur} IS NULL OR ${table.couleur} IN (${listeSql(COULEURS_REGLE)})`),
     check("evenements_priorite_bornee", sql`${table.priorite} BETWEEN 0 AND 255`),
     check("evenements_unite_valide", sql`${table.uniteSaisie} IN (${listeSql(UNITES_SAISIE_EVENEMENT)})`),
     // Une durée seulement pour un événement en heures, et toujours dans ce cas.
@@ -990,5 +1036,69 @@ export const droitsCongesPiecesJointes = pgTable(
     // Nom court : le nom automatique dépasse les 63 caractères permis par PostgreSQL.
     foreignKey({ name: "droits_conges_pj_piece_fk", columns: [table.pieceJointeId], foreignColumns: [piecesJointes.id] }).onDelete("cascade"),
     index("droits_conges_pieces_jointes_piece_idx").on(table.pieceJointeId),
+  ],
+);
+
+/**
+ * Informations de l'entreprise cliente (une seule ligne, `est_unique`) : nom, coordonnées,
+ * identifiants légaux et logo facultatif. Le logo est le seul élément servi sans session
+ * (écran de connexion) ; le reste n'est lu que dans l'application.
+ */
+export const entreprise = pgTable(
+  "entreprise",
+  {
+    id: identifiantUnique(),
+    estUnique: boolean("est_unique").notNull().default(true),
+    nom: varchar("nom", { length: 150 }).notNull(),
+    adresse: varchar("adresse", { length: 255 }),
+    telephone: varchar("telephone", { length: 20 }),
+    email: varchar("email", { length: 254 }),
+    ice: varchar("ice", { length: 15 }),
+    registreCommerce: varchar("registre_commerce", { length: 40 }),
+    identifiantFiscal: varchar("identifiant_fiscal", { length: 15 }),
+    numeroCnss: varchar("numero_cnss", { length: 15 }),
+    logoTypeMime: varchar("logo_type_mime", { length: 20 }),
+    logoContenu: binaire("logo_contenu"),
+    logoTailleOctets: int("logo_taille_octets"),
+    logoModifieLe: date("logo_modifie_le"),
+    modifiePar: uuid("modifie_par").references(() => utilisateurs.id, { onDelete: "set null" }),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("entreprise_unique_idx").on(table.estUnique),
+    index("entreprise_modifie_par_idx").on(table.modifiePar),
+    check("entreprise_une_seule_ligne", sql`${table.estUnique}`),
+    check("entreprise_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
+    check("entreprise_email_minuscules", sql`${table.email} IS NULL OR ${table.email} = lower(${table.email})`),
+    check("entreprise_telephone", sql`${table.telephone} IS NULL OR ${table.telephone} ~ '^[+][1-9][0-9]{7,14}$'`),
+    check("entreprise_ice", sql`${table.ice} IS NULL OR ${table.ice} ~ '^[0-9]{15}$'`),
+    check("entreprise_identifiant_fiscal", sql`${table.identifiantFiscal} IS NULL OR ${table.identifiantFiscal} ~ '^[0-9]+$'`),
+    check("entreprise_numero_cnss", sql`${table.numeroCnss} IS NULL OR ${table.numeroCnss} ~ '^[0-9]+$'`),
+    // Logo : ses quatre colonnes vides ensemble, ou toutes renseignées (format et taille vérifiés).
+    check(
+      "entreprise_logo",
+      sql`(${table.logoTypeMime} IS NULL AND ${table.logoContenu} IS NULL AND ${table.logoTailleOctets} IS NULL AND ${table.logoModifieLe} IS NULL) OR (${table.logoTypeMime} IN ('image/jpeg', 'image/png', 'image/webp') AND ${table.logoContenu} IS NOT NULL AND ${table.logoModifieLe} IS NOT NULL AND ${table.logoTailleOctets} BETWEEN 1 AND ${sql.raw(String(LOGO_ENTREPRISE_TAILLE_MAX_OCTETS))})`,
+    ),
+  ],
+);
+
+/**
+ * Jours fériés de l'installation (Maroc) : fêtes nationales à date fixe et fêtes religieuses, dont la
+ * date dépend de l'observation de la lune et se saisit chaque année. Un jour férié est un jour non
+ * travaillé pour tout employé qui a un planning ce jour-là.
+ */
+export const joursFeries = pgTable(
+  "jours_feries",
+  {
+    id: identifiantUnique(),
+    jour: jour("jour").notNull(),
+    nom: varchar("nom", { length: 100 }).notNull(),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("jours_feries_jour_idx").on(table.jour),
+    check("jours_feries_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
   ],
 );

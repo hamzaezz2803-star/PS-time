@@ -10,6 +10,7 @@ import { TEXTES_COMPTEURS } from "@/lib/textes/compteurs";
 import { messageErreurFormule } from "@/lib/textes/formules";
 import { TEXTES_PERIODICITES, TEXTES_VARIABLES } from "@/lib/textes/variables-compteurs";
 import { cn } from "@/lib/utils";
+import { useCodesEvenements } from "./contexte-codes";
 
 const textes = TEXTES_COMPTEURS.test;
 
@@ -25,8 +26,9 @@ export function TestFormule({ formule, periodicites, unite }: { formule: string;
   const [choisie, setChoisie] = useState<Periodicite | null>(null);
   const [saisies, setSaisies] = useState<Record<string, string>>({});
   const periodicite = choisie && periodicites.includes(choisie) ? choisie : (periodicites[0] ?? null);
+  const { codes } = useCodesEvenements();
 
-  const compilation = periodicite ? compilerFormule(formule, variablesPour(periodicite)) : null;
+  const compilation = periodicite ? compilerFormule(formule, variablesPour(periodicite, codes)) : null;
   const resultat = compilation?.ok
     ? calculerFormule(compilation.formule, Object.fromEntries(compilation.formule.variables.map((nom) => [nom, lireNombre(saisies[nom])])))
     : null;
@@ -38,7 +40,6 @@ export function TestFormule({ formule, periodicites, unite }: { formule: string;
         {textes.titre}
       </summary>
       <div className="flex flex-col gap-3 border-t border-bordure p-3.5">
-        <p className="text-sm text-texte-secondaire">{textes.aide}</p>
         {periodicites.length > 1 && (
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label={textes.periodicite}>
             <span className="text-sm text-texte-secondaire">{textes.periodicite}</span>

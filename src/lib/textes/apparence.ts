@@ -1,14 +1,13 @@
 /** Textes de la page Administration > Apparence (réservée au super administrateur). */
+import { TEXTES_HORAIRE_DYNAMIQUE } from "./horaire-dynamique";
+
 const ratioLisible = (ratio: number) => ratio.toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 
 export const TEXTES_APPARENCE = {
   titrePage: "Apparence",
-  sousTitre: "Choisissez les couleurs, la police et la taille du texte de l'application. Le changement s'applique à tous les comptes.",
   chargement: "Chargement de l'apparence...",
   titreThemes: "Thème de couleurs",
-  aideThemes: "Couleurs des boutons, des liens, des titres et des repères de la page active.",
   titrePolices: "Police",
-  aidePolices: "Police de tous les textes de l'application, chiffres des heures compris.",
   actuel: "Actuel",
   apercu: "Aperçu",
   exempleTitre: "Pointage du jour",
@@ -24,7 +23,6 @@ export const TEXTES_APPARENCE = {
     personnalise: { libelle: "Personnalisé", detail: "Vos propres couleurs, vérifiées pour rester lisibles" },
   },
   titreCouleurs: "Couleurs personnalisées",
-  aideCouleurs: "Les nuances de survol et les fonds clairs sont calculés à partir de ces couleurs. Chaque couleur est vérifiée : le texte doit rester lisible (contraste d'au moins 4,5:1).",
   reinitialiserCouleurs: "Repartir des couleurs PS Time",
   codeCouleur: (couleur: string) => `Code de la ${couleur.toLocaleLowerCase("fr")} (#rrggbb)`,
   couleurs: {
@@ -36,7 +34,6 @@ export const TEXTES_APPARENCE = {
   lisible: (ratio: number) => `Lisible (${ratioLisible(ratio)}:1)`,
   decoratif: "Décorative, toujours acceptée",
   titreTaille: "Taille du texte",
-  aideTaille: "Agrandit tous les textes, les boutons et les espacements de l'application.",
   tailles: {
     normale: { libelle: "Normale", detail: "Taille d'origine (par défaut)" },
     grande: { libelle: "Grande", detail: "Un peu plus grand (112 %)" },
@@ -49,13 +46,55 @@ export const TEXTES_APPARENCE = {
     source_sans: { libelle: "Source Sans 3", detail: "Classique et compacte" },
     atkinson: { libelle: "Atkinson Hyperlegible", detail: "Pensée pour les personnes malvoyantes" },
   },
+  titreMenus: "Menus",
+  menus: {
+    icones: { libelle: "Icônes et texte", detail: "Une icône devant chaque menu quand la place le permet (par défaut)" },
+    texte: { libelle: "Texte seul", detail: "Menus plus sobres, sans icône" },
+  },
+  exempleMenus: ["Personnel", "Présence", "État"],
+  titreDensite: "Densité des tableaux",
+  densites: {
+    confortable: { libelle: "Confortable", detail: "Lignes aérées (par défaut)" },
+    compacte: { libelle: "Compacte", detail: "Plus de lignes visibles à l'écran" },
+  },
+  titreImpression: "Couleurs d'impression",
+  impressions: {
+    couleurs: { libelle: "Couleurs d'origine", detail: "Imprimé comme à l'écran (par défaut)" },
+    gris: { libelle: "Niveaux de gris", detail: "Mêmes nuances, sans couleur" },
+    noir_blanc: { libelle: "Noir et blanc", detail: "Texte noir sans fond, économe en encre" },
+  },
   enregistrer: "Enregistrer l'apparence",
   enregistrementEnCours: "Enregistrement...",
   enregistre: "Apparence enregistrée. Elle s'applique maintenant à tous les comptes.",
   droits: "Le choix de l'apparence est réservé au super administrateur.",
   echec: "L'enregistrement a échoué. Réessayez dans un instant.",
+  couleursPlanning: {
+    titre: "Couleurs du planning",
+    evenements: "Événements",
+    profils: "Profils horaires",
+    colonneCode: "Code",
+    colonneLibelle: "Libellé",
+    colonneCouleur: "Couleur",
+    colonneApercu: "Aperçu",
+    selonType: "Selon le type",
+    couleurDe: (code: string, nom: string) => `Couleur de ${code} (${nom})`,
+    types: { absence: "Absence", presence: "Présence", travail: "Travail", repos: "Repos" } as Record<string, string>,
+    aucunEvenement: "Aucun événement pour l'instant : créez-en dans Présence > Événements.",
+    aucunProfil: "Aucun profil horaire pour l'instant : créez-en dans Consultation > Profils horaires.",
+    enregistrer: "Enregistrer les couleurs",
+    enregistre: (nombre: number) => (nombre === 1 ? "1 couleur enregistrée." : `${nombre} couleurs enregistrées.`),
+    rienAChanger: "Aucune couleur n'a changé.",
+    invalide: "Une couleur envoyée n'est pas valide. Rechargez la page et réessayez.",
+    trop: "Trop de couleurs envoyées en une fois.",
+    echecChargement: "Les couleurs du planning n'ont pas pu être chargées. Réessayez dans un instant.",
+    libelleNotification: (nombre: number) => `Couleurs du planning (${nombre})`,
+  },
+  nomsCouleurs: TEXTES_HORAIRE_DYNAMIQUE.nomsCouleurs,
   erreurs: {
     theme: "Choisissez un des thèmes proposés.",
+    menu: "Choisissez une des présentations des menus.",
+    densite: "Choisissez une des densités proposées.",
+    impression: "Choisissez une des couleurs d'impression proposées.",
     police: "Choisissez une des polices proposées.",
     taille: "Choisissez une des tailles proposées.",
     couleur: "Choisissez une couleur valide (format #rrggbb).",

@@ -53,19 +53,16 @@ export function FormulairePoste({
           nom="code"
           libelle={textes.code}
           defaultValue={poste?.code ?? ""}
-          placeholder={textes.exempleCode}
           maxLength={LONGUEUR_MAX_CODE_POSTE}
           autoComplete="off"
           spellCheck={false}
           required
-          aide={textes.aideCode}
           erreur={erreurs?.code}
         />
         <ChampFormulaire
           nom="nom"
           libelle={textes.nom}
           defaultValue={poste?.nom ?? ""}
-          placeholder={textes.exempleNom}
           maxLength={LONGUEUR_MAX_NOM_POSTE}
           autoComplete="off"
           required
@@ -81,7 +78,6 @@ export function FormulairePoste({
           step={1}
           defaultValue={poste?.ordre ?? ORDRE_POSTE_DEFAUT}
           className="tabular-nums sm:max-w-40"
-          aide={textes.aideOrdre(ORDRE_POSTE_MIN, ORDRE_POSTE_MAX)}
           erreur={erreurs?.ordre}
         />
         <ChampSite sites={sites} valeurInitiale={poste?.siteId ?? null} erreur={erreurs?.siteId} />

@@ -12,8 +12,15 @@ import "./globals.css";
 const hanken = Hanken_Grotesk({ variable: "--font-hanken", subsets: ["latin", "latin-ext"] });
 const inter = Inter({ variable: "--font-inter", subsets: ["latin", "latin-ext"], preload: false });
 const sourceSans = Source_Sans_3({ variable: "--font-source-sans", subsets: ["latin", "latin-ext"], preload: false });
-// Pas de valeurs d'ajustement connues pour Atkinson : repli simple sur la police du système.
-const atkinson = Atkinson_Hyperlegible_Next({ variable: "--font-atkinson", subsets: ["latin", "latin-ext"], preload: false, adjustFontFallback: false });
+// Pas de valeurs d'ajustement connues pour Atkinson : repli explicite sur la police du système
+// (sans `fallback`, Turbopack les cherche quand même et affiche un avertissement à chaque compilation).
+const atkinson = Atkinson_Hyperlegible_Next({
+  variable: "--font-atkinson",
+  subsets: ["latin", "latin-ext"],
+  preload: false,
+  adjustFontFallback: false,
+  fallback: ["system-ui", "sans-serif"],
+});
 const VARIABLES_POLICES = [hanken, inter, sourceSans, atkinson].map((police) => police.variable).join(" ");
 
 export const metadata: Metadata = {
@@ -27,12 +34,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: COULEURS_PERSONNALISEES_PAR_DEFAUT.primaire };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  // Apparence de l'installation, lue par globals.css (data-theme, data-police, data-taille).
+  // Apparence de l'installation, lue par globals.css (data-theme, data-police, data-taille,
+  // data-menu, data-densite, data-impression).
   // Thème personnalisé : ses couleurs (#rrggbb vérifiées) remplacent celles de globals.css.
-  const { theme, police, taille, couleurs } = await lireApparence();
+  const { theme, police, taille, couleurs, menu, densite, impression } = await lireApparence();
   const style = theme === "personnalise" ? (variablesCouleurs(couleurs) as CSSProperties) : undefined;
   return (
-    <html lang="fr" data-theme={theme} data-police={police} data-taille={taille} style={style} className={`${VARIABLES_POLICES} h-full antialiased`}>
+    <html lang="fr" data-theme={theme} data-police={police} data-taille={taille} data-menu={menu} data-densite={densite} data-impression={impression} style={style} className={`${VARIABLES_POLICES} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );

@@ -8,7 +8,8 @@ import { idsDescendants } from "@/lib/metier/arbre";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
 import { etatSolde } from "@/lib/metier/droits-conges";
 import { joursDeLaSaisie, lignesPresences, type Etat } from "@/lib/metier/etats";
-import { formaterDuree, minutesVersHeure } from "@/lib/metier/programme";
+import type { ResumeJour } from "@/lib/metier/resume-jour";
+import { formaterDuree, heureLisible, minutesVersHeure } from "@/lib/metier/programme";
 import { motifContient } from "@/lib/metier/recherche";
 import { TEXTES_DROITS_CONGES } from "@/lib/textes/droits-conges";
 import { TEXTES_ETATS } from "@/lib/textes/etats";
@@ -25,7 +26,7 @@ export type TableauEtat = { lignes: string[][]; estTronque: boolean };
 
 const { valeurs } = TEXTES_ETATS;
 const duree = (minutes: number | null) => (minutes === null ? "" : formaterDuree(minutes));
-const heure = (minutes: number | null) => (minutes === null ? "" : minutesVersHeure(minutes));
+const heure = (minutes: number | null) => (minutes === null ? "" : heureLisible(minutes));
 const nombre = (valeur: number) => String(valeur).replace(".", ",");
 const limiter = (lignes: string[][]): TableauEtat => ({ lignes: lignes.slice(0, RAPPORT_LIGNES_MAX), estTronque: lignes.length > RAPPORT_LIGNES_MAX });
 
@@ -42,6 +43,19 @@ async function conditionEmployes(recherche: RechercheEtat): Promise<SQL | undefi
   return and(...conditions);
 }
 
+/**
+ * Colonne Événement : l'événement retenu, puis ceux qui ne le sont pas (« non validé » ; un jour
+ * de repos du planning, « non décompté : repos », car le repos l'emporte).
+ */
+function texteEvenements(resume: ResumeJour): string {
+  const estRepos = resume.profilCode === null && !resume.estSansPlanning;
+  const nonValides = resume.nonValides.map((evenement) => {
+    const texte = valeurs.evenement(evenement.code, evenement.nom);
+    return estRepos ? valeurs.nonDecompteRepos(texte) : valeurs.nonValide(texte);
+  });
+  return [resume.evenement ? valeurs.evenement(resume.evenement.code, resume.evenement.nom) : null, ...nonValides].filter(Boolean).join(" ; ");
+}
+
 /** Présences et retards : une ligne par employé et par jour attendu, pointé ou avec un événement. */
 async function etatPresences(recherche: RechercheEtat, maintenant: { jour: string; minute: number }): Promise<TableauEtat> {
   const { employes: equipe, estTronque } = await chargerJourneesEquipe(recherche.du, recherche.au, await conditionEmployes(recherche));
@@ -50,13 +64,13 @@ async function etatPresences(recherche: RechercheEtat, maintenant: { jour: strin
     employe.nomComplet,
     employe.departement,
     formaterJour(resume.jour),
-    resume.profilCode ?? valeurs.repos,
+    resume.profilCode ?? (resume.ferie ? valeurs.ferie(resume.ferie) : resume.estSansPlanning ? valeurs.aucunHoraire : valeurs.repos),
     heure(resume.entree),
     heure(resume.sortie),
     duree(resume.travailleMinutes),
     duree(resume.retardMinutes),
     valeurs.statuts[statut],
-    resume.evenement ? `${resume.evenement.code} · ${resume.evenement.nom}` : "",
+    texteEvenements(resume),
   ]);
   const tableau = limiter(lignes);
   return { ...tableau, estTronque: tableau.estTronque || estTronque };
@@ -133,7 +147,8 @@ async function etatConges(recherche: RechercheEtat, aujourdhui: string): Promise
       nombre(bilan.total),
       nombre(bilan.pris),
       nombre(bilan.prevus),
-      nombre(bilan.soldePrevisionnel),
+      // Droit provisoire : rien n'est encore utilisable, pas de solde (comme dans Droits aux congés).
+      droit.estConfirme ? nombre(bilan.soldePrevisionnel) : "",
       droit.estConfirme ? TEXTES_DROITS_CONGES.etats[etatSolde(bilan.soldePrevisionnel)] : valeurs.aConfirmer,
     ];
   });

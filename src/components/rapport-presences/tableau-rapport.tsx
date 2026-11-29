@@ -32,7 +32,7 @@ export function TableauRapport({ lignes, estTronque }: { lignes: LigneRapportPre
           <span className="rounded-md bg-ciel px-2 py-0.5 text-sm font-medium tabular-nums text-marine" aria-live="polite">{textes.total(visibles.length)}</span>
         </div>
         {lignes.length > 0 && (
-          <ChampRecherche id="filtre-rapport" libelle={TEXTES_RAPPORT.filtres.filtrer} valeur={filtre} onChange={setFiltre} placeholder={TEXTES_RAPPORT.filtres.exempleFiltre} className="w-full sm:w-64" />
+          <ChampRecherche id="filtre-rapport" libelle={TEXTES_RAPPORT.filtres.filtrer} valeur={filtre} onChange={setFiltre} className="w-full sm:w-64" />
         )}
         <button
           type="button"

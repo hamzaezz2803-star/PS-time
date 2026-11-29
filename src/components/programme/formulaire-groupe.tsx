@@ -35,7 +35,6 @@ export function FormulaireGroupe({
             nom="nom"
             libelle={textes.nom}
             defaultValue={valeurSaisie(etat, "nom", element?.nom ?? "")}
-            placeholder={textes.exempleNom}
             maxLength={LONGUEUR_MAX_NOM_PROGRAMME}
             autoComplete="off"
             required
@@ -46,7 +45,6 @@ export function FormulaireGroupe({
             nom="description"
             libelle={textes.description}
             defaultValue={valeurSaisie(etat, "description", element?.description ?? "")}
-            placeholder={textes.exempleDescription}
             maxLength={LONGUEUR_MAX_DESCRIPTION_GROUPE}
             autoComplete="off"
             erreur={erreurs?.description}

@@ -70,7 +70,6 @@ export function EditeurFormule({
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"
-          placeholder={textes.exempleFormule}
           aria-invalid={erreur ? true : undefined}
           aria-describedby="etat-formule"
           className={cn(TEXTE_COMMUN, "relative block min-h-32 w-full resize-y bg-transparent text-transparent caret-texte outline-none placeholder:text-texte-secondaire selection:bg-primaire/20")}
@@ -79,9 +78,7 @@ export function EditeurFormule({
       <p id="etat-formule" aria-live="polite" className={cn("flex items-start gap-2 text-sm", erreur ? "text-erreur" : "text-succes")}>
         {!estVerifiable ? (
           <span className="text-texte-secondaire">{textes.choisirPeriodicite}</span>
-        ) : valeur.trim() === "" && !erreur ? (
-          <span className="text-texte-secondaire">{textes.aideFormuleVide}</span>
-        ) : erreur ? (
+        ) : valeur.trim() === "" && !erreur ? null : erreur ? (
           <>
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {erreur}

@@ -4,7 +4,9 @@ import { and, asc, eq, gte, lt } from "drizzle-orm";
 import { DETAIL_POINTAGES_MAX, FUSEAU_HORAIRE, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
 import { calculerCompteurs, historiqueJournalier, type CacheFormules, type ValeurCompteur } from "@/lib/metier/compteurs/calcul";
 import { ajouterJours, periodesDeLaDate, type Periodicite } from "@/lib/metier/compteurs/periodes";
-import { jourDansFuseau } from "@/lib/metier/dates";
+import { estJourDeRepos } from "@/lib/metier/compteurs/variables";
+import { jourEtMinuteLocaux } from "@/lib/metier/dates";
+import { jourDeService } from "@/lib/metier/planning-jour";
 import { messageErreurFormule } from "@/lib/textes/formules";
 import { evenementRetenu } from "@/lib/metier/evenements";
 import type { DetailJour, EvenementDuJour, ValeurAffichee } from "@/types";
@@ -12,8 +14,9 @@ import { resumerJour } from "@/lib/metier/resume-jour";
 import { evenementsDuJour, evenementsEnJourneesDeLEmploye } from "./absences";
 import { obtenirBase } from "./base";
 import { aujourdhuiLocal, chargerJoursService, estJourValide } from "./compteurs-calcul";
+import { chargerContexteEmploye } from "./compteurs-contexte";
 import { listerCompteursActifs } from "./compteurs";
-import { evaluerPointages } from "./planning";
+import { chargerPlanning, evaluerPointages } from "./planning";
 import { departements, employes, photosPointages, pointages, utilisateurs } from "./schema";
 
 // Formules compilées gardées d'une demande à l'autre (la clé contient la version : jamais périmées).
@@ -35,7 +38,7 @@ async function employeDuDetail(employeId: string) {
   return employe;
 }
 
-/** Pointages du jour local (Casablanca), avec leur résultat d'après le planning. */
+/** Pointages du jour de service (Casablanca ; le lendemain matin compris pour un service de nuit), avec leur résultat d'après le planning. */
 async function pointagesDuJour(employe: { id: string; groupeId: string | null }, date: string): Promise<DetailJour["pointages"]> {
   const depuis = new Date(Date.parse(`${date}T00:00:00Z`) - UN_JOUR_MILLISECONDES);
   const jusqua = new Date(Date.parse(`${date}T00:00:00Z`) + 2 * UN_JOUR_MILLISECONDES);
@@ -61,7 +64,10 @@ async function pointagesDuJour(employe: { id: string; groupeId: string | null },
     .where(and(eq(pointages.employeId, employe.id), gte(pointages.horodatage, depuis), lt(pointages.horodatage, jusqua)))
     .orderBy(asc(pointages.horodatage))
     .limit(DETAIL_POINTAGES_MAX * 3);
-  const duJour = lignes.filter((ligne) => jourDansFuseau(ligne.horodatage, FUSEAU_HORAIRE) === date).slice(0, DETAIL_POINTAGES_MAX);
+  const planning = await chargerPlanning([employe]);
+  const duJour = lignes
+    .filter((ligne) => jourDeService(employe, jourEtMinuteLocaux(ligne.horodatage, FUSEAU_HORAIRE), planning).jour === date)
+    .slice(0, DETAIL_POINTAGES_MAX);
   const statuts = await evaluerPointages(duJour.map((ligne) => ({ employeId: employe.id, groupeId: employe.groupeId, horodatage: ligne.horodatage, etat: ligne.etat })));
   return duJour.map(({ photoId, latitude, longitude, ...ligne }, index) => ({
     ...ligne,
@@ -73,8 +79,8 @@ async function pointagesDuJour(employe: { id: string; groupeId: string | null },
 }
 
 /** Marque l'événement retenu parmi ceux de la journée entière ; les autres sont « non validés ». */
-function validerEvenements(evenementsJour: Omit<EvenementDuJour, "estValide">[], aPointe: boolean): EvenementDuJour[] {
-  const retenu = evenementRetenu(evenementsJour.filter((evenement) => evenement.debutMinutes === null), aPointe);
+function validerEvenements(evenementsJour: Omit<EvenementDuJour, "estValide">[], aPointe: boolean, estRepos: boolean): EvenementDuJour[] {
+  const retenu = evenementRetenu(evenementsJour.filter((evenement) => evenement.debutMinutes === null), aPointe, estRepos);
   return evenementsJour.map((evenement) => ({ ...evenement, estValide: evenement.debutMinutes === null ? evenement === retenu : null }));
 }
 
@@ -96,19 +102,23 @@ export async function chargerDetailJour(employeId: string, date: string, nombreJ
   const debutHistorique = ajouterJours(date, -(nombreJours - 1));
   const debut = periodes.reduce((plusTot, periode) => (periode.debut < plusTot ? periode.debut : plusTot), debutHistorique);
   const fin = periodes.reduce((plusTard, periode) => (periode.finCalcul > plusTard ? periode.finCalcul : plusTard), date);
-  const [chargement, compteurs, pointagesJour, evenementsJour, evenementsPeriode] = await Promise.all([
+  const [chargement, compteurs, pointagesJour, evenementsJour, evenementsPeriode, contexteEmploye] = await Promise.all([
     chargerJoursService(employeId, debut, fin),
     listerCompteursActifs(),
     pointagesDuJour(employe, date),
     evenementsDuJour(employeId, date),
     evenementsEnJourneesDeLEmploye(employeId, debut, fin),
+    chargerContexteEmploye(employeId, debut, fin, aujourdhuiLocal()),
   ]);
   if (!chargement.ok) return { ok: false, erreur: chargement.erreur === "employe" ? "employe" : "date" };
 
-  const valeurs = calculerCompteurs(compteurs, periodes, chargement.jours, cache);
+  // Événements et droits aux congés de l'employé : variables JOURS_, MIN_, PRIS_, SOLDE_ des formules.
+  const { contexte } = contexteEmploye;
+  const joursCalcul = contexteEmploye.avecEvenements(chargement.jours);
+  const valeurs = calculerCompteurs(compteurs, periodes, joursCalcul, cache, contexte);
   const parPeriodicite = (periodicite: Periodicite) => valeurs.filter((valeur) => valeur.periodicite === periodicite).map(versAffichee);
   // Chaque jour chargé (historique, semaine et mois) : résumé et compteurs journaliers.
-  const valeursJours = historiqueJournalier(compteurs, chargement.jours, cache);
+  const valeursJours = historiqueJournalier(compteurs, joursCalcul, cache, contexte);
   const jours = chargement.jours.map((jour, rang) => ({ ...resumerJour(jour, evenementsPeriode), valeurs: valeursJours[rang].valeurs.map(versAffichee) }));
   const jourDetail = chargement.jours.find((jour) => jour.jour === date);
   const tries = jourDetail ? [...jourDetail.pointages].sort((a, b) => a - b) : [];
@@ -131,7 +141,7 @@ export async function chargerDetailJour(employeId: string, date: string, nombreJ
             }
           : null,
       pointages: pointagesJour,
-      evenements: validerEvenements(evenementsJour, tries.length > 0),
+      evenements: validerEvenements(evenementsJour, tries.length > 0, jourDetail ? estJourDeRepos(jourDetail) : false),
       compteurs,
       valeurs: { JOUR: parPeriodicite("JOUR"), SEMAINE: parPeriodicite("SEMAINE"), MOIS: parPeriodicite("MOIS") },
       periodes: { JOUR: jour, SEMAINE: semaine, MOIS: mois },

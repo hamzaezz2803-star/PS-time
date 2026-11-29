@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CalendarRange, Calculator, Check, CircleMinus, CirclePlus, Paperclip, X } from "lucide-react";
 import { caseSaisie, valeurSaisie, type EtatFormulaireListe } from "@/components/liste/utiliser-formulaire-liste";
 import { SectionFormulaire } from "@/components/programme/section-formulaire";
+import { ChampDate } from "@/components/ui/champ-date";
 import { ChampFormulaire } from "@/components/ui/champ-formulaire";
 import { ChoixCartes, type OptionCarte } from "@/components/ui/choix-cartes";
 import { MessageErreur } from "@/components/ui/message-erreur";
@@ -76,15 +77,10 @@ function BilanDroit({ bilan, unite }: { bilan: DroitCongeListe["bilan"]; unite: 
   );
 }
 
-/** Un choix de la fiche (deux cartes) avec son explication. */
-function Choix<V extends string>({ nom, legende, aide, options, initiale }: { nom: string; legende: string; aide: string; options: OptionCarte<V>[]; initiale: V }) {
+/** Un choix de la fiche (deux cartes). */
+function Choix<V extends string>({ nom, legende, options, initiale }: { nom: string; legende: string; options: OptionCarte<V>[]; initiale: V }) {
   const [valeur, setValeur] = useState<V>(initiale);
-  return (
-    <div className="flex flex-col gap-1">
-      <ChoixCartes nom={nom} legende={legende} options={options} valeur={valeur} onChanger={setValeur} />
-      <p className="text-sm text-texte-secondaire">{aide}</p>
-    </div>
-  );
+  return <ChoixCartes nom={nom} legende={legende} options={options} valeur={valeur} onChanger={setValeur} />;
 }
 
 /** Confirmation, solde et report : les choix Oui / Non de la fiche. */
@@ -95,9 +91,9 @@ function Reglages({ etat, initiales }: { etat: EtatFormulaireListe; initiales: V
   };
   return (
     <>
-      <Choix nom="estConfirme" legende={textes.confirmation} aide={textes.aideConfirmation} options={OPTIONS_OUI_NON} initiale={lire("estConfirme", enOuiNon(initiales.estConfirme), ["oui", "non"])} />
-      <Choix nom="solde" legende={textes.solde} aide={textes.aideSolde} options={OPTIONS_SOLDE} initiale={lire<Solde>("solde", initiales.estBloquant ? "positif" : "negatif", ["positif", "negatif"])} />
-      <Choix nom="estReporte" legende={textes.reportSurPeriode} aide={textes.aideReport} options={OPTIONS_OUI_NON} initiale={lire("estReporte", enOuiNon(initiales.estReporte), ["oui", "non"])} />
+      <Choix nom="estConfirme" legende={textes.confirmation} options={OPTIONS_OUI_NON} initiale={lire("estConfirme", enOuiNon(initiales.estConfirme), ["oui", "non"])} />
+      <Choix nom="solde" legende={textes.solde} options={OPTIONS_SOLDE} initiale={lire<Solde>("solde", initiales.estBloquant ? "positif" : "negatif", ["positif", "negatif"])} />
+      <Choix nom="estReporte" legende={textes.reportSurPeriode} options={OPTIONS_OUI_NON} initiale={lire("estReporte", enOuiNon(initiales.estReporte), ["oui", "non"])} />
     </>
   );
 }
@@ -125,8 +121,8 @@ export function ChampsDroit({ etat, initiales, anneeCourante, bilan }: { etat: E
           <BoutonAnnee annee={anneeCourante + 1} onChoisir={choisirAnnee} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <ChampFormulaire nom="du" libelle={textes.du} type="date" required value={du} onChange={(evenement) => setDu(evenement.target.value)} erreur={erreurs?.du} className="tabular-nums" />
-          <ChampFormulaire nom="au" libelle={textes.au} type="date" required value={au} onChange={(evenement) => setAu(evenement.target.value)} erreur={erreurs?.au} className="tabular-nums" />
+          <ChampDate nom="du" libelle={textes.du} required value={du} onChange={setDu} erreur={erreurs?.du} />
+          <ChampDate nom="au" libelle={textes.au} required value={au} onChange={setAu} erreur={erreurs?.au} />
         </div>
       </SectionFormulaire>
 
@@ -138,7 +134,7 @@ export function ChampsDroit({ etat, initiales, anneeCourante, bilan }: { etat: E
 
       <SectionFormulaire titre={textes.sectionJustificatif} icone={Paperclip}>
         <ChampPiecesJointes cocheeInitialement={caseSaisie(etat, "aPieceJointe", false)} erreur={erreurs?.fichiers} />
-        <ChampFormulaire nom="remarque" libelle={textes.remarque} defaultValue={valeurSaisie(etat, "remarque", initiales.remarque)} placeholder={textes.exempleRemarque} maxLength={LONGUEUR_MAX_REMARQUE_DROIT} autoComplete="off" erreur={erreurs?.remarque} />
+        <ChampFormulaire nom="remarque" libelle={textes.remarque} defaultValue={valeurSaisie(etat, "remarque", initiales.remarque)} maxLength={LONGUEUR_MAX_REMARQUE_DROIT} autoComplete="off" erreur={erreurs?.remarque} />
       </SectionFormulaire>
     </>
   );

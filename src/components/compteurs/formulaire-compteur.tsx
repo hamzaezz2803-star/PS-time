@@ -20,14 +20,25 @@ import { erreurFormule } from "@/lib/validation/compteur";
 import { cn } from "@/lib/utils";
 import type { Compteur } from "@/types";
 import { AideFormule } from "./aide-formule";
+import { useCodesEvenements } from "./contexte-codes";
 import { EditeurFormule } from "./editeur-formule";
+import { FicheCompteurStandard } from "./fiche-compteur-standard";
 import { TestFormule } from "./test-formule";
 import { VersionsCompteur } from "./versions-compteur";
 
 const OPTIONS_UNITES = UNITES_COMPTEUR.map((unite) => ({ valeur: unite, libelle: textes.unites[unite] }));
 
-/** Création (sans `element`) ou modification d'un compteur : identité, formule, aide, essai et historique. */
-export function FormulaireCompteur({ element, onTermine, onAnnuler }: ProprietesFormulaireListe<Compteur>) {
+/**
+ * Fenêtre d'un compteur : fiche en lecture seule pour un compteur standard (fixe), sinon création
+ * (sans `element`) ou modification : identité, formule, aide, essai et historique.
+ */
+export function FormulaireCompteur(proprietes: ProprietesFormulaireListe<Compteur>) {
+  const { element, onAnnuler } = proprietes;
+  if (element?.pack) return <FicheCompteurStandard compteur={element} fiche={element.pack} onFermer={onAnnuler} />;
+  return <EditionCompteur {...proprietes} />;
+}
+
+function EditionCompteur({ element, onTermine, onAnnuler }: ProprietesFormulaireListe<Compteur>) {
   const [etat, action, enCours] = useFormulaireListe(enregistrerCompteur, onTermine);
   return (
     <form action={action} noValidate className="flex min-h-0 flex-1 flex-col">
@@ -49,9 +60,10 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
   const [formule, setFormule] = useState(() => valeurSaisie(etat, "formule", compteur?.formule ?? ""));
   const zone = useRef<HTMLTextAreaElement>(null);
   const erreurs = etat.erreursChamps;
+  const { codes } = useCodesEvenements();
 
-  const variablesConnues = useMemo(() => new Set(periodicites.flatMap((periodicite) => variablesPour(periodicite))), [periodicites]);
-  const erreurDirecte = formule.trim() === "" ? null : erreurFormule(formule, periodicites);
+  const variablesConnues = useMemo(() => new Set(periodicites.flatMap((periodicite) => variablesPour(periodicite, codes))), [periodicites, codes]);
+  const erreurDirecte = formule.trim() === "" ? null : erreurFormule(formule, periodicites, codes);
   const versionChangera = compteur !== undefined && changeLaVersion(compteur, { formule: formule.trim(), unite, periodicites });
 
   const basculer = (periodicite: Periodicite) =>
@@ -74,8 +86,8 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
     <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto px-5 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="flex min-w-0 flex-col gap-5">
         <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
-          <ChampFormulaire nom="code" libelle={textes.code} defaultValue={valeurSaisie(etat, "code", compteur?.code ?? "")} readOnly={compteur !== undefined} aide={textes.aideCode} erreur={erreurs?.code} className="font-mono uppercase read-only:bg-fond" maxLength={30} required />
-          <ChampFormulaire nom="libelle" libelle={textes.libelle} defaultValue={valeurSaisie(etat, "libelle", compteur?.nom ?? "")} placeholder={textes.exempleLibelle} erreur={erreurs?.libelle} data-focus-initial={compteur ? true : undefined} maxLength={100} required />
+          <ChampFormulaire nom="code" libelle={textes.code} defaultValue={valeurSaisie(etat, "code", compteur?.code ?? "")} readOnly={compteur !== undefined} erreur={erreurs?.code} className="font-mono uppercase read-only:bg-fond" maxLength={30} required />
+          <ChampFormulaire nom="libelle" libelle={textes.libelle} defaultValue={valeurSaisie(etat, "libelle", compteur?.nom ?? "")} erreur={erreurs?.libelle} data-focus-initial={compteur ? true : undefined} maxLength={100} required />
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
@@ -92,7 +104,6 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
                 );
               })}
             </div>
-            <p className="text-sm text-texte-secondaire">{textes.aidePeriodicites}</p>
             <MessageErreur message={erreurs?.periodicites} />
           </fieldset>
           <ChampSelection nom="unite" libelle={textes.unite} options={OPTIONS_UNITES} value={unite} onChange={(e) => setUnite(e.target.value as UniteCompteur)} erreur={erreurs?.unite} />
@@ -111,7 +122,10 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
           <textarea id="description" name="description" rows={2} maxLength={LONGUEUR_MAX_DESCRIPTION_COMPTEUR} defaultValue={valeurSaisie(etat, "description", compteur?.description ?? "")} aria-invalid={erreurs?.description ? true : undefined} className="w-full rounded-lg border border-bordure-champ bg-surface px-3.5 py-2.5 text-base text-texte focus-visible:border-primaire focus-visible:outline-2 focus-visible:outline-primaire" />
           <MessageErreur message={erreurs?.description} />
         </div>
-        <CaseACocher nom="estActif" libelle={textes.estActif} aide={textes.aideActif} defaultChecked={caseSaisie(etat, "estActif", compteur?.estActif ?? true)} />
+        <div className="flex flex-col gap-1">
+          <CaseACocher nom="estActif" libelle={textes.estActif} defaultChecked={caseSaisie(etat, "estActif", compteur?.estActif ?? true)} aria-invalid={erreurs?.estActif ? true : undefined} />
+          <MessageErreur message={erreurs?.estActif} />
+        </div>
 
         <TestFormule formule={formule} periodicites={periodicites} unite={unite} />
         {compteur && <VersionsCompteur compteurId={compteur.id} versionActuelle={compteur.version} />}

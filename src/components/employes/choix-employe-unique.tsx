@@ -13,7 +13,6 @@ export type TextesChoixEmploye = {
   departement: string;
   tousDepartements: string;
   recherche: string;
-  exempleRecherche: string;
   employe: string;
   choisirEmploye: string;
   aucunEmploye: string;
@@ -63,7 +62,7 @@ export function ChoixEmployeUnique({
       </div>
       <div className="flex flex-col gap-2">
         <Etiquette htmlFor="recherche-employe">{textes.recherche}</Etiquette>
-        <ChampRecherche id="recherche-employe" libelle={textes.recherche} valeur={recherche} onChange={setRecherche} placeholder={textes.exempleRecherche} />
+        <ChampRecherche id="recherche-employe" libelle={textes.recherche} valeur={recherche} onChange={setRecherche} />
       </div>
       <div className="flex flex-col gap-2">
         <Etiquette htmlFor="choix-employe">{textes.employe}</Etiquette>

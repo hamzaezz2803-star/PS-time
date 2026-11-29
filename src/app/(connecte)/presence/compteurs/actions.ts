@@ -4,11 +4,13 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 import { notifier } from "@/lib/actions/notifier";
 import { CHEMIN_COMPTEURS } from "@/lib/constantes";
-import { changerEtatCompteur as changerEtatEnBase, enregistrerCompteur as enregistrerEnBase, listerVersions, supprimerCompteurParId } from "@/lib/donnees/compteurs";
+import { changerEtatCompteur as changerEtatEnBase, enregistrerCompteur as enregistrerEnBase, formuleDuCompteur, listerVersions, supprimerCompteurParId } from "@/lib/donnees/compteurs";
+import { listerCodesCompteurs } from "@/lib/donnees/compteurs-contexte";
+import { codesDesEvenements } from "@/lib/metier/compteurs/variables-evenements";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { peutAcceder } from "@/lib/metier/droits";
 import { TEXTES_COMPTEURS as textes } from "@/lib/textes/compteurs";
-import { validerCompteur } from "@/lib/validation/compteur";
+import { erreurFormule, validerCompteur } from "@/lib/validation/compteur";
 import type { EtatFormulaire, VersionCompteur } from "@/types";
 
 const identifiant = z.uuid();
@@ -30,7 +32,14 @@ export async function enregistrerCompteur(_etat: EtatFormulaire, formulaire: For
 
   const id = formulaire.get("id") ? identifiant.safeParse(formulaire.get("id")) : null;
   if (id && !id.success) return { message: textes.introuvable };
-  const validation = validerCompteur(formulaire);
+  let codes;
+  try {
+    codes = codesDesEvenements(await listerCodesCompteurs());
+  } catch (erreur) {
+    journaliserEchec("de la lecture des événements", erreur);
+    return { message: textes.echec };
+  }
+  const validation = validerCompteur(formulaire, codes);
   if (!validation.ok) return { erreursChamps: validation.erreursChamps };
 
   try {
@@ -38,6 +47,8 @@ export async function enregistrerCompteur(_etat: EtatFormulaire, formulaire: For
     if (!resultat.ok) {
       if (resultat.erreur === "code") return { erreursChamps: { code: textes.erreurs.codeDejaPris } };
       if (resultat.erreur === "libelle") return { erreursChamps: { libelle: textes.erreurs.libelleDejaPris } };
+      if (resultat.erreur === "a_adapter") return { erreursChamps: { estActif: textes.standard.activationRefusee } };
+      if (resultat.erreur === "standard") return { message: textes.standard.modificationRefusee };
       refresh();
       return { message: textes.introuvable };
     }
@@ -59,9 +70,17 @@ export async function changerEtatCompteur(id: string, estActif: boolean): Promis
   if (!analyse.success || typeof estActif !== "boolean") return { message: textes.introuvable };
 
   try {
-    const trouve = await changerEtatEnBase(analyse.data, estActif, auteur.id);
+    // Une formule qui cite un événement disparu (ex. JOURS_MAL sans événement MAL) ne s'active pas.
+    if (estActif) {
+      const [compteur, liste] = await Promise.all([formuleDuCompteur(analyse.data), listerCodesCompteurs()]);
+      if (!compteur) return { message: textes.introuvable };
+      const erreur = erreurFormule(compteur.formule, compteur.periodicites, codesDesEvenements(liste));
+      if (erreur) return { message: textes.standard.formuleIncomplete(erreur) };
+    }
+    const resultat = await changerEtatEnBase(analyse.data, estActif, auteur.id);
     refresh();
-    if (!trouve) return { message: textes.introuvable };
+    if (resultat === "introuvable") return { message: textes.introuvable };
+    if (resultat === "a_adapter") return { message: textes.standard.activationRefusee };
     await notifier("compteur", "modification", estActif ? textes.actif : textes.inactif, CHEMIN_COMPTEURS);
     return { succes: { message: estActif ? textes.active : textes.desactive, idSelectionne: analyse.data } };
   } catch (erreur) {
@@ -77,16 +96,16 @@ export async function supprimerCompteur(_etat: EtatFormulaire, formulaire: FormD
   const id = identifiant.safeParse(formulaire.get("id"));
   if (!id.success) return { message: textes.introuvable };
 
-  let libelle: string | null;
+  let resultat: Awaited<ReturnType<typeof supprimerCompteurParId>>;
   try {
-    libelle = await supprimerCompteurParId(id.data);
+    resultat = await supprimerCompteurParId(id.data);
   } catch (erreur) {
     journaliserEchec("de la suppression", erreur);
     return { message: textes.echec };
   }
   refresh();
-  if (!libelle) return { message: textes.introuvable };
-  await notifier("compteur", "suppression", libelle, CHEMIN_COMPTEURS);
+  if (!resultat.ok) return { message: resultat.erreur === "standard" ? textes.standard.suppressionRefusee : textes.introuvable };
+  await notifier("compteur", "suppression", resultat.libelle, CHEMIN_COMPTEURS);
   return { succes: { message: textes.supprime, idSelectionne: null } };
 }
 

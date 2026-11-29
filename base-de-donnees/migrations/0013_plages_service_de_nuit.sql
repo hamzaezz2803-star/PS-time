@@ -1,0 +1,2 @@
+ALTER TABLE "plages_profils" DROP CONSTRAINT "plages_profils_bornes";--> statement-breakpoint
+ALTER TABLE "plages_profils" ADD CONSTRAINT "plages_profils_bornes" CHECK ("plages_profils"."debut_minutes" BETWEEN 0 AND 2879 AND "plages_profils"."fin_minutes" BETWEEN 1 AND 2880 AND "plages_profils"."fin_minutes" > "plages_profils"."debut_minutes");
