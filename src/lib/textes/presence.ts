@@ -59,6 +59,7 @@ export const TEXTES_PRESENCE = {
       nombreJours: (n: number) => (n <= 1 ? `${n} jour` : `${n} jours`),
       typesEvenement: { absence: "Absence", presence: "Présence" },
       taux: "Taux de présence par jour",
+      derniers: { titre: "Derniers pointages", vide: "Aucun pointage aujourd'hui pour l'instant.", echec: "Impossible de charger les derniers pointages." },
       indicateurs: {
         presents: "Présents par jour",
         presentsNom: "Présents",

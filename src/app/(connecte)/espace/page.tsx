@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { BanniereAccueil } from "@/components/espace/banniere-accueil";
+import { DerniersPointages } from "@/components/espace/statistiques/derniers-pointages";
 import { StatistiquesPresence } from "@/components/espace/statistiques/statistiques-presence";
 import { MessageErreur } from "@/components/ui/message-erreur";
-import { STATISTIQUES_PERIODES, STATISTIQUES_PERIODE_DEFAUT } from "@/lib/constantes";
+import { DERNIERS_POINTAGES_MAX, FUSEAU_HORAIRE, STATISTIQUES_PERIODES, STATISTIQUES_PERIODE_DEFAUT } from "@/lib/constantes";
+import { listerDerniersPointages } from "@/lib/donnees/pointages";
 import { chargerStatistiques, type DonneesStatistiques } from "@/lib/donnees/statistiques-presence";
-import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
-import { aAccesAuModule } from "@/lib/metier/droits";
+import { obtenirUtilisateurPourEspace, type UtilisateurConnecte } from "@/lib/donnees/session";
+import { jourDansFuseau } from "@/lib/metier/dates";
+import { aAccesAuModule, peutAcceder } from "@/lib/metier/droits";
 import { TEXTES_ESPACE } from "@/lib/textes/espace";
 import { TEXTES_NAVIGATION } from "@/lib/textes/navigation";
 import { TEXTES_PRESENCE } from "@/lib/textes/presence";
@@ -50,18 +53,31 @@ function SqueletteStatistiques() {
 }
 
 /** Statistiques de présence (calcul sur toute l'équipe), chargées à part pour ne pas retarder le reste. */
-async function StatistiquesDuTableau({ searchParams }: { searchParams: ParametresRecherche }) {
+async function StatistiquesDuTableau({ searchParams, utilisateur }: { searchParams: ParametresRecherche; utilisateur: UtilisateurConnecte }) {
   // Calcul à l'heure de la requête (jamais figé au prérendu) : il dépend de l'instant présent.
   await connection();
   const periode = lirePeriode((await searchParams).periode);
+  const instant = new Date();
+  const jour = jourDansFuseau(instant, FUSEAU_HORAIRE);
+  // La liste des derniers pointages est secondaire : son échec n'empêche pas les statistiques.
+  const derniers = listerDerniersPointages(jour, DERNIERS_POINTAGES_MAX).catch((erreur: unknown) => {
+    console.error("Échec du chargement des derniers pointages", { type: erreur instanceof Error ? erreur.name : "inconnu" });
+    return null;
+  });
   let donnees: DonneesStatistiques;
   try {
-    donnees = await chargerStatistiques(periode, new Date());
+    donnees = await chargerStatistiques(periode, instant);
   } catch (erreur) {
     console.error("Échec du calcul des statistiques de présence", { type: erreur instanceof Error ? erreur.name : "inconnu" });
     return <MessageErreur message={TEXTES_PRESENCE.statistiques.echec} className="text-base" />;
   }
-  return <StatistiquesPresence donnees={donnees} periode={periode} />;
+  const lignes = await derniers;
+  const panneau = lignes ? (
+    <DerniersPointages lignes={lignes} jour={jour} avecLien={peutAcceder(utilisateur, "detail_jour")} />
+  ) : (
+    <MessageErreur message={TEXTES_PRESENCE.statistiques.graphiques.derniers.echec} />
+  );
+  return <StatistiquesPresence donnees={donnees} periode={periode} derniers={panneau} />;
 }
 
 function SqueletteTableauDeBord() {
@@ -86,7 +102,7 @@ async function ContenuTableauDeBord({ searchParams }: { searchParams: Parametres
       {/* Présence : statistiques réelles, pour tout compte qui a au moins une page du module. */}
       {aAccesAuModule(utilisateur, "presence") && (
         <Suspense fallback={<SqueletteStatistiques />}>
-          <StatistiquesDuTableau searchParams={searchParams} />
+          <StatistiquesDuTableau searchParams={searchParams} utilisateur={utilisateur} />
         </Suspense>
       )}
     </>

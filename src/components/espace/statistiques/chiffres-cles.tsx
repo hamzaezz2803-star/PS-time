@@ -88,7 +88,7 @@ function axe(unite: Unite, serie: (number | null)[]) {
  * Chiffres clés sur une rangée, chacun avec sa mini courbe ; un clic choisit l'indicateur tracé
  * en grand dessous (avec la moyenne de la période).
  */
-export function ChiffresCles({ bilans, aujourdhui, cumul, periode, etiquettes, etiquettesLongues }: { bilans: BilanJour[]; aujourdhui: BilanJour; cumul: Bilan; periode: number; etiquettes: string[]; etiquettesLongues: string[] }) {
+export function ChiffresCles({ bilans, aujourdhui, cumul, periode, etiquettes, etiquettesLongues, aCote }: { bilans: BilanJour[]; aujourdhui: BilanJour; cumul: Bilan; periode: number; etiquettes: string[]; etiquettesLongues: string[]; /** Panneau à droite de la grande courbe sur grand écran (derniers pointages). */ aCote?: ReactNode }) {
   const liste = indicateurs(bilans, aujourdhui, cumul, periode);
   const [choisi, setChoisi] = useState(liste[0]?.cle);
   const actif = liste.find((indicateur) => indicateur.cle === choisi) ?? liste[0];
@@ -110,20 +110,23 @@ export function ChiffresCles({ bilans, aujourdhui, cumul, periode, etiquettes, e
           />
         ))}
       </div>
-      {actif && (
-        <div className="rounded-xl border border-bordure bg-surface p-4 shadow-carte">
-          <CourbeIndicateur
-            id={`courbe-${actif.cle}`}
-            titre={actif.titreCourbe}
-            nom={actif.nom}
-            etiquettes={etiquettes}
-            etiquettesLongues={etiquettesLongues}
-            valeurs={actif.serie}
-            moyenne={actif.unite === "pourcent" ? tauxPresence(cumul) : moyenneConnue(actif.serie)}
-            {...axe(actif.unite, actif.serie)}
-          />
-        </div>
-      )}
+      <div className="grid gap-4 xl:grid-cols-[1fr_20rem]">
+        {actif && (
+          <div className="min-w-0 rounded-xl border border-bordure bg-surface p-4 shadow-carte">
+            <CourbeIndicateur
+              id={`courbe-${actif.cle}`}
+              titre={actif.titreCourbe}
+              nom={actif.nom}
+              etiquettes={etiquettes}
+              etiquettesLongues={etiquettesLongues}
+              valeurs={actif.serie}
+              moyenne={actif.unite === "pourcent" ? tauxPresence(cumul) : moyenneConnue(actif.serie)}
+              {...axe(actif.unite, actif.serie)}
+            />
+          </div>
+        )}
+        {aCote && <div className="rounded-xl border border-bordure bg-surface p-4 shadow-carte">{aCote}</div>}
+      </div>
     </>
   );
 }

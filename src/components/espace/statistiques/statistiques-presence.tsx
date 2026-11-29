@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { CHEMIN_ESPACE, STATISTIQUES_EMPLOYES_MAX, STATISTIQUES_PERIODES } from "@/lib/constantes";
 import type { DonneesStatistiques } from "@/lib/donnees/statistiques-presence";
@@ -36,7 +37,7 @@ function ChoixPeriode({ periode }: { periode: number }) {
 }
 
 /** Statistiques de présence calculées sur les vrais pointages : chiffres clés puis graphiques. */
-export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesStatistiques; periode: number }) {
+export function StatistiquesPresence({ donnees, periode, derniers }: { donnees: DonneesStatistiques; periode: number; /** Derniers pointages du jour, déjà mis en forme (null : non affichés). */ derniers?: ReactNode }) {
   const { employes, jours, maintenant } = donnees;
   const bilans = jours.map((jour) => bilanDuJour(employes, jour, maintenant));
   const aujourdhui = bilans[bilans.length - 1] ?? bilanDuJour(employes, maintenant.jour, maintenant);
@@ -55,7 +56,7 @@ export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesSta
         <ChoixPeriode periode={periode} />
       </div>
 
-      <ChiffresCles bilans={bilans} aujourdhui={aujourdhui} cumul={cumul} periode={periode} etiquettes={jours.map(formaterJourCourt)} etiquettesLongues={jours.map(formaterJour)} />
+      <ChiffresCles bilans={bilans} aujourdhui={aujourdhui} cumul={cumul} periode={periode} etiquettes={jours.map(formaterJourCourt)} etiquettesLongues={jours.map(formaterJour)} aCote={derniers} />
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className={cn(CARTE, "lg:col-span-2")}>
