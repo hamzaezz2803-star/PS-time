@@ -5,18 +5,17 @@ import { cn } from "@/lib/utils";
 /** Teinte d'une tuile : seule l'icône porte la couleur du statut, le fond reste neutre. */
 export type TonTuile = "succes" | "attention" | "erreur" | "primaire" | "justifie";
 
-const TONS: Record<TonTuile, { icone: string }> = {
-  succes: { icone: "text-succes" },
-  attention: { icone: "text-attention" },
-  erreur: { icone: "text-erreur" },
-  primaire: { icone: "text-primaire" },
-  justifie: { icone: "text-graphe-justifie" },
+const ICONES: Record<TonTuile, string> = {
+  succes: "text-succes",
+  attention: "text-attention",
+  erreur: "text-erreur",
+  primaire: "text-primaire",
+  justifie: "text-graphe-justifie",
 };
 
 /**
- * Chiffre clé : grande icône, valeur en grand, libellé et précision dessous. L'icône et le libellé
- * portent le sens, jamais la couleur seule. `visuel` (anneau, jauge) s'affiche à côté de l'icône ou
- * sous le texte (`visuelEnBas`).
+ * Chiffre clé : libellé avec sa petite icône, valeur en grand, précision dessous, puis un `visuel`
+ * facultatif (barre, jauge). L'icône et le libellé portent le sens, jamais la couleur seule.
  */
 export function TuileStatistique({
   libelle,
@@ -25,8 +24,6 @@ export function TuileStatistique({
   Icone,
   ton,
   visuel,
-  visuelEnBas = false,
-  className,
 }: {
   libelle: string;
   valeur: string;
@@ -34,20 +31,16 @@ export function TuileStatistique({
   Icone: LucideIcon;
   ton: TonTuile;
   visuel?: ReactNode;
-  visuelEnBas?: boolean;
-  className?: string;
 }) {
-  const teinte = TONS[ton];
   return (
-    <div className={cn("flex flex-col rounded-xl border border-bordure bg-surface p-4 shadow-carte", className)}>
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <Icone className={cn("size-7 shrink-0 stroke-[1.75]", teinte.icone)} aria-hidden="true" />
-        {!visuelEnBas && visuel}
-      </div>
+    <div className="flex min-w-0 flex-col gap-1 rounded-xl border border-bordure bg-surface p-4 shadow-carte">
+      <span className="flex items-center gap-2 text-sm font-medium text-texte-secondaire">
+        <Icone className={cn("size-4 shrink-0", ICONES[ton])} aria-hidden="true" />
+        <span className="truncate" title={libelle}>{libelle}</span>
+      </span>
       <span className="text-3xl font-semibold tracking-tight text-marine tabular-nums">{valeur}</span>
-      <span className="mt-1 text-base font-medium text-texte">{libelle}</span>
       <span className="text-sm text-texte-secondaire">{detail}</span>
-      {visuelEnBas && visuel && <div className="mt-auto pt-3">{visuel}</div>}
+      {visuel && <span className="mt-auto pt-2">{visuel}</span>}
     </div>
   );
 }

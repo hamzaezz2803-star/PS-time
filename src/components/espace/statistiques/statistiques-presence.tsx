@@ -16,8 +16,8 @@ const CARTE = "rounded-xl border border-bordure bg-surface p-4 shadow-carte";
 
 function ChoixPeriode({ periode }: { periode: number }) {
   return (
-    <nav aria-label={textes.periode} className="flex flex-wrap items-center gap-2">
-      <span className="text-sm font-medium text-texte">{textes.periode}</span>
+    // Contrôle segmenté : un seul groupe, la période active en relief.
+    <nav aria-label={textes.periode} className="inline-flex rounded-lg border border-bordure bg-canevas p-1">
       {STATISTIQUES_PERIODES.map((jours) => (
         <Link
           key={jours}
@@ -25,8 +25,8 @@ function ChoixPeriode({ periode }: { periode: number }) {
           scroll={false}
           aria-current={jours === periode ? "true" : undefined}
           className={cn(
-            "inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-9",
-            jours === periode ? "bg-primaire text-white" : "bg-canevas text-texte hover:bg-ciel",
+            "inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-8",
+            jours === periode ? "bg-surface text-marine shadow-carte" : "text-texte-secondaire hover:text-texte",
           )}
         >
           {textes.joursPeriode(jours)}

@@ -30,7 +30,6 @@ export const TEXTES_PRESENCE = {
       heuresSup: (jours: number) => `Heures sup., ${jours} jours`,
       heuresSupDetail: (retard: string) => `${retard} de retard sur la période`,
       sansDonnee: "Aucun",
-      dePresence: "de présence",
       partStatut: (statut: string, valeur: number, part: number) => `${statut} : ${valeur} (${part} %)`,
       jaugeHeures: (taux: number) => `${taux} % des heures prévues`,
     },

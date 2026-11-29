@@ -37,22 +37,22 @@ export function CourbeTaux({ id, titre, etiquettes, etiquettesLongues, taux, moy
 
   return (
     <figure className="flex min-w-0 flex-col gap-3">
-      <figcaption>
-        <span id={`${id}-titre`} className="block text-base font-semibold text-marine">{titre}</span>
-      </figcaption>
-
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-texte-secondaire" aria-label={titre}>
-        <li className="flex items-center gap-1.5">
-          <span className="h-0.5 w-4 rounded-full bg-graphe-a-l-heure" aria-hidden="true" />
-          {g.tauxValeur}
-        </li>
-        {moyenne !== null && (
+      {/* Titre à gauche, légende à droite sur la même ligne (passe dessous si la place manque). */}
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <span id={`${id}-titre`} className="block text-base font-semibold text-marine">{titre}</span>
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-texte-secondaire" aria-label={titre}>
           <li className="flex items-center gap-1.5">
-            <span className="w-4 border-t-2 border-dashed border-graphe-reference" aria-hidden="true" />
-            {g.tauxMoyen} : {textes.pourcentage(moyenne)}
+            <span className="h-0.5 w-4 rounded-full bg-graphe-a-l-heure" aria-hidden="true" />
+            {g.tauxValeur}
           </li>
-        )}
-      </ul>
+          {moyenne !== null && (
+            <li className="flex items-center gap-1.5">
+              <span className="w-4 border-t-2 border-dashed border-graphe-reference" aria-hidden="true" />
+              {g.tauxMoyen} : {textes.pourcentage(moyenne)}
+            </li>
+          )}
+        </ul>
+      </figcaption>
 
       <div className="relative mt-3 h-36 ps-14" onPointerLeave={() => setActif(null)}>
         {GRADUATIONS.map((tick) => (

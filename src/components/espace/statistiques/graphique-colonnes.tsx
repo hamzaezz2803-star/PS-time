@@ -55,20 +55,20 @@ export function GraphiqueColonnes({ id, titre, etiquettes, etiquettesLongues, se
 
   return (
     <figure className="flex min-w-0 flex-col gap-3">
-      <figcaption>
-        <span id={`${id}-titre`} className="block text-base font-semibold text-marine">{titre}</span>
+      {/* Titre à gauche, légende à droite sur la même ligne (passe dessous si la place manque). */}
+      <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <span id={`${id}-titre`} className="block text-base font-semibold text-marine">{titre}</span>
+        {series.length > 1 && (
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-texte-secondaire" aria-label={titre}>
+            {series.map((serie) => (
+              <li key={serie.cle} className="flex items-center gap-1.5">
+                <span className={cn("size-3 rounded-[3px]", serie.couleur)} aria-hidden="true" />
+                {serie.nom}
+              </li>
+            ))}
+          </ul>
+        )}
       </figcaption>
-
-      {series.length > 1 && (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-texte-secondaire" aria-label={titre}>
-          {series.map((serie) => (
-            <li key={serie.cle} className="flex items-center gap-1.5">
-              <span className={cn("size-3 rounded-[3px]", serie.couleur)} aria-hidden="true" />
-              {serie.nom}
-            </li>
-          ))}
-        </ul>
-      )}
 
       {/* Marge du haut : la graduation la plus haute, centrée sur son trait, ne touche pas la légende. */}
       <div className={cn("relative mt-3 ps-14", hauteur === "compacte" ? "h-32" : "h-44")} onPointerLeave={() => setActif(null)}>
