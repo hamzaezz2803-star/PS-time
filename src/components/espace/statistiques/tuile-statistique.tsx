@@ -2,15 +2,15 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Teinte d'une tuile : fond et bordure légers, icône de la même couleur. */
+/** Teinte d'une tuile : seule l'icône porte la couleur du statut, le fond reste neutre. */
 export type TonTuile = "succes" | "attention" | "erreur" | "primaire" | "justifie";
 
-const TONS: Record<TonTuile, { carte: string; icone: string }> = {
-  succes: { carte: "border-succes/25 bg-succes/5", icone: "text-succes" },
-  attention: { carte: "border-attention/25 bg-attention/5", icone: "text-attention" },
-  erreur: { carte: "border-erreur/25 bg-erreur/5", icone: "text-erreur" },
-  primaire: { carte: "border-primaire/20 bg-ciel/70", icone: "text-primaire" },
-  justifie: { carte: "border-graphe-justifie/25 bg-graphe-justifie/5", icone: "text-graphe-justifie" },
+const TONS: Record<TonTuile, { icone: string }> = {
+  succes: { icone: "text-succes" },
+  attention: { icone: "text-attention" },
+  erreur: { icone: "text-erreur" },
+  primaire: { icone: "text-primaire" },
+  justifie: { icone: "text-graphe-justifie" },
 };
 
 /**
@@ -39,7 +39,7 @@ export function TuileStatistique({
 }) {
   const teinte = TONS[ton];
   return (
-    <div className={cn("flex flex-col rounded-xl border p-4 shadow-carte", teinte.carte, className)}>
+    <div className={cn("flex flex-col rounded-xl border border-bordure bg-surface p-4 shadow-carte", className)}>
       <div className="mb-3 flex items-start justify-between gap-3">
         <Icone className={cn("size-7 shrink-0 stroke-[1.75]", teinte.icone)} aria-hidden="true" />
         {!visuelEnBas && visuel}

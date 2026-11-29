@@ -37,9 +37,6 @@ export const TEXTES_PRESENCE = {
     statuts: { a_l_heure: "À l'heure", en_retard: "En retard", absent: "Absent", justifie: "Absence justifiée", attendu: "Pas encore arrivé" },
     graphiques: {
       presenceJours: "Présence par jour",
-      repartition: "Répartition aujourd'hui",
-      attendusAujourdhui: "employés",
-      repartitionAide: (prevus: number) => (prevus === 0 ? "Personne n'est attendu aujourd'hui." : `${prevus} employé${prevus > 1 ? "s" : ""} attendu${prevus > 1 ? "s" : ""} aujourd'hui.`),
       heures: "Heures travaillées et prévues",
       prevues: "Prévues",
       travaillees: "Travaillées",

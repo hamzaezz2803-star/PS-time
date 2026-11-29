@@ -10,7 +10,6 @@ import { BarresEvenements } from "./barres-evenements";
 import { ChiffresCles } from "./chiffres-cles";
 import { CourbeTaux } from "./courbe-taux";
 import { GraphiqueColonnes } from "./graphique-colonnes";
-import { RepartitionJour } from "./repartition-jour";
 
 const textes = TEXTES_PRESENCE.statistiques;
 const CARTE = "rounded-xl border border-bordure bg-surface p-4 shadow-carte";
@@ -60,7 +59,7 @@ export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesSta
       <ChiffresCles aujourdhui={aujourdhui} cumul={cumul} periode={periode} />
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className={cn(CARTE, "lg:col-span-2")}>
+        <div className={cn(CARTE, "lg:col-span-3")}>
           <GraphiqueColonnes
             id="presence-jours"
             titre={textes.graphiques.presenceJours}
@@ -76,9 +75,6 @@ export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesSta
               { cle: "attendu", nom: textes.statuts.attendu, couleur: "bg-graphe-attente", valeurs: bilans.map((b) => b.attendus) },
             ]}
           />
-        </div>
-        <div className={CARTE}>
-          <RepartitionJour bilan={aujourdhui} />
         </div>
 
         <div className={cn(CARTE, "lg:col-span-2")}>
