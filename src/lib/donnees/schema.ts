@@ -1082,3 +1082,23 @@ export const entreprise = pgTable(
     ),
   ],
 );
+
+/**
+ * Jours fériés de l'installation (Maroc) : fêtes nationales à date fixe et fêtes religieuses, dont la
+ * date dépend de l'observation de la lune et se saisit chaque année. Un jour férié est un jour non
+ * travaillé pour tout employé qui a un planning ce jour-là.
+ */
+export const joursFeries = pgTable(
+  "jours_feries",
+  {
+    id: identifiantUnique(),
+    jour: jour("jour").notNull(),
+    nom: varchar("nom", { length: 100 }).notNull(),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("jours_feries_jour_idx").on(table.jour),
+    check("jours_feries_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
+  ],
+);

@@ -54,6 +54,8 @@ export const CHEMIN_UTILISATEURS = "/administration/utilisateurs";
 export const CHEMIN_APPARENCE = "/administration/apparence";
 /** Informations de l'entreprise (Administration > Entreprise) et son logo, servi sans session (écran de connexion). */
 export const CHEMIN_ENTREPRISE = "/administration/entreprise";
+export const CHEMIN_JOURS_FERIES = "/administration/jours-feries";
+export const LONGUEUR_MAX_NOM_FERIE = 100;
 export const CHEMIN_LOGO_ENTREPRISE = "/logo-entreprise";
 /** Logo réduit dans le navigateur (plus grand côté, proportions gardées), puis vérifié par le serveur. */
 export const LOGO_ENTREPRISE_COTE_MAX_PIXELS = 512;
