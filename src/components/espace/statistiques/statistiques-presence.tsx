@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CHEMIN_ESPACE, STATISTIQUES_EMPLOYES_MAX, STATISTIQUES_PERIODES } from "@/lib/constantes";
 import type { DonneesStatistiques } from "@/lib/donnees/statistiques-presence";
 import { formaterJour, formaterJourCourt } from "@/lib/formats";
-import { arriveesParHeure, bilanDuJour, cumulerBilans, joursParEvenement, parJourDeSemaine, presenceParDepartement, tauxPresence } from "@/lib/metier/statistiques-presence";
+import { arriveesParHeure, bilanDuJour, cumulerBilans, joursParEvenement, parJourDeSemaine, presenceParDepartement } from "@/lib/metier/statistiques-presence";
 import { TEXTES_PRESENCE } from "@/lib/textes/presence";
 import { cn } from "@/lib/utils";
 import { BarresDepartements } from "./barres-departements";
