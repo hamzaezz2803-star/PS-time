@@ -69,6 +69,7 @@ export const TEXTES_ETATS = {
 
   valeurs: {
     repos: "Repos",
+    ferie: (nom: string) => `Férié : ${nom}`,
     aucunHoraire: "Aucun horaire",
     evenement: (code: string, nom: string) => `${code} · ${nom}`,
     nonValide: (evenement: string) => `${evenement} (non validé)`,

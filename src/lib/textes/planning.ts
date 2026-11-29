@@ -39,6 +39,8 @@ export const TEXTES_PLANNING = {
   theoriqueCourt: "Théo.",
   realiseCourt: "Réal.",
   repos: "Repos",
+  ferie: "Férié",
+  ferieNom: (nom: string) => `Férié : ${nom}`,
   aucunHoraire: "Aucun horaire",
   horsMois: "Jour hors du mois",
   aujourdhui: "Aujourd'hui",

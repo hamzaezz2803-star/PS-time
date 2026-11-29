@@ -17,12 +17,12 @@ export function couleursDuJour(jour: JourPlanning): string {
   return CLASSES_PALETTE[jour.teinte].teinte;
 }
 
-/** Ce qu'affiche une case sans code : « Repos », ou « Aucun horaire » sans affectation. */
-export const libelleSansCode = (jour: JourPlanning): string => (jour.estSansPlanning ? textes.aucunHoraire : textes.repos);
+/** Ce qu'affiche une case sans code : « Férié », « Repos », ou « Aucun horaire » sans affectation. */
+export const libelleSansCode = (jour: JourPlanning): string => (jour.ferie ? textes.ferie : jour.estSansPlanning ? textes.aucunHoraire : textes.repos);
 
 /** Info-bulle d'une case : date, code et libellé, anomalies et événements non validés. */
 export function infoBulleDuJour(jour: JourPlanning): string {
-  const quoi = jour.evenement ? `${jour.evenement.code} : ${jour.evenement.nom}` : (jour.profilCode ?? libelleSansCode(jour));
+  const quoi = jour.evenement ? `${jour.evenement.code} : ${jour.evenement.nom}` : (jour.profilCode ?? (jour.ferie ? textes.ferieNom(jour.ferie) : libelleSansCode(jour)));
   return [
     `${formaterJour(jour.jour)} · ${quoi}`,
     ...jour.anomalies.map((anomalie) => textes.anomalies[anomalie]),

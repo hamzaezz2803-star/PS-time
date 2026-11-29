@@ -1,4 +1,4 @@
-import { ArrowRight, Briefcase, CalendarCheck, CalendarX2, CircleCheck, CircleX, Clock, Hourglass, Moon, Plane, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowRight, Briefcase, CalendarCheck, CalendarX2, CircleCheck, CircleX, Clock, Flag, Hourglass, Moon, Plane, TriangleAlert, type LucideIcon } from "lucide-react";
 import { FUSEAU_HORAIRE } from "@/lib/constantes";
 import { formaterMinutes } from "@/lib/metier/compteurs/format";
 import { jourDansFuseau } from "@/lib/metier/dates";
@@ -39,13 +39,13 @@ export function StatutJour({ jour }: { jour: JourDetail }) {
 
 const HEURE ="rounded-md bg-surface px-1.5 py-0.5 font-medium text-texte tabular-nums ring-1 ring-bordure";
 
-/** Profil du jour (code), ou « Repos » (« Aucun horaire » sans affectation) avec une icône. */
+/** Profil du jour (code), ou « Férié », « Repos » (« Aucun horaire » sans affectation) avec une icône. */
 export function HoraireJour({ jour }: { jour: JourDetail }) {
-  const Icone = jour.estSansPlanning ? CalendarX2 : Moon;
+  const Icone = jour.ferie ? Flag : jour.estSansPlanning ? CalendarX2 : Moon;
   return jour.profilCode === null ? (
     <span className="inline-flex items-center gap-1.5 text-texte-secondaire">
       <Icone className="size-4 shrink-0" aria-hidden="true" />
-      {jour.estSansPlanning ? textes.aucunHoraire : textes.repos}
+      {jour.ferie ? textes.ferie(jour.ferie) : jour.estSansPlanning ? textes.aucunHoraire : textes.repos}
     </span>
   ) : (
     <span className="rounded-md bg-ciel px-2 py-0.5 font-mono text-sm font-semibold text-marine ring-1 ring-primaire/15">{jour.profilCode}</span>

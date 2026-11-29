@@ -46,6 +46,7 @@ export const TEXTES_NAVIGATION = {
   historique: "Historique",
   apparence: "Apparence",
   entreprise: "Entreprise",
+  joursFeries: "Jours fériés",
   sauvegarde: "Sauvegarde",
   heureActuelle: "Date et heure actuelles",
   /** Phrase courte sous chaque page dans les menus déroulants. */
@@ -76,6 +77,7 @@ export const TEXTES_NAVIGATION = {
     historique: "Traçabilité des actions",
     apparence: "Thème, police et taille",
     entreprise: "Nom, coordonnées et logo",
+    joursFeries: "Fêtes nationales et religieuses",
     sauvegarde: "Export et restauration",
   },
   compte: {

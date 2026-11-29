@@ -104,6 +104,7 @@ export const TEXTES_DETAIL_JOUR = {
     retard: "Retard",
     evenement: "Événement",
     repos: "Repos",
+    ferie: (nom: string) => `Férié : ${nom}`,
     aucunHoraire: "Aucun horaire",
     aucun: "Aucun",
     nonValide: "non validé",

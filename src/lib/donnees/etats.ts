@@ -64,7 +64,7 @@ async function etatPresences(recherche: RechercheEtat, maintenant: { jour: strin
     employe.nomComplet,
     employe.departement,
     formaterJour(resume.jour),
-    resume.profilCode ?? (resume.estSansPlanning ? valeurs.aucunHoraire : valeurs.repos),
+    resume.profilCode ?? (resume.ferie ? valeurs.ferie(resume.ferie) : resume.estSansPlanning ? valeurs.aucunHoraire : valeurs.repos),
     heure(resume.entree),
     heure(resume.sortie),
     duree(resume.travailleMinutes),
