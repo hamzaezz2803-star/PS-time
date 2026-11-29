@@ -13,7 +13,7 @@ import { GraphiqueColonnes } from "./graphique-colonnes";
 import { RepartitionJour } from "./repartition-jour";
 
 const textes = TEXTES_PRESENCE.statistiques;
-const CARTE = "rounded-xl border border-bordure bg-surface p-4 shadow-carte sm:p-5";
+const CARTE = "rounded-xl border border-bordure bg-surface p-4 shadow-carte";
 
 function ChoixPeriode({ periode }: { periode: number }) {
   return (
@@ -48,11 +48,10 @@ export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesSta
   const g = textes.graphiques;
 
   return (
-    <section aria-labelledby="titre-statistiques" className="flex flex-col gap-5">
+    <section aria-labelledby="titre-statistiques" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="titre-statistiques" className="text-lg font-semibold text-marine">{textes.titre}</h2>
-          <p className="text-sm text-texte-secondaire">{textes.sousTitre}</p>
           {donnees.estTronque && <p className="text-sm text-attention">{textes.tronque(STATISTIQUES_EMPLOYES_MAX)}</p>}
         </div>
         <ChoixPeriode periode={periode} />
@@ -60,12 +59,11 @@ export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesSta
 
       <ChiffresCles aujourdhui={aujourdhui} cumul={cumul} periode={periode} />
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-4 lg:grid-cols-3">
         <div className={cn(CARTE, "lg:col-span-2")}>
           <GraphiqueColonnes
             id="presence-jours"
             titre={textes.graphiques.presenceJours}
-            aide={textes.graphiques.presenceJoursAide}
             etiquettes={jours.map(formaterJourCourt)}
             etiquettesLongues={jours.map(formaterJour)}
             mode="empile"
@@ -83,11 +81,10 @@ export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesSta
           <RepartitionJour bilan={aujourdhui} />
         </div>
 
-        <div className={cn(CARTE, "lg:col-span-3")}>
+        <div className={cn(CARTE, "lg:col-span-2")}>
           <CourbeTaux
             id="taux-jours"
             titre={g.taux}
-            aide={g.tauxAide(periode)}
             etiquettes={jours.map(formaterJourCourt)}
             etiquettesLongues={jours.map(formaterJour)}
             taux={bilans.map(tauxPresence)}
@@ -95,11 +92,14 @@ export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesSta
           />
         </div>
 
+        <div className={CARTE}>
+          <BarresDepartements lignes={presenceParDepartement(employes, maintenant)} />
+        </div>
+
         <div className={cn(CARTE, "lg:col-span-2")}>
           <GraphiqueColonnes
             id="heures-jours"
             titre={textes.graphiques.heures}
-            aide={textes.graphiques.heuresAide}
             etiquettes={jours.map(formaterJourCourt)}
             etiquettesLongues={jours.map(formaterJour)}
             mode="groupe"
@@ -110,15 +110,16 @@ export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesSta
             ]}
           />
         </div>
+
         <div className={CARTE}>
-          <BarresDepartements lignes={presenceParDepartement(employes, maintenant)} />
+          <BarresEvenements lignes={joursParEvenement(employes)} />
         </div>
 
-        <div className={cn(CARTE, "lg:col-span-2")}>
+        <div className={CARTE}>
           <GraphiqueColonnes
             id="ecarts-jours"
+            hauteur="compacte"
             titre={g.ecarts}
-            aide={g.ecartsAide}
             etiquettes={jours.map(formaterJourCourt)}
             etiquettesLongues={jours.map(formaterJour)}
             mode="groupe"
@@ -129,18 +130,14 @@ export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesSta
             ]}
           />
         </div>
-        <div className={CARTE}>
-          <BarresEvenements lignes={joursParEvenement(employes)} periode={periode} />
-        </div>
 
-        {/* Côte à côte sur ordinateur, empilés sur téléphone. */}
-        <div className="grid gap-5 lg:col-span-3 lg:grid-cols-2">
+        {/* Trois graphiques côte à côte sur ordinateur, empilés sur téléphone. */}
+        <div className="contents">
           <div className={CARTE}>
             <GraphiqueColonnes
               id="jours-semaine"
               hauteur="compacte"
               titre={g.semaine}
-              aide={g.semaineAide(periode)}
               etiquettes={[...g.joursSemaine]}
               etiquettesLongues={[...g.joursSemaineLongs]}
               mode="groupe"
@@ -164,7 +161,6 @@ export function StatistiquesPresence({ donnees, periode }: { donnees: DonneesSta
                 id="arrivees"
                 hauteur="compacte"
                 titre={textes.graphiques.arrivees}
-                aide={textes.graphiques.arriveesAide}
                 etiquettes={arrivees.map((a) => textes.graphiques.heure(a.heure))}
                 etiquettesLongues={arrivees.map((a) => textes.graphiques.tranche(a.heure))}
                 mode="groupe"

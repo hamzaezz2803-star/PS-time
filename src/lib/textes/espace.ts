@@ -3,14 +3,9 @@ export const TEXTES_ESPACE = {
   titrePage: "Mon espace",
   chargement: "Chargement de votre espace...",
   bonjour: (nom: string) => `Bonjour ${nom}`,
-  surtitre: "Tableau de bord",
-  titreChiffres: "Vue d'ensemble",
   heureCasablanca: "Heure de Casablanca",
   aucunModule:
     "Aucune page ne vous est encore attribuée. Demandez au super administrateur de vous donner accès aux pages dont vous avez besoin.",
-  voir: (libelle: string) => `Ouvrir ${libelle.toLocaleLowerCase("fr")}`,
-  titrePlanning: "Mettre en place le planning",
-  etape: (numero: number) => `Étape ${numero}`,
   deconnexion: "Se déconnecter",
   changerMotDePasse: "Changer mon mot de passe",
 } as const;

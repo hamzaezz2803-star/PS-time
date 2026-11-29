@@ -20,7 +20,6 @@ export function BarresDepartements({ lignes }: { lignes: PresenceDepartement[] }
     <figure className="flex flex-col gap-3">
       <figcaption>
         <span className="block text-base font-semibold text-marine">{textes.graphiques.departements}</span>
-        <span className="block text-sm text-texte-secondaire">{textes.graphiques.departementsAide}</span>
       </figcaption>
       {lignes.length === 0 ? (
         <p className="rounded-lg bg-fond px-3 py-4 text-sm text-texte-secondaire">{textes.graphiques.videAujourdhui}</p>

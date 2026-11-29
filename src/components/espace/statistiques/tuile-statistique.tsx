@@ -39,15 +39,15 @@ export function TuileStatistique({
 }) {
   const teinte = TONS[ton];
   return (
-    <div className={cn("flex flex-col rounded-xl border p-5 shadow-carte", teinte.carte, className)}>
-      <div className="mb-5 flex items-start justify-between gap-3">
-        <Icone className={cn("size-9 shrink-0 stroke-[1.75]", teinte.icone)} aria-hidden="true" />
+    <div className={cn("flex flex-col rounded-xl border p-4 shadow-carte", teinte.carte, className)}>
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <Icone className={cn("size-7 shrink-0 stroke-[1.75]", teinte.icone)} aria-hidden="true" />
         {!visuelEnBas && visuel}
       </div>
-      <span className="text-4xl font-semibold tracking-tight text-marine tabular-nums">{valeur}</span>
-      <span className="mt-2 text-base font-medium text-texte">{libelle}</span>
+      <span className="text-3xl font-semibold tracking-tight text-marine tabular-nums">{valeur}</span>
+      <span className="mt-1 text-base font-medium text-texte">{libelle}</span>
       <span className="text-sm text-texte-secondaire">{detail}</span>
-      {visuelEnBas && visuel && <div className="mt-auto pt-5">{visuel}</div>}
+      {visuelEnBas && visuel && <div className="mt-auto pt-3">{visuel}</div>}
     </div>
   );
 }

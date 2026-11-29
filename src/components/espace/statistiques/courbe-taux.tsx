@@ -16,7 +16,6 @@ const ETIQUETTES_AXE_MAX = 10;
 type Proprietes = {
   id: string;
   titre: string;
-  aide: string;
   etiquettes: string[];
   etiquettesLongues: string[];
   /** Taux de présence de chaque jour en %, null quand personne n'était attendu. */
@@ -29,7 +28,7 @@ type Proprietes = {
  * Courbe du taux de présence par jour, faite main en SVG : ligne de la moyenne, légende,
  * infobulle au survol et au clavier, tableau des valeurs. Un jour sans personne attendu coupe la courbe.
  */
-export function CourbeTaux({ id, titre, aide, etiquettes, etiquettesLongues, taux, moyenne }: Proprietes) {
+export function CourbeTaux({ id, titre, etiquettes, etiquettesLongues, taux, moyenne }: Proprietes) {
   const [actif, setActif] = useState<number | null>(null);
   const formater = (valeur: number | null) => (valeur === null ? g.personneAttendu : textes.pourcentage(valeur));
   const segments = segmentsCourbe(taux, 100);
@@ -40,7 +39,6 @@ export function CourbeTaux({ id, titre, aide, etiquettes, etiquettesLongues, tau
     <figure className="flex min-w-0 flex-col gap-3">
       <figcaption>
         <span id={`${id}-titre`} className="block text-base font-semibold text-marine">{titre}</span>
-        <span className="block text-sm text-texte-secondaire">{aide}</span>
       </figcaption>
 
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-texte-secondaire" aria-label={titre}>
@@ -56,7 +54,7 @@ export function CourbeTaux({ id, titre, aide, etiquettes, etiquettesLongues, tau
         )}
       </ul>
 
-      <div className="relative mt-3 h-44 ps-14" onPointerLeave={() => setActif(null)}>
+      <div className="relative mt-3 h-36 ps-14" onPointerLeave={() => setActif(null)}>
         {GRADUATIONS.map((tick) => (
           <div key={tick} className="absolute inset-x-0 flex h-0 items-center" style={{ bottom: `${tick}%` }} aria-hidden="true">
             <span className="w-14 shrink-0 whitespace-nowrap pe-2 text-end text-sm tabular-nums text-texte-secondaire">{tick} %</span>

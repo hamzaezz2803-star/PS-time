@@ -6,14 +6,13 @@ import { TEXTES_PRESENCE } from "@/lib/textes/presence";
 const textes = TEXTES_PRESENCE.statistiques.graphiques;
 
 /** Barres horizontales : jours retenus par événement (congé, maladie, formation...), du plus fréquent au moins fréquent. */
-export function BarresEvenements({ lignes, periode }: { lignes: JoursEvenement[]; periode: number }) {
+export function BarresEvenements({ lignes }: { lignes: JoursEvenement[] }) {
   const affichees = lignes.slice(0, STATISTIQUES_DEPARTEMENTS_MAX);
   const maximum = Math.max(1, ...affichees.map((ligne) => ligne.jours));
   return (
     <figure className="flex flex-col gap-3">
       <figcaption>
         <span className="block text-base font-semibold text-marine">{textes.evenements}</span>
-        <span className="block text-sm text-texte-secondaire">{textes.evenementsAide(periode)}</span>
       </figcaption>
       {affichees.length === 0 ? (
         <p className="rounded-lg bg-fond px-3 py-4 text-sm text-texte-secondaire">{textes.evenementsVide}</p>

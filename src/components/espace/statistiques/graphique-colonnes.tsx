@@ -24,7 +24,6 @@ export type SerieGraphique = {
 type Proprietes = {
   id: string;
   titre: string;
-  aide: string;
   /** Étiquettes courtes de l'axe et longues de l'infobulle et du tableau, une par colonne. */
   etiquettes: string[];
   etiquettesLongues: string[];
@@ -42,7 +41,7 @@ type Proprietes = {
  * Colonnes (empilées ou côte à côte), axe gradué, légende, infobulle au survol et au clavier,
  * et tableau des valeurs : rien n'est lisible seulement par la couleur ou le survol.
  */
-export function GraphiqueColonnes({ id, titre, aide, etiquettes, etiquettesLongues, series, mode, unite, libelleCategorie = textes.jour, hauteur = "normale" }: Proprietes) {
+export function GraphiqueColonnes({ id, titre, etiquettes, etiquettesLongues, series, mode, unite, libelleCategorie = textes.jour, hauteur = "normale" }: Proprietes) {
   const [actif, setActif] = useState<number | null>(null);
   const formater = (valeur: number) => (unite === "heures" ? formaterDuree(Math.round(valeur)) : String(valeur));
   const totaux = etiquettes.map((_, rang) => series.reduce((total, serie) => total + (serie.valeurs[rang] ?? 0), 0));
@@ -58,7 +57,6 @@ export function GraphiqueColonnes({ id, titre, aide, etiquettes, etiquettesLongu
     <figure className="flex min-w-0 flex-col gap-3">
       <figcaption>
         <span id={`${id}-titre`} className="block text-base font-semibold text-marine">{titre}</span>
-        <span className="block text-sm text-texte-secondaire">{aide}</span>
       </figcaption>
 
       {series.length > 1 && (
@@ -73,7 +71,7 @@ export function GraphiqueColonnes({ id, titre, aide, etiquettes, etiquettesLongu
       )}
 
       {/* Marge du haut : la graduation la plus haute, centrée sur son trait, ne touche pas la légende. */}
-      <div className={cn("relative mt-3 ps-14", hauteur === "compacte" ? "h-40" : "h-52")} onPointerLeave={() => setActif(null)}>
+      <div className={cn("relative mt-3 ps-14", hauteur === "compacte" ? "h-32" : "h-44")} onPointerLeave={() => setActif(null)}>
         {/* Graduations : ligne de hauteur nulle posée sur la valeur, trait et texte centrés dessus. */}
         {ticks.map((tick) => (
           <div key={tick} className="absolute inset-x-0 flex h-0 items-center" style={{ bottom: `${hauteurPourcent(tick, haut)}%` }} aria-hidden="true">

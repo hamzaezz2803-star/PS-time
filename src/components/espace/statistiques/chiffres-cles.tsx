@@ -37,7 +37,7 @@ function TuilePeriode({ cumul, periode }: { cumul: Bilan; periode: number }) {
   const libelles = parts.map((part) => t.partStatut(part.libelle, part.valeur, partEnPourcent(part.valeur, total)));
 
   return (
-    <div className="flex flex-col rounded-xl border border-succes/25 bg-succes/5 p-5 shadow-carte sm:row-span-2">
+    <div className="flex flex-col rounded-xl border border-succes/25 bg-succes/5 p-4 shadow-carte sm:row-span-2">
       <CalendarRange className="mb-5 size-9 shrink-0 stroke-[1.75] text-succes" aria-hidden="true" />
       <span className="text-base font-medium text-texte">{t.tauxPeriode(periode)}</span>
       <span className="text-sm text-texte-secondaire">{t.tauxPeriodeDetail(cumul.absents)}</span>
