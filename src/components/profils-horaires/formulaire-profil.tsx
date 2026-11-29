@@ -10,7 +10,7 @@ import { ChoixCartes, type OptionCarte } from "@/components/ui/choix-cartes";
 import { ChampFormulaire } from "@/components/ui/champ-formulaire";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { PiedFormulaire } from "@/components/ui/pied-formulaire";
-import { LONGUEUR_MAX_CODE_PROFIL, LONGUEUR_MAX_NOM_PROGRAMME, REPAS_MAX_MINUTES } from "@/lib/constantes";
+import { LONGUEUR_MAX_CODE_PROFIL, LONGUEUR_MAX_NOM_PROGRAMME } from "@/lib/constantes";
 import { PLAGES_JOURNEE_TYPE, TYPES_PLAGE, type TypePlage } from "@/lib/metier/profil-horaire";
 import { TEXTES_PROFILS } from "@/lib/textes/profils-horaires";
 import { lireTexte } from "@/lib/validation/commun";
