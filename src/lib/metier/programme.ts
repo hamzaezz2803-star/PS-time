@@ -15,6 +15,11 @@ export function minutesVersHeure(minutes: number): string {
   return `${String(heures).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
+/** Heure à afficher : au-delà de 24:00 (service de nuit), l'heure du lendemain suivie de « (+1) ». */
+export function heureLisible(minutes: number): string {
+  return minutes >= MINUTES_PAR_JOUR ? `${minutesVersHeure(minutes - MINUTES_PAR_JOUR)} (+1)` : minutesVersHeure(minutes);
+}
+
 /** 480 donne « 8 h 00 », 45 donne « 0 h 45 ». */
 export function formaterDuree(minutes: number): string {
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;

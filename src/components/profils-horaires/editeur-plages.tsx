@@ -6,7 +6,7 @@ import { Bouton } from "@/components/ui/bouton";
 import { BoutonIcone } from "@/components/ui/bouton-icone";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { PLAGES_PAR_PROFIL_MAX } from "@/lib/constantes";
-import { formaterDuree, minutesVersHeure, MINUTES_PAR_JOUR } from "@/lib/metier/programme";
+import { formaterDuree, heureLisible, minutesVersHeure, MINUTES_PAR_JOUR } from "@/lib/metier/programme";
 import { PLAGES_JOURNEE_TYPE, TYPES_PLAGE, theoriqueMinutes, type Plage, type TypePlage } from "@/lib/metier/profil-horaire";
 import { TEXTES_PROFILS } from "@/lib/textes/profils-horaires";
 import { heureDePlage } from "@/lib/validation/profil-horaire";
@@ -77,7 +77,7 @@ export function EditeurPlages({ initiales, erreur }: { initiales: LignePlage[]; 
         {lignes.map((ligne, rang) => (
           <li key={rang} className="flex flex-wrap items-center gap-2 rounded-lg border border-bordure bg-surface p-2 sm:flex-nowrap">
             <span className={cn("h-9 w-1.5 shrink-0 rounded-full", COULEURS_PLAGE[ligne.type])} aria-hidden="true" />
-            <span className="w-14 shrink-0 text-base tabular-nums text-texte-secondaire">{minutesVersHeure(debuts[rang] ?? 0)}</span>
+            <span className="w-24 shrink-0 text-base tabular-nums text-texte-secondaire">{heureLisible(debuts[rang] ?? 0)}</span>
             <span className="text-texte-secondaire" aria-hidden="true">→</span>
             <input
               name="plageFin"

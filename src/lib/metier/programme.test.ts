@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formaterDuree, formaterEcart, jourDeSemaine, minutesVersHeure, numeroJourRotation, periodesSeChevauchent } from "./programme.ts";
+import { formaterDuree, formaterEcart, heureLisible, jourDeSemaine, minutesVersHeure, numeroJourRotation, periodesSeChevauchent } from "./programme.ts";
 
 describe("heures et durées", () => {
   it("affiche les heures sur 24 h, fin de journée comprise", () => {
@@ -56,5 +56,13 @@ describe("formaterEcart", () => {
   it("écrit les minutes seules sous une heure", () => {
     assert.equal(formaterEcart(12), "12 min");
     assert.equal(formaterEcart(65), "1 h 05");
+  });
+});
+
+describe("heureLisible", () => {
+  it("écrit l'heure du lendemain suivie de (+1) au-delà de 24:00", () => {
+    assert.equal(heureLisible(510), "08:30");
+    assert.equal(heureLisible(1440), "00:00 (+1)");
+    assert.equal(heureLisible(1800), "06:00 (+1)");
   });
 });
