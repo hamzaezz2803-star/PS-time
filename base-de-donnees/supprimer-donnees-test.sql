@@ -26,5 +26,7 @@ DELETE FROM profils_horaires WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM departements WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM postes WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM sites WHERE id::text LIKE '00000000-0000-4000-8000-%';
+-- Jours fériés de test (ceux saisis dans l'application sont gardés).
+DELETE FROM jours_feries WHERE id::text LIKE '00000000-0000-4000-8000-%';
 
 COMMIT;

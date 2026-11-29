@@ -30,6 +30,8 @@ DELETE FROM profils_horaires WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM departements WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM postes WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM sites WHERE id::text LIKE '00000000-0000-4000-8000-%';
+-- Jours fériés de test (ceux saisis dans l'application sont gardés).
+DELETE FROM jours_feries WHERE id::text LIKE '00000000-0000-4000-8000-%';
 
 -- 1 bis. Sites (adresses inventées). Rattachés aux départements, postes et employés en fin de fichier.
 INSERT INTO sites (id, nom, adresse) VALUES
@@ -295,6 +297,33 @@ FROM (
   UNION ALL SELECT '00000000-0000-4000-8000-000000002017', '00000000-0000-4000-8000-000000000316', '00000000-0000-4000-8000-000000001809', 1, 1, 840, 960, 'Formation d''accueil des stagiaires'
 ) a;
 
+-- 13 bis. Jours fériés (Maroc) : les fêtes nationales de l'année en cours (dates fixes, comme le bouton
+-- « Ajouter les fêtes nationales » d'Administration > Jours fériés), plus un « Jour férié de test » il y a
+-- 10 jours, pour qu'un jour férié tombe toujours dans les 30 derniers jours des statistiques. Une date déjà
+-- saisie dans l'application est gardée. Avant la section 14 : la plupart des employés ne pointent pas ces
+-- jours-là ; Nadia Tazi (T004), Mehdi Ouazzani (T008), Sanaa Kettani (T012) et Adil Naciri (T016) viennent
+-- quand même (« Travail un jour de repos »).
+INSERT INTO jours_feries (id, jour, nom)
+SELECT ('00000000-0000-4000-8000-' || lpad((3000 + f.rang)::text, 12, '0'))::uuid, f.jour, f.nom
+FROM (
+  SELECT rang, make_date(extract(year FROM now() AT TIME ZONE 'UTC')::int, mois, jour) AS jour, nom
+  FROM (VALUES
+    (1, 1, 1, 'Nouvel An'),
+    (2, 1, 11, 'Manifeste de l''Indépendance'),
+    (3, 1, 14, 'Nouvel An amazigh'),
+    (4, 5, 1, 'Fête du Travail'),
+    (5, 7, 30, 'Fête du Trône'),
+    (6, 8, 14, 'Allégeance d''Oued Eddahab'),
+    (7, 8, 20, 'Révolution du Roi et du Peuple'),
+    (8, 8, 21, 'Fête de la Jeunesse'),
+    (9, 10, 31, 'Fête de l''Unité'),
+    (10, 11, 6, 'Marche Verte'),
+    (11, 11, 18, 'Fête de l''Indépendance')
+  ) AS fetes(rang, mois, jour, nom)
+  UNION ALL SELECT 12, (now() AT TIME ZONE 'UTC')::date - 10, 'Jour férié de test'
+) f
+ON CONFLICT (jour) DO NOTHING;
+
 -- 14. Pointages de badgeuse de tous les employés, des 30 derniers jours jusqu'à maintenant (aujourd'hui :
 -- seulement les pointages déjà passés, donc des employés « pas encore arrivés » ou encore présents).
 -- Calculés depuis la date du jour : les données restent récentes quel que soit le jour où le script est rejoué.
@@ -399,7 +428,9 @@ FROM (
         WHERE j.jour >= emp.date_debut_emploi
           AND (emp.date_fin_emploi IS NULL OR j.jour <= emp.date_fin_emploi)
           -- Jour des pointages manuels de Zineb Alaoui et Anas Mansouri (section 15).
-          AND NOT (e.n IN (13, 14) AND j.jour = (now() AT TIME ZONE 'UTC')::date - CASE extract(dow FROM (now() AT TIME ZONE 'UTC')::date) WHEN 1 THEN 3 WHEN 0 THEN 2 ELSE 1 END)
+          -- Jour férié (section 13 bis) : seuls T004, T008, T012 et T016 viennent travailler.
+          AND NOT (mod(e.n, 4) <> 0 AND EXISTS (SELECT 1 FROM jours_feries f WHERE f.jour = j.jour))
+          AND NOT (e.n IN (13, 14) AND j.jour =(now() AT TIME ZONE 'UTC')::date - CASE extract(dow FROM (now() AT TIME ZONE 'UTC')::date) WHEN 1 THEN 3 WHEN 0 THEN 2 ELSE 1 END)
           AND NOT EXISTS (
             SELECT 1 FROM evenements_employes ee JOIN evenements ev ON ev.id = ee.evenement_id
             WHERE ee.employe_id = e.id AND ev.type = 'absence' AND ee.debut_minutes IS NULL
@@ -475,5 +506,62 @@ FROM (
   UNION ALL SELECT '00000000-0000-4000-8000-000000002109', '00000000-0000-4000-8000-000000000305', '00000000-0000-4000-8000-000000001811', 0, 16, 0, 0, 'heures', true, false, false, 'Heures de récupération'
   UNION ALL SELECT '00000000-0000-4000-8000-000000002110', '00000000-0000-4000-8000-000000000313', '00000000-0000-4000-8000-000000001815', 0, 10, 0, 0, 'journee', true, false, false, 'Jours de RTT de l''année'
 ) d;
+
+-- 17. Service de nuit : profil qui finit le lendemain (plages au-delà de 1440 = 24:00, 1800 = 06:00 le
+-- lendemain), une équipe de nuit du lundi au vendredi (la nuit compte pour le jour où elle commence),
+-- deux employés et leurs pointages de 22:00 à 06:00 sur les 30 derniers jours. Cas couverts : sortie
+-- après minuit rattachée à la veille ; retard à l'arrivée (Driss Benjelloun, T017, 22:25 une nuit sur
+-- sept) ; départ anticipé (Hanane Skalli, T018, 05:20 une nuit sur six) ; sortie oubliée (T018, une nuit
+-- sur onze) ; pas de nuit commencée un jour férié (repos).
+INSERT INTO profils_horaires (id, code, nom, type, est_badge, repas_minimum_minutes, repas_maximum_minutes) VALUES
+  ('00000000-0000-4000-8000-000000000407', 'NUI', 'Nuit 22:00 → 06:00', 'travail', true, NULL, NULL);
+INSERT INTO plages_profils (id, profil_id, debut_minutes, fin_minutes, type) VALUES
+  -- 00-20 neutralisée, 20-22 variable, 22:00-06:00 (+1) fixe (8 h), 06-07 (+1) variable, 07-12 (+1) neutralisée.
+  ('00000000-0000-4000-8000-000000001451', '00000000-0000-4000-8000-000000000407', 0, 1200, 'neutralisee'),
+  ('00000000-0000-4000-8000-000000001452', '00000000-0000-4000-8000-000000000407', 1200, 1320, 'variable'),
+  ('00000000-0000-4000-8000-000000001453', '00000000-0000-4000-8000-000000000407', 1320, 1800, 'fixe'),
+  ('00000000-0000-4000-8000-000000001454', '00000000-0000-4000-8000-000000000407', 1800, 1860, 'variable'),
+  ('00000000-0000-4000-8000-000000001455', '00000000-0000-4000-8000-000000000407', 1860, 2160, 'neutralisee');
+INSERT INTO rotations (id, nom, type, nombre_jours) VALUES
+  ('00000000-0000-4000-8000-000000000505', 'Nuit du lundi au vendredi', 'hebdomadaire', 7);
+INSERT INTO jours_rotation (id, rotation_id, numero_jour, profil_id)
+SELECT ('00000000-0000-4000-8000-' || lpad((641 + j)::text, 12, '0'))::uuid, '00000000-0000-4000-8000-000000000505', j, '00000000-0000-4000-8000-000000000407'
+FROM generate_series(0, 4) AS j;
+INSERT INTO groupes (id, nom, description) VALUES
+  ('00000000-0000-4000-8000-000000000705', 'Équipe Nuit', 'Atelier A, de nuit du lundi au vendredi');
+INSERT INTO employes (id, matricule, numero_badge, prenom, nom, departement_id, poste_id, genre, telephone, email, type_emploi, date_embauche, date_debut_emploi, date_fin_emploi, groupe_id, site_id) VALUES
+  ('00000000-0000-4000-8000-000000000317', 'T017', 'B1017', 'Driss', 'Benjelloun', '00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-000000000203', 'homme', '+212600000017', NULL, 'cdi', '2024-02-05', '2024-02-05', NULL, '00000000-0000-4000-8000-000000000705', '00000000-0000-4000-8000-000000000902'),
+  ('00000000-0000-4000-8000-000000000318', 'T018', 'B1018', 'Hanane', 'Skalli', '00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-000000000203', 'femme', NULL, 'hanane.skalli@exemple.test', 'cdd', '2025-10-01', '2025-10-01', '2027-09-30', '00000000-0000-4000-8000-000000000705', '00000000-0000-4000-8000-000000000902');
+INSERT INTO affectations (id, rotation_id, groupe_id, employe_id, date_debut, date_fin) VALUES
+  ('00000000-0000-4000-8000-000000000809', '00000000-0000-4000-8000-000000000505', '00000000-0000-4000-8000-000000000705', NULL, '2026-01-05', NULL);
+
+-- Pointages de nuit : entrée vers 22:00 le jour J, sortie vers 06:00 le lendemain (minute > 1440).
+INSERT INTO pointages (id, employe_id, horodatage, etat, source)
+SELECT
+  ('00000000-0000-4000-8000-' || lpad((900000 + t.n * 1000 + t.d * 10 + t.k)::text, 12, '0'))::uuid,
+  t.id,
+  (t.jour + make_interval(mins => t.minutes - CASE WHEN extract(month FROM t.jour) BETWEEN 4 AND 10 THEN 60 ELSE 0 END)) AT TIME ZONE 'UTC',
+  CASE t.k WHEN 0 THEN 'entree' ELSE 'sortie' END,
+  'badgeuse'
+FROM (
+  SELECT e.n, e.id, j.d, j.jour, k.k,
+    CASE k.k
+      WHEN 0 THEN CASE WHEN e.n = 17 AND mod(j.d, 7) = 3 THEN 1345 ELSE 1310 + mod(e.n * 3 + j.d * 5, 12) END
+      ELSE CASE
+        WHEN e.n = 18 AND mod(j.d, 11) = 4 THEN NULL
+        WHEN e.n = 18 AND mod(j.d, 6) = 2 THEN 1760
+        ELSE 1800 + mod(e.n * 7 + j.d * 3, 15)
+      END
+    END AS minutes
+  FROM (VALUES (17, '00000000-0000-4000-8000-000000000317'::uuid), (18, '00000000-0000-4000-8000-000000000318'::uuid)) AS e(n, id)
+  CROSS JOIN (
+    SELECT d, (now() AT TIME ZONE 'UTC')::date - d AS jour FROM generate_series(1, 30) AS d
+  ) j
+  CROSS JOIN generate_series(0, 1) AS k(k)
+  WHERE extract(isodow FROM j.jour) <= 5
+    AND NOT EXISTS (SELECT 1 FROM jours_feries f WHERE f.jour = j.jour)
+) t
+WHERE t.minutes IS NOT NULL
+  AND (t.jour + make_interval(mins => t.minutes - CASE WHEN extract(month FROM t.jour) BETWEEN 4 AND 10 THEN 60 ELSE 0 END)) AT TIME ZONE 'UTC' <= now();
 
 COMMIT;
