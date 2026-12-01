@@ -87,8 +87,7 @@ async function traiter(requete: NextRequest, { params }: Contexte): Promise<Resp
   if (!estNumeroSerie(numeroSerie)) return refuser(400);
   const appel = `${requete.method} ${(await params).chemin.join("/").replace(/\.aspx$/, "")}`;
 
-  (await import("node:fs")).appendFileSync(process.env.TEMP + "/probe.txt", new Date().toISOString() + " " + appel + " " + requete.nextUrl.search.replace(/SN=[^&]*/, "") + "
-");
+  (await import("node:fs")).appendFileSync(process.env.TEMP + "/probe.txt", new Date().toISOString() + " " + appel + " " + requete.nextUrl.search.replace(/SN=[^&]*/, "") + String.fromCharCode(10));
   try {
     const badgeuse = await signalerAppel(numeroSerie, adresse);
     if (!badgeuse) return refuser(403);
