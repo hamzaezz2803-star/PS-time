@@ -99,8 +99,8 @@ export function commandesEnrolement(numeroDemande: number, numero: string, nom: 
 /** Lecture : toujours les mêmes numéros de commande, au-dessus de tous les autres. */
 const PREMIER_NUMERO_LECTURE = 900_000_000;
 const LECTURES = [
-  { partie: "badges", commande: "DATA QUERY tablename=user,fielddesc=Pin	CardNo,filter=*" },
-  { partie: "empreintes", commande: "DATA QUERY tablename=templatev10,fielddesc=Pin	FingerID,filter=*" },
+  { partie: "badges", commande: "DATA QUERY tablename=user,fielddesc=Pin\tCardNo,filter=*" },
+  { partie: "empreintes", commande: "DATA QUERY tablename=templatev10,fielddesc=Pin\tFingerID,filter=*" },
 ] as const;
 
 export type PartieLecture = (typeof LECTURES)[number]["partie"];

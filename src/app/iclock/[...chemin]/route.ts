@@ -60,19 +60,6 @@ async function recevoirDonnees(requete: NextRequest, badgeuse: { id: string; mod
   return repondre(table === "tabledata" && /^\w{1,30}$/.test(contenu) && /^\d{1,6}$/.test(nombre) ? `${contenu}=${nombre}` : "OK");
 }
 
-/** PROBE */
-async function recevoirLecture(requete: NextRequest, _b: string): Promise<Response> {
-  const p = requete.nextUrl.searchParams;
-  const corps = (await lireCorps(requete)) ?? "";
-  const fs = await import("node:fs");
-  fs.appendFileSync(process.env.TEMP + "/probe.txt", `${p.toString().replace(/SN=[^&]*/, "")} len=${corps.length}
-` + corps.split(/?
-/).slice(0, 30).map((l) => l.replace(/(template|tmp|password|name|cardno)=[^	]{1,}/gi, (m, c) => `${c}=<${m.length - c.length - 1}>`)).join("
-") + "
-");
-  return repondre(`${p.get("tablename")}=${p.get("count")}`);
-}
-
 async function traiter(requete: NextRequest, { params }: Contexte): Promise<Response> {
   const adresse = adresseAppelant(requete);
   if (!estAdressePrivee(adresse)) return refuser(403);
@@ -102,18 +89,12 @@ async function traiter(requete: NextRequest, { params }: Contexte): Promise<Resp
         return repondre(reponseReglages(session));
       case "POST cdata":
         return await recevoirDonnees(requete, badgeuse);
-      case "POST querydata":
-        return await recevoirLecture(requete, badgeuse.id);
       case "GET getrequest":
         // La badgeuse vient chercher ses commandes : un doigt à enregistrer d'abord (l'employé attend), puis les employés.
-        { const g = globalThis as { probe?: boolean }; if (!g.probe) { g.probe = true; return repondre(["user,fielddesc=Pin	CardNo", "mulcarduser,fielddesc=*", "templatev10,fielddesc=Pin	FingerID", "biodata,fielddesc=Pin	No	Type"].map((t, i) => `C:${900_000_000 + i}:DATA QUERY tablename=${t},filter=*`).join("
-")); } }
         return repondre([...(await commandesEnrolementAEnvoyer(badgeuse.id)), ...(await commandesAEnvoyer(badgeuse.id))].join("\r\n") || "OK");
       case "POST devicecmd": {
         const corps = await lireCorps(requete);
         if (corps === null) return refuser(413);
-        (await import("node:fs")).appendFileSync(process.env.TEMP + "/probe.txt", `CMD ${corps}
-`);
         await noterRetours(badgeuse.id, lireRetours(corps));
         await noterEnrolements(badgeuse.id, lireRetoursEnrolement(corps));
         return repondre("OK");

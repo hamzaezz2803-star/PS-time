@@ -120,6 +120,13 @@
       "when": 1796125845938,
       "tag": "0016_enrolements_badgeuses",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796139298960,
+      "tag": "0017_identifiants_badgeuses",
+      "breakpoints": true
     }
   ]
 }
