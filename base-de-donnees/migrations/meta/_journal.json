@@ -127,6 +127,13 @@
       "when": 1796139298960,
       "tag": "0017_identifiants_badgeuses",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796146371391,
+      "tag": "0018_moyen_pointage_gestion_badgeuses",
+      "breakpoints": true
     }
   ]
 }

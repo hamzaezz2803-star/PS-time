@@ -48,6 +48,7 @@ async function pointagesDuJour(employe: { id: string; groupeId: string | null },
       horodatage: pointages.horodatage,
       etat: pointages.etat,
       source: pointages.source,
+      moyen: pointages.moyen,
       remarque: pointages.remarque,
       // Auteur d’une saisie manuelle : nom et identifiant de connexion (jamais de donnée sensible).
       saisiParNom: utilisateurs.nom,

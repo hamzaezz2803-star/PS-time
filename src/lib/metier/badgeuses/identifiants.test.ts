@@ -31,7 +31,7 @@ test("ligne illisible, doigt hors liste ou autre table : rien", () => {
 
 test("fins de lecture, sans se mélanger aux envois ni aux doigts", () => {
   const corps = "ID=900000000&Return=18&CMD=DATA QUERY\nID=900000001&Return=-629&CMD=DATA QUERY";
-  assert.deepEqual(lireRetoursLecture(corps), ["badges"]);
+  assert.deepEqual(lireRetoursLecture(corps), [{ partie: "badges", nombre: 18 }]);
   assert.deepEqual(lireRetours(corps), []);
   assert.deepEqual(lireRetoursEnrolement("ID=900000002&Return=0&CMD=X"), []);
   assert.deepEqual(lireRetoursLecture("ID=12&Return=0&CMD=DATA UPDATE"), []);

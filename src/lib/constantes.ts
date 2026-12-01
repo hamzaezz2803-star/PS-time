@@ -212,6 +212,9 @@ export const LONGUEUR_MAX_CODE_PAIE = 20;
 export const PRIORITE_EVENEMENT_MAX = 255;
 export const UNITES_SAISIE_EVENEMENT = ["journee", "demi_journee", "heures"] as const;
 
+/** Moyen utilisé par l'employé sur la badgeuse. */
+export const MOYENS_POINTAGE = ["carte", "empreinte", "mot_de_passe"] as const;
+export type MoyenPointage = (typeof MOYENS_POINTAGE)[number];
 /** Appareils hors badgeuse depuis lesquels un employé peut être autorisé à pointer. */
 export const APPAREILS_POINTAGE = ["pc", "tablette", "telephone"] as const;
 export type AppareilPointage = (typeof APPAREILS_POINTAGE)[number];
@@ -406,6 +409,8 @@ export const LECTURE_BADGEUSE_MAX_OCTETS = 8 * 1024 * 1024;
 export const DELAI_LECTURE_BADGEUSE_MS = 60_000;
 /** Badges et empreintes présents sur une badgeuse : relus d'eux-mêmes une fois par période. */
 export const PERIODE_LECTURE_BADGEUSE_MS = 15 * 60_000;
+/** Nouvelle adresse IP : la badgeuse doit rappeler avec elle dans ce délai. */
+export const DELAI_CHANGEMENT_ADRESSE_MS = 5 * 60_000;
 /** Employés envoyés à une badgeuse au plus. */
 export const EMPLOYES_PAR_BADGEUSE_MAX = 3000;
 /** Actualisation de la page pendant un envoi. */

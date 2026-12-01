@@ -6,7 +6,8 @@ import { tracer } from "@/lib/actions/notifier";
 import { ACTIONS_BADGEUSE_PAR_MINUTE, CHEMIN_APPAREILS, RECHERCHES_BADGEUSES_PAR_MINUTE } from "@/lib/constantes";
 import { lireEtatBadgeuse, rechercherBadgeuses, synchroniserBadgeuse } from "@/lib/donnees/badgeuses";
 import { demanderEnvoiEmployes } from "@/lib/donnees/badgeuses-envois";
-import { changerAutorisationBadgeuse } from "@/lib/donnees/badgeuses-adms";
+import { changerAutorisationBadgeuse, demanderAdresse, supprimerBadgeusesParId, viderCommandes } from "@/lib/donnees/badgeuses-gestion";
+import { demanderLecture } from "@/lib/donnees/badgeuses-identifiants";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import type { EtatBadgeuse } from "@/lib/metier/badgeuses/etat";
 import type { ReseauLocal } from "@/lib/metier/badgeuses/reseau";
@@ -16,6 +17,8 @@ import { schemaAdresseBadgeuse } from "@/lib/validation/badgeuses";
 import type { EtatFormulaire, Resultat } from "@/types";
 
 const { recherche, ajout, messages, droits, connues } = TEXTES_APPAREILS;
+const schemaIds = z.array(z.uuid()).min(1).max(200);
+const libelleBadgeuse = ({ modele, numeroSerie }: { modele: string | null; numeroSerie: string }) => [modele, `n° ${numeroSerie}`].filter(Boolean).join(" · ");
 const schemaAutorisation = z.object({ id: z.uuid(), estAutorisee: z.boolean() });
 // Une recherche parcourt tout le réseau : peu par minute, pour toute l'installation.
 const limiteRecherches = creerLimiteur(RECHERCHES_BADGEUSES_PAR_MINUTE, 60_000);
@@ -81,8 +84,7 @@ export async function changerAutorisation(id: unknown, estAutorisee: unknown): P
   }
   refresh();
   if (!badgeuse) return { message: connues.introuvable };
-  const libelle = [badgeuse.modele, `n° ${badgeuse.numeroSerie}`].filter(Boolean).join(" · ");
-  await tracer(choix.data.estAutorisee ? "creation" : "suppression", "badgeuse", libelle, CHEMIN_APPAREILS);
+  await tracer(choix.data.estAutorisee ? "creation" : "suppression", "badgeuse", libelleBadgeuse(badgeuse), CHEMIN_APPAREILS);
   return { succes: { message: choix.data.estAutorisee ? connues.autorisee : connues.retiree, idSelectionne: choix.data.id } };
 }
 
@@ -106,4 +108,77 @@ export async function envoyerEmployes(id: unknown): Promise<EtatFormulaire> {
   await tracer("export", "badgeuse", connues.envoi.historique(badgeuse, nombre), CHEMIN_APPAREILS);
   const precision = refuses.length > 0 ? ` ${connues.envoi.sansNumero(refuses)}` : "";
   return { succes: { message: `${connues.envoi.demande(nombre)}${precision}`, idSelectionne: choix.data } };
+}
+
+/** Fait relire les personnes, badges et empreintes d'une badgeuse. */
+export async function relireBadgeuse(id: unknown): Promise<EtatFormulaire> {
+  const utilisateur = await verifierAcces();
+  if (!utilisateur) return { message: droits };
+  const choix = z.uuid().safeParse(id);
+  if (!choix.success) return { message: connues.introuvable };
+  if (!limiteActions.autoriser(utilisateur.identifiant, Date.now())) return { message: messages.tropRapide };
+  try {
+    const resultat = await demanderLecture(choix.data);
+    return resultat.ok ? { succes: { message: connues.lectureDemandee, idSelectionne: choix.data } } : { message: resultat.erreur };
+  } catch (erreur) {
+    return echec("de la lecture d'une badgeuse", erreur);
+  }
+}
+
+/** Abandonne les commandes que les badgeuses n'ont pas encore traitées. */
+export async function effacerCommandes(ids: unknown): Promise<EtatFormulaire> {
+  if (!(await verifierAcces())) return { message: droits };
+  const choix = schemaIds.safeParse(ids);
+  if (!choix.success) return { message: connues.introuvable };
+  try {
+    await viderCommandes(choix.data);
+  } catch (erreur) {
+    return echec("de l'abandon des commandes", erreur);
+  }
+  refresh();
+  await tracer("modification", "badgeuse", connues.commandesEffacees, CHEMIN_APPAREILS);
+  return { succes: { message: connues.commandesEffacees, idSelectionne: choix.data[0] } };
+}
+
+/** Retire des badgeuses de la liste ; leurs pointages restent. */
+export async function supprimerBadgeuses(ids: unknown): Promise<EtatFormulaire> {
+  if (!(await verifierAcces())) return { message: droits };
+  const choix = schemaIds.safeParse(ids);
+  if (!choix.success) return { message: connues.introuvable };
+  let retirees;
+  try {
+    retirees = await supprimerBadgeusesParId(choix.data);
+  } catch (erreur) {
+    return echec("de la suppression d'une badgeuse", erreur);
+  }
+  refresh();
+  if (retirees.length === 0) return { message: connues.introuvable };
+  for (const badgeuse of retirees) await tracer("suppression", "badgeuse", libelleBadgeuse(badgeuse), CHEMIN_APPAREILS);
+  return { succes: { message: connues.suppression.faite(retirees.length), idSelectionne: choix.data[0] } };
+}
+
+/** Demande à une badgeuse de prendre une nouvelle adresse IP. */
+export async function modifierAdresse(id: unknown, adresse: unknown): Promise<EtatFormulaire> {
+  const utilisateur = await verifierAcces();
+  if (!utilisateur) return { message: droits };
+  const choix = z.uuid().safeParse(id);
+  if (!choix.success) return { message: connues.introuvable };
+  const lue = schemaAdresseBadgeuse.safeParse(adresse);
+  if (!lue.success) return { message: connues.adresse.refus.invalide };
+  if (!limiteActions.autoriser(utilisateur.identifiant, Date.now())) return { message: messages.tropRapide };
+  let resultat;
+  try {
+    resultat = await demanderAdresse(choix.data, lue.data);
+  } catch (erreur) {
+    return echec("du changement d'adresse d'une badgeuse", erreur);
+  }
+  if (!resultat.ok) return { message: resultat.erreur };
+  refresh();
+  await tracer("modification", "badgeuse", connues.adresse.historique(libelleBadgeuse(resultat.donnees), resultat.donnees.ancienne, lue.data), CHEMIN_APPAREILS);
+  return { succes: { message: connues.adresse.demandee(lue.data), idSelectionne: choix.data } };
+}
+
+function echec(operation: string, erreur: unknown): EtatFormulaire {
+  console.error(`Échec ${operation}`, { type: erreur instanceof Error ? erreur.name : "inconnu" });
+  return { message: messages.echec };
 }

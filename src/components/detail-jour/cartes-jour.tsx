@@ -121,12 +121,7 @@ function OriginePointage({ pointage }: { pointage: PointageJour }) {
   const t = textes.pointages;
   if (pointage.source === "distance") return <OrigineDistance pointage={pointage} />;
   if (pointage.source !== "manuel") {
-    return (
-      <span className="inline-flex items-center gap-1 text-sm text-texte-secondaire">
-        <ScanLine className="size-3.5" aria-hidden="true" />
-        {t.badgeuse}
-      </span>
-    );
+    return <MoyenPointageBadgeuse moyen={pointage.moyen} />;
   }
   const auteur = pointage.saisiParNom && pointage.saisiParIdentifiant ? t.saisiPar(pointage.saisiParNom, pointage.saisiParIdentifiant) : t.compteSupprime;
   return (

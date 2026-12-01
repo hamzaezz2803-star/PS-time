@@ -1,0 +1,100 @@
+import type { ReactNode } from "react";
+import { Clock, Pencil, ShieldAlert, Trash2, TriangleAlert, Unplug, Wifi } from "lucide-react";
+import { BoutonIcone } from "@/components/ui/bouton-icone";
+import { Pastille } from "@/components/ui/pastille";
+import { formaterDate, formaterHeure } from "@/lib/formats";
+import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
+import { cn } from "@/lib/utils";
+import type { BadgeuseConnue } from "@/types";
+
+const { connues: textes, liste, statuts } = TEXTES_APPAREILS;
+const CELLULE = "whitespace-nowrap px-3 py-2";
+
+export const quand = (iso: string) => textes.quand(formaterDate(new Date(iso)), formaterHeure(new Date(iso)));
+
+/** Une badgeuse reliée : identité, adresse, état, contenu et commandes en attente. */
+export function LigneBadgeuse({
+  badgeuse,
+  caseACocher,
+  estChoisie,
+  onModifier,
+  onSupprimer,
+}: {
+  badgeuse: BadgeuseConnue;
+  caseACocher: (nom: string) => ReactNode;
+  estChoisie: boolean;
+  onModifier: () => void;
+  onSupprimer: () => void;
+}) {
+  const nom = badgeuse.modele ?? liste.sansNom;
+  const nomComplet = `${nom} (${badgeuse.numeroSerie})`;
+  return (
+    <tr className={cn("transition-colors duration-150", estChoisie ? "bg-ciel/60" : "hover:bg-fond")}>
+      <td className="ps-2">{caseACocher(nomComplet)}</td>
+      <th scope="row" className={cn(CELLULE, "text-start font-semibold text-marine")}>
+        {nom}
+        {badgeuse.version && <span className="block text-sm font-normal text-texte-secondaire">{badgeuse.version}</span>}
+      </th>
+      <td className={cn(CELLULE, "font-mono tabular-nums text-texte")}>{badgeuse.numeroSerie}</td>
+      <td className={CELLULE}>
+        <span className="block font-mono tabular-nums text-texte">{badgeuse.adresse}</span>
+        <ChangementAdresse changement={badgeuse.changementAdresse} />
+      </td>
+      <td className={CELLULE}>
+        <EtatBadgeuse badgeuse={badgeuse} />
+      </td>
+      <td className={cn(CELLULE, "tabular-nums text-texte")}>{quand(badgeuse.dernierContactLe)}</td>
+      <td className={cn(CELLULE, "tabular-nums text-texte")}>{badgeuse.dernierPassageLe ? quand(badgeuse.dernierPassageLe) : textes.aucunPassage}</td>
+      <Nombre valeur={badgeuse.nombrePersonnes} />
+      <Nombre valeur={badgeuse.nombreEmpreintes} />
+      <Nombre valeur={badgeuse.nombreBadges} />
+      <td className={CELLULE}>
+        {badgeuse.commandesEnAttente > 0 ? (
+          <Pastille ton="info" Icone={Clock}>
+            {textes.enAttente(badgeuse.commandesEnAttente)}
+          </Pastille>
+        ) : (
+          <span className="tabular-nums text-texte-secondaire">0</span>
+        )}
+      </td>
+      <td className={CELLULE}>
+        <span className="flex justify-end gap-1">
+          <BoutonIcone libelle={textes.adresse.modifier(nomComplet)} Icone={Pencil} onClick={onModifier} />
+          <BoutonIcone libelle={textes.supprimerUne(nomComplet)} Icone={Trash2} onClick={onSupprimer} estDanger />
+        </span>
+      </td>
+    </tr>
+  );
+}
+
+function EtatBadgeuse({ badgeuse }: { badgeuse: BadgeuseConnue }) {
+  if (!badgeuse.estAutorisee) {
+    return (
+      <Pastille ton="attention" Icone={ShieldAlert}>
+        {textes.aAutoriser}
+      </Pastille>
+    );
+  }
+  return (
+    <Pastille ton={badgeuse.estEnLigne ? "succes" : "erreur"} Icone={badgeuse.estEnLigne ? Wifi : Unplug}>
+      {badgeuse.estEnLigne ? statuts.en_ligne : textes.horsLigne}
+    </Pastille>
+  );
+}
+
+function ChangementAdresse({ changement }: { changement: BadgeuseConnue["changementAdresse"] }) {
+  if (!changement) return null;
+  const estEchec = changement.statut === "echec";
+  const Icone = estEchec ? TriangleAlert : Clock;
+  return (
+    <span className={cn("mt-0.5 flex items-center gap-1 text-sm tabular-nums", estEchec ? "text-erreur" : "text-texte-secondaire")}>
+      <Icone className="size-3.5" aria-hidden="true" />
+      {estEchec ? textes.adresse.echec(changement.adresse) : textes.adresse.enAttente(changement.adresse)}
+    </span>
+  );
+}
+
+/** Un nombre, ou « Non lu » tant que la badgeuse n'a pas répondu. */
+function Nombre({ valeur }: { valeur: number | null }) {
+  return <td className={cn(CELLULE, "text-end tabular-nums", valeur === null ? "text-texte-secondaire" : "font-medium text-texte")}>{valeur ?? liste.nonLu}</td>;
+}

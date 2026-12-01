@@ -76,7 +76,7 @@ export const TEXTES_NOTIFICATIONS = {
       .filter(Boolean)
       .join(" · "),
   /** Passage sur une badgeuse : « Entrée à 08:05 · F22 ». */
-  libellePointageBadgeuse: (etat: string, heure: string, badgeuse: string | null) => [`${etat} à ${heure}`, badgeuse].filter(Boolean).join(" · "),
+  libellePointageBadgeuse: (etat: string, heure: string, moyen: string | null, badgeuse: string | null) => [`${etat} à ${heure}`, moyen, badgeuse].filter(Boolean).join(" · "),
   popUp: { recu: (heure: string) => `Reçu à ${heure}`, voir: "Voir le détail du jour", fermer: "Fermer cette notification" },
   /** Appareil avec son article, pour « depuis un téléphone ». */
   appareils: { pc: "un ordinateur", tablette: "une tablette", telephone: "un téléphone" } as Record<string, string>,

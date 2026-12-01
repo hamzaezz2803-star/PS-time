@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { BadgeusesConnues } from "@/components/badgeuses/badgeuses-connues";
+import { TableauBadgeuses } from "@/components/badgeuses/tableau-badgeuses";
 import { GestionBadgeuses } from "@/components/badgeuses/gestion-badgeuses";
 import { PanneauReseau } from "@/components/badgeuses/panneau-reseau";
 import { Chargement } from "@/components/ui/chargement";
 import { EnTetePage } from "@/components/ui/en-tete-page";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { reseauxDuServeur } from "@/lib/donnees/badgeuses";
-import { listerBadgeusesConnues } from "@/lib/donnees/badgeuses-adms";
+import { listerBadgeusesConnues } from "@/lib/donnees/badgeuses-gestion";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { TEXTES_APPAREILS as textes } from "@/lib/textes/appareils";
 
@@ -39,7 +39,7 @@ async function ContenuAppareils() {
   }
   return (
     <>
-      <BadgeusesConnues badgeuses={connues} />
+      <TableauBadgeuses badgeuses={connues} />
       <GestionBadgeuses
         rechercheImpossible={reseaux.length === 0}
         adressesConnues={connues.map((badgeuse) => badgeuse.adresse)}

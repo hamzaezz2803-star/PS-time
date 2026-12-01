@@ -4,6 +4,7 @@
  * l'appareil et ses passages. Fonctions pures, testées dans adms.test.ts.
  * Aucune empreinte n'est demandée ni lue (décision du 24/11/2026).
  */
+import type { MoyenPointage } from "../../constantes.ts";
 import { decoderHeure } from "./protocole-zk.ts";
 
 const FORMAT_NUMERO_SERIE = /^[A-Za-z0-9]{6,30}$/;
@@ -33,7 +34,7 @@ export function lireIdentite(corps: string): { modele: string | null; version: s
 }
 
 /** Passage lu : heure murale de la badgeuse (sans fuseau) et événement de contrôle d'accès. */
-export type Passage = { numeroBadge: string; jour: string; heure: string; secondes: number; evenement: number };
+export type Passage = { numeroBadge: string; jour: string; heure: string; secondes: number; evenement: number; verification: number | null };
 
 const deuxChiffres = (nombre: number) => String(nombre).padStart(2, "0");
 
@@ -60,7 +61,8 @@ export function lirePassages(corps: string): Passage[] {
     const heure = lireHeurePassage(champs);
     // « 0 » : événement de la porte, sans personne reconnue.
     if (!heure || numeroBadge === "0" || !FORMAT_NUMERO_BADGE.test(numeroBadge) || !/^\d{1,5}$/.test(evenement)) continue;
-    passages.push({ numeroBadge, ...heure, evenement: Number(evenement) });
+    const verification = champs.get("verifytype") ?? champs.get("verified") ?? "";
+    passages.push({ numeroBadge, ...heure, evenement: Number(evenement), verification: /^\d{1,3}$/.test(verification) ? Number(verification) : null });
   }
   return passages;
 }
@@ -69,6 +71,21 @@ export function lirePassages(corps: string): Passage[] {
 const EVENEMENTS_REUSSIS: ReadonlySet<number> = new Set([0, 1, 2, 3, 14, 15, 16, 17, 18, 19]);
 
 export const estPassageReussi = (evenement: number): boolean => EVENEMENTS_REUSSIS.has(evenement);
+
+/** Codes de vérification ZKTeco qui désignent un seul moyen ; les modes combinés n'en désignent aucun. */
+const MOYENS_VERIFICATION: ReadonlyMap<number, MoyenPointage> = new Map([
+  [1, "empreinte"],
+  [3, "mot_de_passe"],
+  [4, "carte"],
+]);
+/** Ouvertures par empreinte, quand le code de vérification ne tranche pas. */
+const EVENEMENTS_EMPREINTE: ReadonlySet<number> = new Set([14, 15, 16, 18]);
+
+/** Moyen utilisé pour un passage, null si l'appareil ne le dit pas clairement (rien n'est deviné). */
+export function moyenDuPassage({ verification, evenement }: Pick<Passage, "verification" | "evenement">): MoyenPointage | null {
+  const exact = verification === null ? undefined : MOYENS_VERIFICATION.get(verification);
+  return exact ?? (EVENEMENTS_EMPREINTE.has(evenement) ? "empreinte" : null);
+}
 
 const REGLAGES = [
   "ServerVersion=3.1.2",

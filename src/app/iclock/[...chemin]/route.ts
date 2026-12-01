@@ -4,9 +4,11 @@ import { APPELS_BADGEUSE_PAR_MINUTE, ENVOI_BADGEUSE_MAX_OCTETS, LECTURE_BADGEUSE
 import { codeEnregistrement, enregistrerIdentite, enregistrerPassages, signalerAppel } from "@/lib/donnees/badgeuses-adms";
 import { commandesEnrolementAEnvoyer, noterEnrolements } from "@/lib/donnees/badgeuses-enrolements";
 import { commandesAEnvoyer, noterRetours } from "@/lib/donnees/badgeuses-envois";
+import { commandeAdresseAEnvoyer, noterRetourAdresse } from "@/lib/donnees/badgeuses-gestion";
 import { commandesLectureAEnvoyer, noterIdentifiants, terminerLecture } from "@/lib/donnees/badgeuses-identifiants";
 import { estNumeroSerie, lireIdentite, lirePassages, reponseConnexion, reponseEnregistrement, reponseReglages } from "@/lib/metier/badgeuses/adms";
 import { lireRetours, lireRetoursEnrolement } from "@/lib/metier/badgeuses/envoi-employes";
+import { lireRetourAdresse } from "@/lib/metier/badgeuses/adresse";
 import { lireIdentifiants, lireRetoursLecture } from "@/lib/metier/badgeuses/identifiants";
 import { estAdressePrivee } from "@/lib/metier/badgeuses/reseau";
 import { creerLimiteur } from "@/lib/metier/limiteur";
@@ -111,14 +113,22 @@ async function traiter(requete: NextRequest, { params }: Contexte): Promise<Resp
       case "POST querydata":
         return await recevoirLecture(requete, badgeuse.id);
       case "GET getrequest":
-        // La badgeuse vient chercher ses commandes : un doigt à enregistrer d'abord (l'employé attend), puis les employés, puis la lecture.
-        return repondre([...(await commandesEnrolementAEnvoyer(badgeuse.id)), ...(await commandesAEnvoyer(badgeuse.id)), ...(await commandesLectureAEnvoyer(badgeuse.id))].join("\r\n") || "OK");
+        // Un doigt à enregistrer d'abord (l'employé attend) ; l'adresse en dernier, la badgeuse se reconnecte ensuite.
+        return repondre(
+          [
+            ...(await commandesEnrolementAEnvoyer(badgeuse.id)),
+            ...(await commandesAEnvoyer(badgeuse.id)),
+            ...(await commandesLectureAEnvoyer(badgeuse.id)),
+            ...(await commandeAdresseAEnvoyer(badgeuse.id)),
+          ].join("\r\n") || "OK",
+        );
       case "POST devicecmd": {
         const corps = await lireCorps(requete);
         if (corps === null) return refuser(413);
         await noterRetours(badgeuse.id, lireRetours(corps));
         await noterEnrolements(badgeuse.id, lireRetoursEnrolement(corps));
         await terminerLecture(badgeuse.id, lireRetoursLecture(corps));
+        await noterRetourAdresse(badgeuse.id, lireRetourAdresse(corps));
         return repondre("OK");
       }
       case "GET ping":

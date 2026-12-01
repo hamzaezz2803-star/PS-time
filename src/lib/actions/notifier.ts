@@ -9,6 +9,7 @@ import { formaterHeure } from "@/lib/formats";
 import { jourDansFuseau } from "@/lib/metier/dates";
 import type { ActionHistorique, ObjetHistorique } from "@/lib/metier/historique";
 import type { ActionNotification, ObjetNotification } from "@/lib/metier/notifications";
+import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 import { TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
 import { TEXTES_NOTIFICATIONS } from "@/lib/textes/notifications";
 
@@ -65,7 +66,7 @@ export async function notifierPointagesBadgeuse(modele: string | null, crees: re
     const entree = {
       objet: "pointage_badgeuse",
       action: "creation",
-      libelle: TEXTES_NOTIFICATIONS.libellePointageBadgeuse(TEXTES_EXCEPTIONS.pointages.etats[pointage.etat], formaterHeure(pointage.horodatage), modele),
+      libelle: TEXTES_NOTIFICATIONS.libellePointageBadgeuse(TEXTES_EXCEPTIONS.pointages.etats[pointage.etat], formaterHeure(pointage.horodatage), pointage.moyen && TEXTES_DETAIL_JOUR.pointages.moyens[pointage.moyen], modele),
       lien: `${CHEMIN_DETAIL_JOUR}?employe=${pointage.employeId}&date=${jourDansFuseau(pointage.horodatage, FUSEAU_HORAIRE)}`,
     } as const;
     await Promise.all([

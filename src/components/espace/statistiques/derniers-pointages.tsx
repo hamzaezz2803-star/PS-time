@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Cpu, Hand, Smartphone } from "lucide-react";
+import { Hand, Smartphone } from "lucide-react";
+import { MoyenPointageBadgeuse } from "@/components/detail-jour/moyen-pointage";
 import { CHEMIN_DETAIL_JOUR } from "@/lib/constantes";
 import type { DernierPointage } from "@/lib/donnees/pointages";
 import { formaterHeure, initiales } from "@/lib/formats";
@@ -10,9 +11,9 @@ import { cn } from "@/lib/utils";
 
 const textes = TEXTES_PRESENCE.statistiques.graphiques.derniers;
 const etats: Record<string, string> = TEXTES_EXCEPTIONS.pointages.etats;
-const { badgeuse, manuel, distance } = TEXTES_DETAIL_JOUR.pointages;
-const origines: Record<string, string> = { badgeuse, manuel, distance };
-const ICONES_ORIGINE = { badgeuse: Cpu, manuel: Hand, distance: Smartphone } as const;
+const { manuel, distance } = TEXTES_DETAIL_JOUR.pointages;
+const origines: Record<string, string> = { manuel, distance };
+const ICONES_ORIGINE = { manuel: Hand, distance: Smartphone } as const;
 
 /** Derniers pointages du jour (vraies données), du plus récent au plus ancien ; lien vers le Détail jour si la page est accordée. */
 export function DerniersPointages({ lignes, jour, avecLien }: { lignes: DernierPointage[]; jour: string; avecLien: boolean }) {
@@ -24,16 +25,21 @@ export function DerniersPointages({ lignes, jour, avecLien }: { lignes: DernierP
       ) : (
         <ol className="flex flex-col">
           {lignes.map((ligne) => {
-            const Icone = ICONES_ORIGINE[ligne.source as keyof typeof ICONES_ORIGINE] ?? Cpu;
+            const Icone = ICONES_ORIGINE[ligne.source as keyof typeof ICONES_ORIGINE] ?? Hand;
             const nom = `${ligne.prenom} ${ligne.nom}`;
             const contenu = (
               <>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-ciel text-sm font-semibold text-marine" aria-hidden="true">{initiales(nom)}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-texte">{nom}</span>
+                  <span className="block truncate text-sm text-texte-secondaire">{etats[ligne.etat] ?? ligne.etat}</span>
                   <span className="flex items-center gap-1.5 text-sm text-texte-secondaire">
-                    <Icone className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{etats[ligne.etat] ?? ligne.etat} · {origines[ligne.source] ?? ligne.source}</span>
+                    {ligne.source === "badgeuse" ? <MoyenPointageBadgeuse moyen={ligne.moyen} /> : (
+                      <>
+                        <Icone className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span className="truncate">{origines[ligne.source] ?? ligne.source}</span>
+                      </>
+                    )}
                   </span>
                 </span>
                 <time dateTime={ligne.horodatage.toISOString()} className="shrink-0 text-sm font-semibold tabular-nums text-marine">{formaterHeure(ligne.horodatage)}</time>

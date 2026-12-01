@@ -3,7 +3,7 @@ import "server-only";
 import { and, asc, eq, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { DELAI_BADGEUSE_EN_LIGNE_MS, PERIODE_LECTURE_BADGEUSE_MS } from "@/lib/constantes";
 import { estEnLigne } from "@/lib/metier/badgeuses/adms";
-import { commandesLecture, rapprocherNumeros, type IdentifiantLu, type PartieLecture } from "@/lib/metier/badgeuses/identifiants";
+import { commandesLecture, rapprocherNumeros, type FinLecture, type IdentifiantLu } from "@/lib/metier/badgeuses/identifiants";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import type { Resultat } from "@/types";
 import { obtenirBase } from "./base";
@@ -42,17 +42,18 @@ export async function noterIdentifiants(badgeuseId: string, lus: readonly Identi
 }
 
 /** Fin d'une lecture : ce que la badgeuse n'a pas renvoyé n'y est plus. */
-export async function terminerLecture(badgeuseId: string, parties: readonly PartieLecture[]): Promise<void> {
+export async function terminerLecture(badgeuseId: string, parties: readonly FinLecture[]): Promise<void> {
   if (parties.length === 0) return;
   await obtenirBase().transaction(async (transaction) => {
     const [badgeuse] = await transaction.select({ envoyeeLe: badgeuses.lectureEnvoyeeLe }).from(badgeuses).where(eq(badgeuses.id, badgeuseId)).for("update");
     if (!badgeuse?.envoyeeLe) return;
-    for (const partie of parties) {
+    for (const { partie, nombre } of parties) {
       const memePartie = partie === "badges" ? eq(identifiantsBadgeuses.element, "badge") : ne(identifiantsBadgeuses.element, "badge");
       await transaction.delete(identifiantsBadgeuses).where(and(eq(identifiantsBadgeuses.badgeuseId, badgeuseId), memePartie, lt(identifiantsBadgeuses.vuLe, badgeuse.envoyeeLe)));
+      await transaction.update(badgeuses).set(partie === "badges" ? { nombrePersonnes: nombre } : { nombreEmpreintes: nombre }).where(eq(badgeuses.id, badgeuseId));
     }
     // Les empreintes sont lues en dernier : sans elles, rien ne peut être dit absent.
-    if (parties.includes("empreintes")) await transaction.update(badgeuses).set({ lectureTermineeLe: new Date() }).where(eq(badgeuses.id, badgeuseId));
+    if (parties.some(({ partie }) => partie === "empreintes")) await transaction.update(badgeuses).set({ lectureTermineeLe: new Date() }).where(eq(badgeuses.id, badgeuseId));
   });
 }
 

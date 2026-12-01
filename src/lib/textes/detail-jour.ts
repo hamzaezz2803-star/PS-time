@@ -49,6 +49,7 @@ export const TEXTES_DETAIL_JOUR = {
     total: (n: number) => (n <= 1 ? `${n} pointage` : `${n} pointages`),
     aucun: "Aucun pointage ce jour-là.",
     badgeuse: "Badgeuse",
+    moyens: { carte: "Carte", empreinte: "Empreinte", mot_de_passe: "Mot de passe" } as Record<string, string>,
     manuel: "Saisie manuelle",
     distance: "À distance",
     appareils: { pc: "ordinateur", tablette: "tablette", telephone: "téléphone" } as Record<string, string>,

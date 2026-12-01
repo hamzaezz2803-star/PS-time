@@ -18,11 +18,13 @@ export type PartieLecture = (typeof LECTURES)[number]["partie"];
 
 export const commandesLecture = (): string[] => LECTURES.map(({ commande }, rang) => `C:${PREMIER_NUMERO_LECTURE + rang}:${commande}`);
 
-/** Parties que la badgeuse a fini de lire ; un refus (code négatif) est écarté. */
-export const lireRetoursLecture = (corps: string): PartieLecture[] =>
+export type FinLecture = { partie: PartieLecture; nombre: number };
+
+/** Parties que la badgeuse a fini de lire, avec leur nombre de lignes ; un refus (code négatif) est écarté. */
+export const lireRetoursLecture = (corps: string): FinLecture[] =>
   lireReponses(corps).flatMap(({ id, code }) => {
     const lecture = LECTURES[id - PREMIER_NUMERO_LECTURE];
-    return lecture && code >= 0 ? [lecture.partie] : [];
+    return lecture && code >= 0 ? [{ partie: lecture.partie, nombre: code }] : [];
   });
 
 // Champs précédés d'une tabulation ou du nom de la table : rien d'autre n'est extrait de la ligne.

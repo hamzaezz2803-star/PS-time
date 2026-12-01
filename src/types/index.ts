@@ -358,6 +358,8 @@ export type DetailJour = {
     etat: string;
     /** « badgeuse », « manuel » ou « distance ». */
     source: string;
+    /** Badgeuse : « carte », « empreinte » ou « mot_de_passe », vide si inconnu. */
+    moyen: string | null;
     remarque: string | null;
     /** Compte qui a saisi un pointage manuel (vide pour la badgeuse ou un compte supprimé). */
     saisiParNom: string | null;
@@ -516,6 +518,14 @@ export type BadgeuseConnue = {
   dernierPassageLe: string | null;
   badgeInconnu: string | null;
   badgeInconnuLe: string | null;
+  /** Personnes et empreintes en mémoire, null tant que la badgeuse n'a pas été lue. */
+  nombrePersonnes: number | null;
+  nombreEmpreintes: number | null;
+  nombreBadges: number | null;
+  /** Nouvelle adresse IP demandée, pas encore prise par la badgeuse. */
+  changementAdresse: { adresse: string; statut: "en_attente" | "echec" } | null;
+  /** Commandes que la badgeuse n'a pas encore traitées. */
+  commandesEnAttente: number;
   /** Envoi des employés, null si aucun n'a été demandé. */
   envoi: EnvoiEmployes | null;
 };

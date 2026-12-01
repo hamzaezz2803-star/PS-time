@@ -545,6 +545,8 @@ export const pointages = pgTable(
     saisiPar: uuid("saisi_par").references(() => utilisateurs.id, { onDelete: "set null" }),
     // Pointage à distance : appareil reconnu et position GPS si l'employé doit la joindre.
     appareil: varchar("appareil", { length: 10 }),
+    // Pointage sur badgeuse : moyen utilisé, vide si l'appareil ne le précise pas.
+    moyen: varchar("moyen", { length: 12 }),
     latitude: numeric("latitude", { precision: 9, scale: 6, mode: "number" }),
     longitude: numeric("longitude", { precision: 9, scale: 6, mode: "number" }),
     precisionMetres: int("precision_metres"),
@@ -552,6 +554,7 @@ export const pointages = pgTable(
     modifieLe: dateModification(),
   },
   (table) => [
+    check("pointages_moyen", sql`${table.moyen} IS NULL OR (${table.source} = 'badgeuse' AND ${table.moyen} IN ('carte', 'empreinte', 'mot_de_passe'))`),
     check("pointages_appareil", sql`${table.appareil} IS NULL OR ${table.appareil} IN ('pc', 'tablette', 'telephone')`),
     check(
       "pointages_position",
@@ -1124,12 +1127,21 @@ export const badgeuses = pgTable(
     // Lecture des badges et empreintes présents : dernière demande remise, dernière lecture complète.
     lectureEnvoyeeLe: date("lecture_envoyee_le"),
     lectureTermineeLe: date("lecture_terminee_le"),
+    nombrePersonnes: int("nombre_personnes"),
+    nombreEmpreintes: int("nombre_empreintes"),
+    // Nouvelle adresse IP demandée : vidée quand la badgeuse rappelle avec elle.
+    adresseDemandee: varchar("adresse_demandee", { length: 15 }),
+    adresseDemandeeLe: date("adresse_demandee_le"),
+    adresseEnvoyeeLe: date("adresse_envoyee_le"),
+    adresseCode: int("adresse_code"),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
   (table) => [
     uniqueIndex("badgeuses_numero_serie_idx").on(table.numeroSerie),
     check("badgeuses_numero_serie_format", sql`${table.numeroSerie} ~ '^[A-Za-z0-9]{6,30}$'`),
+    check("badgeuses_nombres_positifs", sql`${table.nombrePersonnes} >= 0 AND ${table.nombreEmpreintes} >= 0`),
+    check("badgeuses_adresse_demandee_complete", sql`(${table.adresseDemandee} IS NULL) = (${table.adresseDemandeeLe} IS NULL)`),
     check("badgeuses_badge_inconnu_complet", sql`(${table.badgeInconnu} IS NULL) = (${table.badgeInconnuLe} IS NULL)`),
   ],
 );
