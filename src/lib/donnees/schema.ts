@@ -1121,6 +1121,9 @@ export const badgeuses = pgTable(
     // Dernier numéro reconnu par la badgeuse, mais porté par aucun employé.
     badgeInconnu: varchar("badge_inconnu", { length: 30 }),
     badgeInconnuLe: date("badge_inconnu_le"),
+    // Lecture des badges et empreintes présents : dernière demande remise, dernière lecture complète.
+    lectureEnvoyeeLe: date("lecture_envoyee_le"),
+    lectureTermineeLe: date("lecture_terminee_le"),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
@@ -1190,5 +1193,31 @@ export const enrolementsBadgeuses = pgTable(
     index("enrolements_badgeuses_employe_idx").on(table.employeId),
     check("enrolements_badgeuses_doigt_valide", sql`${table.doigt} BETWEEN 0 AND 9`),
     check("enrolements_badgeuses_numero_positif", sql`${table.numero} > 0`),
+  ],
+);
+
+/**
+ * Ce qu'une badgeuse a en mémoire pour un employé : « badge » (une carte) ou le numéro d'un doigt.
+ * La présence seulement : jamais le numéro de la carte ni l'empreinte.
+ */
+export const identifiantsBadgeuses = pgTable(
+  "identifiants_badgeuses",
+  {
+    id: identifiantUnique(),
+    badgeuseId: uuid("badgeuse_id")
+      .notNull()
+      .references(() => badgeuses.id, { onDelete: "cascade" }),
+    employeId: uuid("employe_id")
+      .notNull()
+      .references(() => employes.id, { onDelete: "cascade" }),
+    element: varchar("element", { length: 5 }).notNull(),
+    vuLe: date("vu_le").notNull(),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("identifiants_badgeuses_element_idx").on(table.badgeuseId, table.employeId, table.element),
+    index("identifiants_badgeuses_employe_idx").on(table.employeId),
+    check("identifiants_badgeuses_element_valide", sql`${table.element} ~ '^(badge|[0-9])$'`),
   ],
 );

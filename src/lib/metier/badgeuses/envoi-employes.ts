@@ -96,12 +96,31 @@ export function commandesEnrolement(numeroDemande: number, numero: string, nom: 
   ];
 }
 
+/** Lecture : toujours les mêmes numéros de commande, au-dessus de tous les autres. */
+const PREMIER_NUMERO_LECTURE = 900_000_000;
+const LECTURES = [
+  { partie: "badges", commande: "DATA QUERY tablename=user,fielddesc=Pin	CardNo,filter=*" },
+  { partie: "empreintes", commande: "DATA QUERY tablename=templatev10,fielddesc=Pin	FingerID,filter=*" },
+] as const;
+
+export type PartieLecture = (typeof LECTURES)[number]["partie"];
+
+/** Demande qui a un badge et quels doigts sont enregistrés : ni mot de passe, ni empreinte demandés. */
+export const commandesLecture = (): string[] => LECTURES.map(({ commande }, rang) => `C:${PREMIER_NUMERO_LECTURE + rang}:${commande}`);
+
+/** Parties que la badgeuse a fini de lire ; un refus (code négatif) est écarté. */
+export const lireRetoursLecture = (corps: string): { partie: PartieLecture; code: number }[] =>
+  lireReponses(corps).flatMap(({ id, code }) => {
+    const lecture = LECTURES[id - PREMIER_NUMERO_LECTURE];
+    return lecture ? [{ partie: lecture.partie, code }] : [];
+  });
+
 export type RetourEnrolement = { numero: number; code: number };
 
 /** Réponses aux seules commandes d'enregistrement de doigt. */
 export function lireRetoursEnrolement(corps: string): RetourEnrolement[] {
   return lireReponses(corps)
-    .filter(({ id }) => id >= PREMIER_NUMERO_ENROLEMENT && (id - PREMIER_NUMERO_ENROLEMENT) % COMMANDES_PAR_ENROLEMENT === COMMANDES_PAR_ENROLEMENT - 1)
+    .filter(({ id }) => id >= PREMIER_NUMERO_ENROLEMENT && id < PREMIER_NUMERO_LECTURE && (id - PREMIER_NUMERO_ENROLEMENT) % COMMANDES_PAR_ENROLEMENT === COMMANDES_PAR_ENROLEMENT - 1)
     .map(({ id, code }) => ({ numero: Math.floor((id - PREMIER_NUMERO_ENROLEMENT) / COMMANDES_PAR_ENROLEMENT), code }));
 }
 

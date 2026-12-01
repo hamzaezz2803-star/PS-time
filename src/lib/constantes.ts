@@ -400,6 +400,8 @@ export const DELAI_REPONSE_ENVOI_BADGEUSE_MS = 60_000;
 export const DELAI_ENROLEMENT_MS = 120_000;
 /** Temps laissé à l'employé devant la badgeuse avant de passer à la demande suivante. */
 export const DUREE_ENROLEMENT_MS = 120_000;
+/** Badges et empreintes présents sur une badgeuse : relus d'eux-mêmes une fois par période. */
+export const PERIODE_LECTURE_BADGEUSE_MS = 15 * 60_000;
 /** Employés envoyés à une badgeuse au plus. */
 export const EMPLOYES_PAR_BADGEUSE_MAX = 3000;
 /** Actualisation de la page pendant un envoi. */

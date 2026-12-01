@@ -525,8 +525,8 @@ export type EnvoiEmployes = { total: number; reussis: number; enCours: number; e
 
 export type { StatutEnrolement };
 
-/** Badgeuses autorisées et état des doigts d'un employé (aucune donnée biométrique). */
+/** Badgeuses autorisées, ce qu'elles ont en mémoire pour un employé et ses doigts demandés (aucune donnée biométrique). */
 export type EnrolementsEmploye = {
-  badgeuses: { id: string; nom: string; estEnLigne: boolean }[];
+  badgeuses: { id: string; nom: string; estEnLigne: boolean; lueLe: string | null; lectureEnCours: boolean; aBadge: boolean; doigts: number[] }[];
   doigts: { badgeuseId: string; doigt: number; statut: StatutEnrolement }[];
 };
