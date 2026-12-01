@@ -58,8 +58,8 @@ export function LigneBadgeuse({
           <span className="tabular-nums text-texte-secondaire">0</span>
         )}
       </td>
-      {/* Toujours visible, même si le tableau défile. */}
-      <td className={cn(CELLULE, "sticky end-0 shadow-[-1px_0_0_var(--color-bordure)]", estChoisie ? "bg-ciel" : "bg-surface")}>
+      {/* Toujours visible sur ordinateur, même si le tableau défile. */}
+      <td className={cn(CELLULE, "md:sticky md:end-0 md:shadow-[-1px_0_0_var(--color-bordure)]", estChoisie ? "bg-ciel" : "bg-surface")}>
         <span className="flex justify-end gap-1">
           <BoutonIcone libelle={textes.adresse.modifier(nomComplet)} Icone={Pencil} onClick={onModifier} />
           <BoutonIcone libelle={textes.supprimerUne(nomComplet)} Icone={Trash2} onClick={onSupprimer} estDanger />
