@@ -1,18 +1,21 @@
 import type { NextRequest } from "next/server";
 import { notifierPointagesBadgeuse } from "@/lib/actions/notifier";
-import { APPELS_BADGEUSE_PAR_MINUTE, ENVOI_BADGEUSE_MAX_OCTETS } from "@/lib/constantes";
+import { APPELS_BADGEUSE_PAR_MINUTE, ENVOI_BADGEUSE_MAX_OCTETS, LECTURE_BADGEUSE_MAX_OCTETS } from "@/lib/constantes";
 import { codeEnregistrement, enregistrerIdentite, enregistrerPassages, signalerAppel } from "@/lib/donnees/badgeuses-adms";
 import { commandesEnrolementAEnvoyer, noterEnrolements } from "@/lib/donnees/badgeuses-enrolements";
 import { commandesAEnvoyer, noterRetours } from "@/lib/donnees/badgeuses-envois";
+import { commandesLectureAEnvoyer, noterIdentifiants, terminerLecture } from "@/lib/donnees/badgeuses-identifiants";
 import { estNumeroSerie, lireIdentite, lirePassages, reponseConnexion, reponseEnregistrement, reponseReglages } from "@/lib/metier/badgeuses/adms";
 import { lireRetours, lireRetoursEnrolement } from "@/lib/metier/badgeuses/envoi-employes";
+import { lireIdentifiants, lireRetoursLecture } from "@/lib/metier/badgeuses/identifiants";
 import { estAdressePrivee } from "@/lib/metier/badgeuses/reseau";
 import { creerLimiteur } from "@/lib/metier/limiteur";
 
 /**
  * Appels des badgeuses ZKTeco (mode ADMS), sans session : une badgeuse ne peut pas se connecter avec
  * un compte. Acceptés seulement depuis une adresse privée ; les passages, seulement d'une badgeuse
- * autorisée par un super administrateur. Aucune donnée biométrique n'est lue.
+ * autorisée par un super administrateur. Des badges et des
+ * empreintes, seule la présence est lue : aucune donnée biométrique n'est gardée ni journalisée.
  */
 
 type Contexte = { params: Promise<{ chemin: string[] }> };
@@ -38,12 +41,27 @@ const refuser = (statut: number) => repondre("", statut);
 const adresseAppelant = (requete: NextRequest): string => (requete.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "").replace(/^::ffff:/, "");
 
 /** Corps d'un envoi, null s'il est trop gros ou de taille inconnue. */
-async function lireCorps(requete: NextRequest): Promise<string | null> {
+async function lireCorps(requete: NextRequest, maximum = ENVOI_BADGEUSE_MAX_OCTETS): Promise<string | null> {
   const taille = Number(requete.headers.get("content-length") ?? Number.NaN);
-  return Number.isInteger(taille) && taille <= ENVOI_BADGEUSE_MAX_OCTETS ? requete.text() : null;
+  return Number.isInteger(taille) && taille <= maximum ? requete.text() : null;
 }
 
-/** Envoi de données : seuls les passages sont lus, le reste est acquitté sans être lu. */
+/** « user=18 » : accusé de réception des lignes d'une table. */
+function accuser(parametres: URLSearchParams): Response {
+  const contenu = parametres.get("tablename") ?? "";
+  const nombre = parametres.get("count") ?? "";
+  return repondre(/^\w{1,30}$/.test(contenu) && /^\d{1,6}$/.test(nombre) ? `${contenu}=${nombre}` : "OK");
+}
+
+/** Réponse à une lecture : seule la présence des badges et des empreintes est retenue. */
+async function recevoirLecture(requete: NextRequest, badgeuseId: string): Promise<Response> {
+  const corps = await lireCorps(requete, LECTURE_BADGEUSE_MAX_OCTETS);
+  if (corps === null) return refuser(413);
+  await noterIdentifiants(badgeuseId, lireIdentifiants(requete.nextUrl.searchParams.get("tablename") ?? "", corps));
+  return accuser(requete.nextUrl.searchParams);
+}
+
+/** Envoi de données : passages, badges et empreintes ajoutés sur l'appareil ; le reste est acquitté sans être lu. */
 async function recevoirDonnees(requete: NextRequest, badgeuse: { id: string; modele: string | null }): Promise<Response> {
   const parametres = requete.nextUrl.searchParams;
   const table = parametres.get("table") ?? "";
@@ -56,8 +74,9 @@ async function recevoirDonnees(requete: NextRequest, badgeuse: { id: string; mod
     await notifierPointagesBadgeuse(badgeuse.modele, crees);
     if (Object.values(bilan).some((nombre) => nombre > 0)) console.info("Passages reçus d'une badgeuse", { badgeuse: badgeuse.id, ...bilan });
   }
-  const nombre = parametres.get("count") ?? "";
-  return repondre(table === "tabledata" && /^\w{1,30}$/.test(contenu) && /^\d{1,6}$/.test(nombre) ? `${contenu}=${nombre}` : "OK");
+  if (table !== "tabledata") return repondre("OK");
+  if (contenu === "user" || contenu === "templatev10") return recevoirLecture(requete, badgeuse.id);
+  return accuser(parametres);
 }
 
 async function traiter(requete: NextRequest, { params }: Contexte): Promise<Response> {
@@ -89,14 +108,17 @@ async function traiter(requete: NextRequest, { params }: Contexte): Promise<Resp
         return repondre(reponseReglages(session));
       case "POST cdata":
         return await recevoirDonnees(requete, badgeuse);
+      case "POST querydata":
+        return await recevoirLecture(requete, badgeuse.id);
       case "GET getrequest":
-        // La badgeuse vient chercher ses commandes : un doigt à enregistrer d'abord (l'employé attend), puis les employés.
-        return repondre([...(await commandesEnrolementAEnvoyer(badgeuse.id)), ...(await commandesAEnvoyer(badgeuse.id))].join("\r\n") || "OK");
+        // La badgeuse vient chercher ses commandes : un doigt à enregistrer d'abord (l'employé attend), puis les employés, puis la lecture.
+        return repondre([...(await commandesEnrolementAEnvoyer(badgeuse.id)), ...(await commandesAEnvoyer(badgeuse.id)), ...(await commandesLectureAEnvoyer(badgeuse.id))].join("\r\n") || "OK");
       case "POST devicecmd": {
         const corps = await lireCorps(requete);
         if (corps === null) return refuser(413);
         await noterRetours(badgeuse.id, lireRetours(corps));
         await noterEnrolements(badgeuse.id, lireRetoursEnrolement(corps));
+        await terminerLecture(badgeuse.id, lireRetoursLecture(corps));
         return repondre("OK");
       }
       case "GET ping":

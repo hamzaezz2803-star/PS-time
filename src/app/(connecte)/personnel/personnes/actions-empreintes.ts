@@ -4,6 +4,7 @@ import { z } from "zod";
 import { tracer } from "@/lib/actions/notifier";
 import { ACTIONS_BADGEUSE_PAR_MINUTE, CHEMIN_PERSONNES, DOIGTS, type Doigt } from "@/lib/constantes";
 import { demanderEnrolement, lireEnrolements } from "@/lib/donnees/badgeuses-enrolements";
+import { demanderLecture } from "@/lib/donnees/badgeuses-identifiants";
 import { obtenirEmploye } from "@/lib/donnees/employes";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { peutAcceder } from "@/lib/metier/droits";
@@ -45,7 +46,22 @@ export async function enregistrerDoigt(employeId: unknown, badgeuseId: unknown, 
   }
 }
 
-/** État des doigts de l'employé sur les badgeuses. */
+/** Fait relire les badges et les empreintes présents sur une badgeuse. */
+export async function relireBadgeuse(badgeuseId: unknown): Promise<Resultat<null>> {
+  const utilisateur = await utilisateurAutorise();
+  if (!utilisateur) return { ok: false, erreur: erreurs.droits };
+  const id = z.uuid().safeParse(badgeuseId);
+  if (!id.success) return { ok: false, erreur: erreurs.introuvable };
+  if (!limite.autoriser(utilisateur.id, Date.now())) return { ok: false, erreur: acces.enrolement.tropRapide };
+  try {
+    return await demanderLecture(id.data);
+  } catch (erreur) {
+    console.error("Échec d'une demande de lecture d'une badgeuse", { type: erreur instanceof Error ? erreur.name : "inconnu" });
+    return { ok: false, erreur: erreurs.echec };
+  }
+}
+
+/** Badge et doigts de l'employé sur les badgeuses. */
 export async function lireEnrolementsEmploye(employeId: unknown): Promise<Resultat<EnrolementsEmploye>> {
   if (!(await utilisateurAutorise())) return { ok: false, erreur: erreurs.droits };
   const id = z.uuid().safeParse(employeId);

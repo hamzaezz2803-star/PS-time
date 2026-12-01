@@ -86,12 +86,10 @@ export function FicheEmploye({ employe }: { employe: EmployeDetail }) {
       <Section titre={textes.ongletBiometrie}>
         <Element libelle={acces.empreintes} valeur={employe.acces.doigts.length > 0 ? employe.acces.doigts.map(nomDoigt).join(", ") : null} />
       </Section>
-      {employe.acces.doigts.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h3 className="text-base font-semibold text-marine">{acces.enrolement.titre}</h3>
-          <EnrolementDoigts employeId={employe.id} doigts={employe.acces.doigts} />
-        </section>
-      )}
+      <section className="flex flex-col gap-3">
+        <h3 className="text-base font-semibold text-marine">{acces.enrolement.titre}</h3>
+        <EnrolementDoigts employeId={employe.id} doigts={employe.acces.doigts} />
+      </section>
       <section className="flex flex-col gap-3">
         <h3 className="text-base font-semibold text-marine">{textes.ongletInformations}</h3>
         {employe.informations.length === 0 ? (

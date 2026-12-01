@@ -8,6 +8,8 @@ const LONGUEUR_MAX_NOM = 24;
 /** Numéros des commandes d'enregistrement de doigt, loin de ceux des envois d'employés. */
 const PREMIER_NUMERO_ENROLEMENT = 500_000_000;
 const COMMANDES_PAR_ENROLEMENT = 3;
+/** Numéros des commandes de lecture (identifiants.ts), au-dessus de tous les autres. */
+export const PREMIER_NUMERO_LECTURE = 900_000_000;
 /** Plage horaire 1 et porte 1 de l'appareil : sans cette permission, un passage reconnu est refusé. */
 const PERMISSION = "AuthorizeTimezoneId=1\tAuthorizeDoorId=1\tDevID=1";
 
@@ -55,7 +57,7 @@ export function commandesEnvoi(numeroEnvoi: number, numero: string, nom: string)
 export type RetourCommande = { numeroEnvoi: number; partie: "fiche" | "permission"; code: number };
 
 /** Réponses de la badgeuse : « ID=12&Return=0&CMD=DATA UPDATE », une par ligne. */
-function lireReponses(corps: string): { id: number; code: number }[] {
+export function lireReponses(corps: string): { id: number; code: number }[] {
   const reponses: { id: number; code: number }[] = [];
   for (const ligne of corps.split(/\r?\n/)) {
     const champs = new URLSearchParams(ligne.trim());
@@ -95,25 +97,6 @@ export function commandesEnrolement(numeroDemande: number, numero: string, nom: 
     `C:${id + 2}:ENROLL_FP PIN=${numero}\tFID=${doigt}\tRETRY=3\tOVERWRITE=1`,
   ];
 }
-
-/** Lecture : toujours les mêmes numéros de commande, au-dessus de tous les autres. */
-const PREMIER_NUMERO_LECTURE = 900_000_000;
-const LECTURES = [
-  { partie: "badges", commande: "DATA QUERY tablename=user,fielddesc=Pin\tCardNo,filter=*" },
-  { partie: "empreintes", commande: "DATA QUERY tablename=templatev10,fielddesc=Pin\tFingerID,filter=*" },
-] as const;
-
-export type PartieLecture = (typeof LECTURES)[number]["partie"];
-
-/** Demande qui a un badge et quels doigts sont enregistrés : ni mot de passe, ni empreinte demandés. */
-export const commandesLecture = (): string[] => LECTURES.map(({ commande }, rang) => `C:${PREMIER_NUMERO_LECTURE + rang}:${commande}`);
-
-/** Parties que la badgeuse a fini de lire ; un refus (code négatif) est écarté. */
-export const lireRetoursLecture = (corps: string): { partie: PartieLecture; code: number }[] =>
-  lireReponses(corps).flatMap(({ id, code }) => {
-    const lecture = LECTURES[id - PREMIER_NUMERO_LECTURE];
-    return lecture ? [{ partie: lecture.partie, code }] : [];
-  });
 
 export type RetourEnrolement = { numero: number; code: number };
 

@@ -1,12 +1,13 @@
 import "server-only";
 
 import { and, asc, eq, gt, isNotNull, isNull, max, or } from "drizzle-orm";
-import { DELAI_BADGEUSE_EN_LIGNE_MS, DELAI_ENROLEMENT_MS, DUREE_ENROLEMENT_MS, type Doigt } from "@/lib/constantes";
+import { DELAI_BADGEUSE_EN_LIGNE_MS, DELAI_ENROLEMENT_MS, DELAI_LECTURE_BADGEUSE_MS, DUREE_ENROLEMENT_MS, type Doigt } from "@/lib/constantes";
 import { estEnLigne } from "@/lib/metier/badgeuses/adms";
 import { commandesEnrolement, nomPourBadgeuse, numeroSurBadgeuse, statutEnrolement, type RetourEnrolement } from "@/lib/metier/badgeuses/envoi-employes";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import type { EnrolementsEmploye, Resultat } from "@/types";
 import { obtenirBase } from "./base";
+import { demanderLecture, elementsDeLEmploye } from "./badgeuses-identifiants";
 import { badgeuses, employes, enrolementsBadgeuses } from "./schema";
 
 const textes = TEXTES_PERSONNES.acces.enrolement;
@@ -92,24 +93,36 @@ export async function noterEnrolements(badgeuseId: string, retours: readonly Ret
       .update(enrolementsBadgeuses)
       .set({ code })
       .where(and(eq(enrolementsBadgeuses.badgeuseId, badgeuseId), eq(enrolementsBadgeuses.numero, numero), isNotNull(enrolementsBadgeuses.envoyeLe)));
+    if (code === 0) await demanderLecture(badgeuseId);
     console.info("Réponse d'une badgeuse à l'enregistrement d'un doigt", { badgeuse: badgeuseId, numero, code });
   }
 }
 
-/** Badgeuses autorisées et état de chaque doigt demandé pour un employé. */
+/** Badgeuses autorisées, ce qu'elles ont en mémoire et état de chaque doigt demandé pour un employé. */
 export async function lireEnrolements(employeId: string): Promise<EnrolementsEmploye> {
   const base = obtenirBase();
   const maintenant = new Date();
-  const [lesBadgeuses, demandes] = await Promise.all([
+  const [lesBadgeuses, demandes, elements] = await Promise.all([
     base.select().from(badgeuses).where(eq(badgeuses.estAutorisee, true)).orderBy(asc(badgeuses.numeroSerie)).limit(50),
     base.select().from(enrolementsBadgeuses).where(eq(enrolementsBadgeuses.employeId, employeId)),
+    elementsDeLEmploye(employeId),
   ]);
   return {
-    badgeuses: lesBadgeuses.map((badgeuse) => ({
-      id: badgeuse.id,
-      nom: textes.badgeuse(badgeuse.modele, badgeuse.adresse),
-      estEnLigne: estEnLigne(badgeuse.dernierContactLe, maintenant, DELAI_BADGEUSE_EN_LIGNE_MS),
-    })),
+    badgeuses: lesBadgeuses.map((badgeuse) => {
+      const presents = elements.filter((ligne) => ligne.badgeuseId === badgeuse.id).map((ligne) => ligne.element);
+      const { lectureEnvoyeeLe: envoyeeLe, lectureTermineeLe: termineeLe } = badgeuse;
+      const enLigne = estEnLigne(badgeuse.dernierContactLe, maintenant, DELAI_BADGEUSE_EN_LIGNE_MS);
+      const sansReponse = envoyeeLe === null || ((termineeLe === null || termineeLe < envoyeeLe) && envoyeeLe > recent(DELAI_LECTURE_BADGEUSE_MS));
+      return {
+        id: badgeuse.id,
+        nom: textes.badgeuse(badgeuse.modele, badgeuse.adresse),
+        estEnLigne: enLigne,
+        lueLe: termineeLe?.toISOString() ?? null,
+        lectureEnCours: enLigne && sansReponse,
+        aBadge: presents.includes("badge"),
+        doigts: presents.filter((element) => element !== "badge").map(Number).sort((a, b) => a - b),
+      };
+    }),
     doigts: demandes.map((demande) => ({
       badgeuseId: demande.badgeuseId,
       doigt: demande.doigt,
@@ -118,11 +131,14 @@ export async function lireEnrolements(employeId: string): Promise<EnrolementsEmp
   };
 }
 
-/** Doigts déjà enregistrés ou demandés pour un employé, toutes badgeuses (jamais redemandés seuls). */
+/** Doigts déjà présents sur une badgeuse, enregistrés ou demandés pour un employé, toutes badgeuses (jamais redemandés seuls). */
 export async function doigtsDejaDemandes(employeId: string): Promise<Set<number>> {
-  const lignes = await obtenirBase()
-    .select({ doigt: enrolementsBadgeuses.doigt })
-    .from(enrolementsBadgeuses)
-    .where(and(eq(enrolementsBadgeuses.employeId, employeId), or(eq(enrolementsBadgeuses.code, 0), gt(enrolementsBadgeuses.demandeLe, recent(DELAI_ENROLEMENT_MS)))));
-  return new Set(lignes.map((ligne) => ligne.doigt));
+  const [demandes, elements] = await Promise.all([
+    obtenirBase()
+      .select({ doigt: enrolementsBadgeuses.doigt })
+      .from(enrolementsBadgeuses)
+      .where(and(eq(enrolementsBadgeuses.employeId, employeId), or(eq(enrolementsBadgeuses.code, 0), gt(enrolementsBadgeuses.demandeLe, recent(DELAI_ENROLEMENT_MS))))),
+    elementsDeLEmploye(employeId),
+  ]);
+  return new Set([...demandes.map((ligne) => ligne.doigt), ...elements.filter(({ element }) => element !== "badge").map(({ element }) => Number(element))]);
 }
