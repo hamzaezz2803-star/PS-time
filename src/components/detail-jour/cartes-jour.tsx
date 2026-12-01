@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CalendarClock, Camera, ClipboardList, Hand, MapPin, ScanLine, Smartphone, Sparkles } from "lucide-react";
+import { CalendarClock, Camera, ClipboardList, Hand, MapPin, Smartphone, Sparkles } from "lucide-react";
 import { PastilleEtat } from "@/components/exceptions/pastille-etat";
 import { ResultatPointage } from "@/components/exceptions/resultat-pointage";
 import { Pastille } from "@/components/ui/pastille";
@@ -10,6 +10,7 @@ import { formaterMinutes } from "@/lib/metier/compteurs/format";
 import { heureLisible } from "@/lib/metier/programme";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 import type { DetailJour } from "@/types";
+import { MoyenPointageBadgeuse } from "./moyen-pointage";
 import { AjoutPointageJour, SuppressionPointageJour } from "./correction-pointages";
 
 const textes = TEXTES_DETAIL_JOUR;
