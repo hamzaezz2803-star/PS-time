@@ -16,7 +16,7 @@ import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import { schemaAdresseBadgeuse } from "@/lib/validation/badgeuses";
 import type { EtatFormulaire, Resultat } from "@/types";
 
-const { recherche, ajout, messages, droits, connues } = TEXTES_APPAREILS;
+const { recherche, messages, droits, connues } = TEXTES_APPAREILS;
 const schemaIds = z.array(z.uuid()).min(1).max(200);
 const libelleBadgeuse = ({ modele, numeroSerie }: { modele: string | null; numeroSerie: string }) => [modele, `n° ${numeroSerie}`].filter(Boolean).join(" · ");
 const schemaAutorisation = z.object({ id: z.uuid(), estAutorisee: z.boolean() });
@@ -48,7 +48,7 @@ export async function verifierBadgeuse(adresse: unknown): Promise<Resultat<EtatB
   const utilisateur = await verifierAcces();
   if (!utilisateur) return { ok: false, erreur: droits };
   const lue = schemaAdresseBadgeuse.safeParse(adresse);
-  if (!lue.success) return { ok: false, erreur: ajout.invalide };
+  if (!lue.success) return { ok: false, erreur: connues.adresse.refus.invalide };
   if (!limiteActions.autoriser(utilisateur.identifiant, Date.now())) return { ok: false, erreur: messages.tropRapide };
   return { ok: true, donnees: await lireEtatBadgeuse(lue.data) };
 }
@@ -57,7 +57,7 @@ export async function synchroniserUneBadgeuse(adresse: unknown): Promise<Resulta
   const utilisateur = await verifierAcces();
   if (!utilisateur) return { ok: false, erreur: droits };
   const lue = schemaAdresseBadgeuse.safeParse(adresse);
-  if (!lue.success) return { ok: false, erreur: ajout.invalide };
+  if (!lue.success) return { ok: false, erreur: connues.adresse.refus.invalide };
   if (!limiteActions.autoriser(utilisateur.identifiant, Date.now())) return { ok: false, erreur: messages.tropRapide };
 
   const { etat, heureReglee } = await synchroniserBadgeuse(lue.data);

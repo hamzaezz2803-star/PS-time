@@ -24,30 +24,15 @@ export const TEXTES_APPAREILS = {
   chargement: "Chargement des badgeuses...",
   droits: "Cette page est réservée au super administrateur.",
 
-  reseau: {
-    titre: "Réseau du serveur",
-    aucun: "Le serveur n'est relié à aucun réseau privé (10.x, 172.16 à 31.x, 192.168.x) : la recherche automatique est impossible.",
-    serveur: "Serveur",
-    plage: (reseau: string, longueur: number) => `${reseau}/${longueur}`,
-    reduit: "Grand réseau : seules les 254 adresses voisines du serveur sont parcourues.",
-  },
-
   recherche: {
     bouton: "Rechercher les badgeuses",
-    relancer: "Relancer la recherche",
     enCours: "Recherche sur le réseau...",
     enCoursDetail: "Chaque adresse du réseau est essayée. Cela prend quelques secondes.",
     resultat: (nombre: number) => (nombre === 0 ? "Aucune badgeuse trouvée." : `${pluriel(nombre, "badgeuse")} trouvée${nombre > 1 ? "s" : ""}.`),
+    impossible: "Le serveur n'est relié à aucun réseau privé (10.x, 172.16 à 31.x, 192.168.x) : la recherche est impossible.",
     tropRapide: "Trop de recherches à la suite. Patientez une minute.",
     echec: "La recherche a échoué. Réessayez dans un instant.",
     derniere: (heure: string) => `Dernière recherche à ${heure}`,
-  },
-
-  ajout: {
-    titre: "Badgeuse sur un autre réseau ?",
-    libelle: "Adresse IP de la badgeuse",
-    bouton: "Tester l'adresse",
-    invalide: "Saisissez une adresse IP privée valable, par exemple 192.168.1.201.",
   },
 
   vide: {
@@ -123,7 +108,6 @@ export const TEXTES_APPAREILS = {
     commandesEffacees: "Commandes en attente effacées.",
     lectureDemandee: "Lecture demandée.",
     enAttente: "en attente",
-    vide: "Aucune badgeuse reliée",
     adresse: {
       modifier: (nom: string) => `Modifier l'adresse IP de ${nom}`,
       titre: "Adresse IP de la badgeuse",

@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { TableauBadgeuses } from "@/components/badgeuses/tableau-badgeuses";
 import { GestionBadgeuses } from "@/components/badgeuses/gestion-badgeuses";
-import { PanneauReseau } from "@/components/badgeuses/panneau-reseau";
 import { Chargement } from "@/components/ui/chargement";
 import { EnTetePage } from "@/components/ui/en-tete-page";
 import { MessageErreur } from "@/components/ui/message-erreur";
@@ -17,34 +15,40 @@ export const metadata: Metadata = { title: textes.titrePage };
 export default function PageAppareils() {
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6">
-      <EnTetePage titre={textes.titrePage} />
-      <Suspense fallback={<Chargement message={textes.chargement} />}>
+      <Suspense
+        fallback={
+          <>
+            <EnTetePage titre={textes.titrePage} />
+            <Chargement message={textes.chargement} />
+          </>
+        }
+      >
         <ContenuAppareils />
       </Suspense>
     </div>
   );
 }
 
+/** Page sans contenu : titre et message. */
+function PageEnErreur({ message }: { message: string }) {
+  return (
+    <>
+      <EnTetePage titre={textes.titrePage} />
+      <MessageErreur message={message} className="text-base" />
+    </>
+  );
+}
+
 async function ContenuAppareils() {
   // Réservé au super administrateur : vérifié ici et dans chaque action, jamais seulement dans le menu.
   const utilisateur = await obtenirUtilisateurPourEspace();
-  if (!utilisateur.estSuperAdmin) return <MessageErreur message={textes.droits} className="text-base" />;
-  const reseaux = reseauxDuServeur();
+  if (!utilisateur.estSuperAdmin) return <PageEnErreur message={textes.droits} />;
   let connues;
   try {
     connues = await listerBadgeusesConnues();
   } catch (erreur) {
     console.error("Échec de la lecture des badgeuses", { type: erreur instanceof Error ? erreur.name : "inconnu" });
-    return <MessageErreur message={textes.messages.echec} className="text-base" />;
+    return <PageEnErreur message={textes.messages.echec} />;
   }
-  return (
-    <>
-      <TableauBadgeuses badgeuses={connues} />
-      <GestionBadgeuses
-        rechercheImpossible={reseaux.length === 0}
-        adressesConnues={connues.map((badgeuse) => badgeuse.adresse)}
-        panneaux={<PanneauReseau reseaux={reseaux} />}
-      />
-    </>
-  );
+  return <GestionBadgeuses rechercheImpossible={reseauxDuServeur().length === 0} connues={connues} />;
 }

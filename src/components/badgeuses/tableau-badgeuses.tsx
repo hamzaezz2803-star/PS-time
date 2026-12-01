@@ -66,46 +66,40 @@ export function TableauBadgeuses({ badgeuses }: { badgeuses: readonly BadgeuseCo
         <span className="rounded-md bg-ciel px-2 py-0.5 text-sm font-medium tabular-nums text-marine">{textes.total(badgeuses.length)}</span>
       </div>
 
-      {badgeuses.length === 0 ? (
-        <p className="px-6 py-10 text-center text-base font-semibold text-texte">{textes.vide}</p>
-      ) : (
-        <>
-          <BarreBadgeuses selection={selection} estOccupe={enCours} onAction={agir} />
-          <div aria-live="polite" className="px-4 sm:px-5 [&:not(:empty)]:py-3">
-            {retour.succes && <MessageSucces message={retour.succes.message} />}
-            {retour.message && <MessageErreur message={retour.message} />}
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-sm">
-              <thead className="border-y border-bordure bg-fond text-texte-secondaire">
-                <tr>
-                  <th scope="col" className="w-11 ps-2">
-                    <CaseLigne libelle={textes.toutChoisir} estCochee={toutes} surChangement={() => setChoisies(toutes ? new Set() : new Set(badgeuses.map(({ id }) => id)))} />
-                  </th>
-                  {Object.entries(textes.colonnes).map(([cle, titre]) => (
-                    <th key={cle} scope="col" className={`whitespace-nowrap px-2.5 py-2.5 font-semibold ${ALIGNES_A_DROITE.includes(cle) ? "text-end" : "text-start"} ${cle === "actions" ? "md:sticky md:end-0 bg-fond" : ""}`}>
-                      {cle === "actions" ? <span className="sr-only">{titre}</span> : titre}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-bordure">
-                {badgeuses.map((badgeuse) => (
-                  <LigneBadgeuse
-                    key={badgeuse.id}
-                    badgeuse={badgeuse}
-                    caseACocher={(nom) => <CaseLigne libelle={textes.choisir(nom)} estCochee={choisies.has(badgeuse.id)} surChangement={() => basculer(badgeuse.id)} />}
-                    estChoisie={choisies.has(badgeuse.id)}
-                    onModifier={() => setFenetre({ type: "adresse", badgeuse })}
-                    onSupprimer={() => setFenetre({ type: "suppression", ids: [badgeuse.id] })}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Alertes badgeuses={badgeuses} />
-        </>
-      )}
+      <BarreBadgeuses selection={selection} estOccupe={enCours} onAction={agir} />
+      <div aria-live="polite" className="px-4 sm:px-5 [&:not(:empty)]:py-3">
+        {retour.succes && <MessageSucces message={retour.succes.message} />}
+        {retour.message && <MessageErreur message={retour.message} />}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-start text-sm">
+          <thead className="border-y border-bordure bg-fond text-texte-secondaire">
+            <tr>
+              <th scope="col" className="w-11 ps-2">
+                <CaseLigne libelle={textes.toutChoisir} estCochee={toutes} surChangement={() => setChoisies(toutes ? new Set() : new Set(badgeuses.map(({ id }) => id)))} />
+              </th>
+              {Object.entries(textes.colonnes).map(([cle, titre]) => (
+                <th key={cle} scope="col" className={`whitespace-nowrap px-2.5 py-2.5 font-semibold ${ALIGNES_A_DROITE.includes(cle) ? "text-end" : "text-start"} ${cle === "actions" ? "md:sticky md:end-0 bg-fond" : ""}`}>
+                  {cle === "actions" ? <span className="sr-only">{titre}</span> : titre}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-bordure">
+            {badgeuses.map((badgeuse) => (
+              <LigneBadgeuse
+                key={badgeuse.id}
+                badgeuse={badgeuse}
+                caseACocher={(nom) => <CaseLigne libelle={textes.choisir(nom)} estCochee={choisies.has(badgeuse.id)} surChangement={() => basculer(badgeuse.id)} />}
+                estChoisie={choisies.has(badgeuse.id)}
+                onModifier={() => setFenetre({ type: "adresse", badgeuse })}
+                onSupprimer={() => setFenetre({ type: "suppression", ids: [badgeuse.id] })}
+              />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Alertes badgeuses={badgeuses} />
 
       <FenetreModale
         ouverte={fenetre !== null}

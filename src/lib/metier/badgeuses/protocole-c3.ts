@@ -11,6 +11,9 @@ const TAILLE_PIED = 3;
 /** Session et numéro de requête, en tête du contenu une fois connecté. */
 const TAILLE_SESSION = 4;
 
+/** Numéro attendu pour la première requête : un autre reçoit une réponse vide. */
+const PREMIERE_REQUETE = 0xfefe;
+
 export const COMMANDES_C3 = { connecter: 0x76, deconnecter: 0x02, configuration: 0x06, lire: 0x08 } as const;
 export const REPONSE_C3_OK = 0xc8;
 
@@ -47,7 +50,7 @@ export function lireTrame(octets: Uint8Array): ReponseC3 | "incomplet" | null {
 }
 
 /** Numéro de session donné à la connexion. */
-export const lireSession = (contenu: Uint8Array): SessionC3 | null => (contenu.length >= 2 ? { numero: contenu[0] | (contenu[1] << 8), requete: 0 } : null);
+export const lireSession = (contenu: Uint8Array): SessionC3 | null => (contenu.length >= 2 ? { numero: contenu[0] | (contenu[1] << 8), requete: PREMIERE_REQUETE } : null);
 
 export type TableC3 = { numero: number; champs: ReadonlyMap<string, { numero: number; estEntier: boolean }> };
 

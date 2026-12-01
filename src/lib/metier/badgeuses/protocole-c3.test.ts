@@ -16,7 +16,7 @@ test("une trame construite se relit ; abîmée ou étrangère, elle est refusée
 });
 
 test("la session et le numéro de requête précèdent les données", () => {
-  assert.deepEqual(lireSession(Uint8Array.from([0x34, 0x12, 0, 0])), { numero: 0x1234, requete: 0 });
+  assert.deepEqual(lireSession(Uint8Array.from([0x34, 0x12, 0, 0])), { numero: 0x1234, requete: 0xfefe });
   const trame = lireTrame(construireTrame(COMMANDES_C3.lire, [7], { numero: 0x1234, requete: 2 }));
   assert.ok(trame && trame !== "incomplet");
   assert.deepEqual([...trame.contenu], [0x34, 0x12, 2, 0, 7]);

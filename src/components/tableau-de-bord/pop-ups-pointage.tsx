@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Fingerprint, X } from "lucide-react";
 import { BoutonIcone } from "@/components/ui/bouton-icone";
 import { DUREE_POP_UP_POINTAGE_MS, POP_UPS_POINTAGE_MAX } from "@/lib/constantes";
@@ -17,6 +18,7 @@ const sansAbonnement = () => () => {};
 export function PopUpsPointage({ notifications }: { notifications: readonly Notification[] | null }) {
   // Faux sur le serveur et à l'hydratation, puis vrai : le portail n'existe que dans le navigateur.
   const estMonte = useSyncExternalStore(sansAbonnement, () => true, () => false);
+  const routeur = useRouter();
   const [affichees, setAffichees] = useState<Notification[]>([]);
   // Celles déjà là à l'ouverture de la page ne s'affichent pas : seulement les suivantes.
   const connues = useRef<Set<string> | null>(null);
@@ -25,8 +27,11 @@ export function PopUpsPointage({ notifications }: { notifications: readonly Noti
     if (!notifications) return;
     const nouvelles = nouveauxPointages(notifications, connues.current);
     connues.current = new Set(notifications.map((notification) => notification.id));
-    if (nouvelles.length > 0) setAffichees((actuelles) => [...nouvelles, ...actuelles].slice(0, POP_UPS_POINTAGE_MAX));
-  }, [notifications]);
+    if (nouvelles.length === 0) return;
+    setAffichees((actuelles) => [...nouvelles, ...actuelles].slice(0, POP_UPS_POINTAGE_MAX));
+    // La page ouverte (tableau de bord, Détail jour) montre aussitôt le nouveau pointage.
+    routeur.refresh();
+  }, [notifications, routeur]);
 
   const fermer = (id: string) => setAffichees((actuelles) => actuelles.filter((notification) => notification.id !== id));
 
