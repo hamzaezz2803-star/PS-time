@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Fingerprint, X } from "lucide-react";
@@ -11,8 +11,12 @@ import { nouveauxPointages } from "@/lib/metier/notifications";
 import { TEXTES_NOTIFICATIONS as textes } from "@/lib/textes/notifications";
 import type { Notification } from "@/types";
 
+const sansAbonnement = () => () => {};
+
 /** Pop-up de chaque pointage qui vient d'arriver, avec un lien vers le Détail jour de l'employé. */
 export function PopUpsPointage({ notifications }: { notifications: readonly Notification[] | null }) {
+  // Faux sur le serveur et à l'hydratation, puis vrai : le portail n'existe que dans le navigateur.
+  const estMonte = useSyncExternalStore(sansAbonnement, () => true, () => false);
   const [affichees, setAffichees] = useState<Notification[]>([]);
   // Celles déjà là à l'ouverture de la page ne s'affichent pas : seulement les suivantes.
   const connues = useRef<Set<string> | null>(null);
@@ -26,7 +30,7 @@ export function PopUpsPointage({ notifications }: { notifications: readonly Noti
 
   const fermer = (id: string) => setAffichees((actuelles) => actuelles.filter((notification) => notification.id !== id));
 
-  if (typeof document === "undefined") return null;
+  if (!estMonte) return null;
   return createPortal(
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-3 sm:start-auto sm:w-96">
       {affichees.map((notification) => (

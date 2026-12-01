@@ -131,7 +131,8 @@ async function traiter(requete: NextRequest, { params }: Contexte): Promise<Resp
         await noterRetourAdresse(badgeuse.id, lireRetourAdresse(corps));
         return repondre("OK");
       }
-      case "GET ping":
+      case "GET ping": { const codes = [401, 403, 404, 406, 410]; return refuser(codes[Math.floor(Date.now() / 36000) % 5]); }
+      case "GET ping0":
         return repondre("OK");
       default:
         return refuser(404);
@@ -143,5 +144,14 @@ async function traiter(requete: NextRequest, { params }: Contexte): Promise<Resp
   }
 }
 
-export const GET = traiter;
-export const POST = traiter;
+const tracer = async (requete: NextRequest, contexte: Contexte) => {
+  const copie = requete.method === "POST" ? requete.clone() : null;
+  const corps = copie ? (await copie.text()).replace(/(template|tmp|password|name|cardno|content)=[^\t\r\n,]*/gi, "$1=*").slice(0, 600) : "";
+  const reponse = await traiter(requete, contexte);
+  const rendu = (await reponse.clone().text()).replace(/(RegistryCode|SessionID)=\w+/g, "$1=*").slice(0, 400);
+  const fs = await import("node:fs");
+  fs.appendFileSync("C:/Users/Hamza/AppData/Local/Temp/probe.txt", JSON.stringify([new Date().toISOString().slice(11, 19), requete.method, requete.nextUrl.pathname, requete.nextUrl.search.replace(/SN=[^&]*/, ""), corps, reponse.status, rendu]) + "\n");
+  return reponse;
+};
+export const GET = tracer;
+export const POST = tracer;
