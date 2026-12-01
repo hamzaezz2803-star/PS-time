@@ -381,6 +381,8 @@ export const RECHERCHES_BADGEUSES_PAR_MINUTE = 4;
 export const ACTIONS_BADGEUSE_PAR_MINUTE = 30;
 /** Mode ADMS : une badgeuse est en ligne si elle a appelé le serveur depuis moins de deux minutes. */
 export const DELAI_BADGEUSE_EN_LIGNE_MS = 120_000;
+/** Actualisation de la page Badgeuses (page visible). */
+export const ACTUALISATION_BADGEUSES_MS = 15_000;
 /** Le dernier appel d'une badgeuse est réécrit en base au plus une fois par période. */
 export const ECRITURE_CONTACT_BADGEUSE_MS = 20_000;
 /** Appels d'une même adresse par minute, et taille d'un envoi lu, au plus. */

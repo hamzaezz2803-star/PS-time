@@ -18,11 +18,22 @@ const textes = TEXTES_APPAREILS;
  * Recherche et liste des badgeuses. Rien n'est enregistré : la liste vit dans la page et
  * se relit sur le réseau à chaque recherche.
  */
-export function GestionBadgeuses({ rechercheImpossible, panneaux }: { rechercheImpossible: boolean; panneaux: ReactNode }) {
-  const [badgeuses, setBadgeuses] = useState<EtatBadgeuse[]>([]);
+export function GestionBadgeuses({
+  rechercheImpossible,
+  adressesConnues,
+  panneaux,
+}: {
+  rechercheImpossible: boolean;
+  /** Badgeuses déjà montrées au-dessus : muettes sur le port 4370, elles ne sont pas répétées. */
+  adressesConnues: readonly string[];
+  panneaux: ReactNode;
+}) {
+  const [trouvees, setBadgeuses] = useState<EtatBadgeuse[]>([]);
   const [derniere, setDerniere] = useState<Date | null>(null);
   const [erreur, setErreur] = useState<string>();
   const [enCours, demarrer] = useTransition();
+
+  const badgeuses = trouvees.filter((badgeuse) => badgeuse.statut !== "muette" || !adressesConnues.includes(badgeuse.adresse));
 
   const rechercher = () => {
     setErreur(undefined);
@@ -49,7 +60,7 @@ export function GestionBadgeuses({ rechercheImpossible, panneaux }: { rechercheI
               {textes.liste.titre}
             </h2>
             <p className="text-sm text-texte-secondaire" aria-live="polite">
-              {enCours ? textes.recherche.enCours : derniere ? `${textes.recherche.resultat(badgeuses.length)} ${textes.recherche.derniere(formaterHeure(derniere))}` : textes.vide.avant}
+              {enCours ? textes.recherche.enCours : derniere ? `${textes.recherche.resultat(trouvees.length)} ${textes.recherche.derniere(formaterHeure(derniere))}` : textes.vide.avant}
             </p>
           </div>
           <Bouton onClick={rechercher} disabled={enCours || rechercheImpossible} className="w-full sm:w-auto">
@@ -68,7 +79,7 @@ export function GestionBadgeuses({ rechercheImpossible, panneaux }: { rechercheI
               <CarteBadgeuse key={badgeuse.adresse} badgeuse={badgeuse} surMiseAJour={mettreAJour} />
             ))}
           </ul>
-        ) : (
+        ) : adressesConnues.length > 0 ? null : (
           <>
             <EtatVide apresRecherche={derniere !== null} />
             <ExempleBadgeuse />

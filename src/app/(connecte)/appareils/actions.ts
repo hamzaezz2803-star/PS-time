@@ -1,17 +1,21 @@
 "use server";
 
+import { refresh } from "next/cache";
+import { z } from "zod";
 import { tracer } from "@/lib/actions/notifier";
 import { ACTIONS_BADGEUSE_PAR_MINUTE, CHEMIN_APPAREILS, RECHERCHES_BADGEUSES_PAR_MINUTE } from "@/lib/constantes";
 import { lireEtatBadgeuse, rechercherBadgeuses, synchroniserBadgeuse } from "@/lib/donnees/badgeuses";
+import { changerAutorisationBadgeuse } from "@/lib/donnees/badgeuses-adms";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import type { EtatBadgeuse } from "@/lib/metier/badgeuses/etat";
 import type { ReseauLocal } from "@/lib/metier/badgeuses/reseau";
 import { creerLimiteur } from "@/lib/metier/limiteur";
 import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import { schemaAdresseBadgeuse } from "@/lib/validation/badgeuses";
-import type { Resultat } from "@/types";
+import type { EtatFormulaire, Resultat } from "@/types";
 
-const { recherche, ajout, messages, droits } = TEXTES_APPAREILS;
+const { recherche, ajout, messages, droits, connues } = TEXTES_APPAREILS;
+const schemaAutorisation = z.object({ id: z.uuid(), estAutorisee: z.boolean() });
 // Une recherche parcourt tout le réseau : peu par minute, pour toute l'installation.
 const limiteRecherches = creerLimiteur(RECHERCHES_BADGEUSES_PAR_MINUTE, 60_000);
 const limiteActions = creerLimiteur(ACTIONS_BADGEUSE_PAR_MINUTE, 60_000);
@@ -60,4 +64,23 @@ export async function synchroniserUneBadgeuse(adresse: unknown): Promise<Resulta
   await tracer("modification", "badgeuse", TEXTES_APPAREILS.historique(etat.adresse, etat.numeroSerie), CHEMIN_APPAREILS);
   const heure = etat.heureAppareil ? TEXTES_APPAREILS.heureLisible(etat.heureAppareil) : "";
   return { ok: true, donnees: { etat, reussi: true, message: messages.synchronisee(heure) } };
+}
+
+/** Autorise ou non une badgeuse à envoyer des pointages. */
+export async function changerAutorisation(id: unknown, estAutorisee: unknown): Promise<EtatFormulaire> {
+  if (!(await verifierAcces())) return { message: droits };
+  const choix = schemaAutorisation.safeParse({ id, estAutorisee });
+  if (!choix.success) return { message: connues.introuvable };
+  let badgeuse;
+  try {
+    badgeuse = await changerAutorisationBadgeuse(choix.data.id, choix.data.estAutorisee);
+  } catch (erreur) {
+    console.error("Échec de l'autorisation d'une badgeuse", { type: erreur instanceof Error ? erreur.name : "inconnu" });
+    return { message: messages.echec };
+  }
+  refresh();
+  if (!badgeuse) return { message: connues.introuvable };
+  const libelle = [badgeuse.modele, `n° ${badgeuse.numeroSerie}`].filter(Boolean).join(" · ");
+  await tracer(choix.data.estAutorisee ? "creation" : "suppression", "badgeuse", libelle, CHEMIN_APPAREILS);
+  return { succes: { message: choix.data.estAutorisee ? connues.autorisee : connues.retiree, idSelectionne: choix.data.id } };
 }

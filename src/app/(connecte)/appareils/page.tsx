@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { BadgeusesConnues } from "@/components/badgeuses/badgeuses-connues";
 import { GestionBadgeuses } from "@/components/badgeuses/gestion-badgeuses";
 import { PanneauReseau } from "@/components/badgeuses/panneau-reseau";
 import { Chargement } from "@/components/ui/chargement";
 import { EnTetePage } from "@/components/ui/en-tete-page";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { reseauxDuServeur } from "@/lib/donnees/badgeuses";
+import { listerBadgeusesConnues } from "@/lib/donnees/badgeuses-adms";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { TEXTES_APPAREILS as textes } from "@/lib/textes/appareils";
 
 export const metadata: Metadata = { title: textes.titrePage };
 
-/** Appareils > Badgeuses : détection sur le réseau local et synchronisation, rien en base. */
+/** Appareils > Badgeuses : badgeuses reliées (ADMS, en base) et détection sur le réseau local (rien en base). */
 export default function PageAppareils() {
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6">
@@ -28,5 +30,21 @@ async function ContenuAppareils() {
   const utilisateur = await obtenirUtilisateurPourEspace();
   if (!utilisateur.estSuperAdmin) return <MessageErreur message={textes.droits} className="text-base" />;
   const reseaux = reseauxDuServeur();
-  return <GestionBadgeuses rechercheImpossible={reseaux.length === 0} panneaux={<PanneauReseau reseaux={reseaux} />} />;
+  let connues;
+  try {
+    connues = await listerBadgeusesConnues();
+  } catch (erreur) {
+    console.error("Échec de la lecture des badgeuses", { type: erreur instanceof Error ? erreur.name : "inconnu" });
+    return <MessageErreur message={textes.messages.echec} className="text-base" />;
+  }
+  return (
+    <>
+      <BadgeusesConnues badgeuses={connues} />
+      <GestionBadgeuses
+        rechercheImpossible={reseaux.length === 0}
+        adressesConnues={connues.map((badgeuse) => badgeuse.adresse)}
+        panneaux={<PanneauReseau reseaux={reseaux} />}
+      />
+    </>
+  );
 }

@@ -501,3 +501,18 @@ export type EvenementDroit = { id: string; code: string; nom: string };
 
 /** Réponse de la route d'import d'une sauvegarde (Administration > Sauvegarde). */
 export type ReponseImportSauvegarde = { ok: true; message: string; reconnexion: boolean } | { ok: false; message: string };
+
+/** Badgeuse qui appelle le serveur (mode ADMS), dates en ISO. */
+export type BadgeuseConnue = {
+  id: string;
+  numeroSerie: string;
+  modele: string | null;
+  version: string | null;
+  adresse: string;
+  estAutorisee: boolean;
+  estEnLigne: boolean;
+  dernierContactLe: string;
+  dernierPassageLe: string | null;
+  badgeInconnu: string | null;
+  badgeInconnuLe: string | null;
+};

@@ -61,7 +61,7 @@ export const TEXTES_APPAREILS = {
   },
 
   liste: {
-    titre: "Badgeuses détectées",
+    titre: "Badgeuses détectées sur le réseau",
     sansNom: "Badgeuse ZKTeco",
     adresse: "Adresse IP",
     numeroSerie: "N° de série",
@@ -91,6 +91,21 @@ export const TEXTES_APPAREILS = {
     injoignable: "La badgeuse ne répond plus. Vérifiez qu'elle est allumée et reliée au réseau.",
     non_reconnue: "Un appareil répond à cette adresse, mais pas comme une badgeuse ZKTeco.",
   } satisfies Record<StatutBadgeuse, string>,
+
+  connues: {
+    titre: "Badgeuses reliées à PS Time",
+    aAutoriser: "À autoriser",
+    horsLigne: "Hors ligne",
+    dernierAppel: "Dernier appel",
+    dernierPassage: "Dernier pointage reçu",
+    aucunPassage: "Aucun",
+    quand: (date: string, heure: string) => `${date}, ${heure}`,
+    badgeInconnu: (numero: string, quand: string) => `Le badge ${numero} (${quand}) n'est celui d'aucun employé : pointage non enregistré.`,
+    autorisation: { actif: "Autorisée", inactif: "Non autorisée", activer: "Autoriser cette badgeuse", desactiver: "Retirer l'autorisation de cette badgeuse" },
+    introuvable: "Cette badgeuse n'existe plus.",
+    autorisee: "Badgeuse autorisée.",
+    retiree: "Autorisation retirée.",
+  },
 
   heures: {
     a_l_heure: "À l'heure",
