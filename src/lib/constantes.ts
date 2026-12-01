@@ -407,8 +407,8 @@ export const DUREE_ENROLEMENT_MS = 120_000;
 export const LECTURE_BADGEUSE_MAX_OCTETS = 8 * 1024 * 1024;
 /** Attente de la fin d'une lecture demandée. */
 export const DELAI_LECTURE_BADGEUSE_MS = 60_000;
-/** Badges et empreintes présents sur une badgeuse : relus d'eux-mêmes une fois par période. */
-export const PERIODE_LECTURE_BADGEUSE_MS = 15 * 60_000;
+/** Badges et empreintes relus d'eux-mêmes une fois par jour : la lecture occupe la badgeuse, les pointages passent avant. */
+export const PERIODE_LECTURE_BADGEUSE_MS = 24 * 60 * 60_000;
 /** Nouvelle adresse IP : la badgeuse doit rappeler avec elle dans ce délai. */
 export const DELAI_CHANGEMENT_ADRESSE_MS = 5 * 60_000;
 /** Employés envoyés à une badgeuse au plus. */
