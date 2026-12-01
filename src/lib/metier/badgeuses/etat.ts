@@ -7,9 +7,10 @@ import { comparerAdresses } from "./reseau.ts";
 
 /**
  * en_ligne : la badgeuse répond ; protegee : elle exige un mot de passe de communication ;
- * injoignable : aucune réponse ; non_reconnue : un appareil répond, mais pas comme une badgeuse.
+ * muette : le port des badgeuses est ouvert, mais l'appareil ne répond à aucune commande ;
+ * injoignable : personne à cette adresse ; non_reconnue : un appareil répond, mais pas comme une badgeuse.
  */
-export type StatutBadgeuse = "en_ligne" | "protegee" | "injoignable" | "non_reconnue";
+export type StatutBadgeuse = "en_ligne" | "protegee" | "muette" | "injoignable" | "non_reconnue";
 
 export type EtatBadgeuse = {
   adresse: string;
@@ -62,7 +63,10 @@ export const heureVraisemblable = (h: HeureLocale): boolean =>
   h.annee >= 2000 && h.annee <= 2099 && h.mois >= 1 && h.mois <= 12 && h.jour >= 1 && h.jour <= 31 && h.heures < 24 && h.minutes < 60 && h.secondes < 60;
 
 /** Badgeuses en ligne d'abord, puis par adresse. */
-const RANG_STATUT: Record<StatutBadgeuse, number> = { en_ligne: 0, protegee: 1, non_reconnue: 2, injoignable: 3 };
+const RANG_STATUT: Record<StatutBadgeuse, number> = { en_ligne: 0, protegee: 1, muette: 2, non_reconnue: 3, injoignable: 4 };
+
+/** Appareils montrés après une recherche : une badgeuse muette est montrée, pour que l'on sache quoi régler. */
+export const estAAfficher = (statut: StatutBadgeuse): boolean => statut === "en_ligne" || statut === "protegee" || statut === "muette";
 
 export function trierBadgeuses(badgeuses: readonly EtatBadgeuse[]): EtatBadgeuse[] {
   return [...badgeuses].sort((a, b) => RANG_STATUT[a.statut] - RANG_STATUT[b.statut] || comparerAdresses(a.adresse, b.adresse));

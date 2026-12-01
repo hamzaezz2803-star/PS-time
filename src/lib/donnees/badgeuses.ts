@@ -3,7 +3,7 @@ import "server-only";
 import { networkInterfaces } from "node:os";
 import { DELAI_SONDAGE_BADGEUSE_MS, FUSEAU_HORAIRE, RESEAUX_PARCOURUS_MAX, SONDAGES_SIMULTANES } from "@/lib/constantes";
 import { avecBadgeuse, ErreurBadgeuse, portOuvert, type LiaisonBadgeuse } from "@/lib/donnees/badgeuses-liaison";
-import { heureLocale, heureVraisemblable, texteHeureLocale, trierBadgeuses, type EtatBadgeuse } from "@/lib/metier/badgeuses/etat";
+import { estAAfficher, heureLocale, heureVraisemblable, texteHeureLocale, trierBadgeuses, type EtatBadgeuse } from "@/lib/metier/badgeuses/etat";
 import { COMMANDES_ZK, decoderHeure, demandeOption, ecartSecondes, encoderHeure, entier32, lireEntier32, lireOption, lireTailles, lireTexte } from "@/lib/metier/badgeuses/protocole-zk";
 import { adressesDuReseau, reseauAParcourir, type ReseauLocal } from "@/lib/metier/badgeuses/reseau";
 
@@ -110,7 +110,7 @@ async function parLots<T, R>(elements: readonly T[], simultanes: number, travail
 
 /**
  * Recherche les badgeuses des réseaux du serveur : port 4370 ouvert, puis échange avec
- * l'appareil. Seuls les appareils qui répondent comme une badgeuse sont gardés.
+ * l'appareil. Un appareil qui répond sans être une badgeuse est écarté.
  */
 export async function rechercherBadgeuses(): Promise<{ reseaux: ReseauLocal[]; badgeuses: EtatBadgeuse[] }> {
   const reseaux = reseauxDuServeur();
@@ -119,6 +119,6 @@ export async function rechercherBadgeuses(): Promise<{ reseaux: ReseauLocal[]; b
     (adresse): adresse is string => adresse !== null,
   );
   const etats = await parLots(ouvertes, SONDAGES_SIMULTANES, lireEtatBadgeuse);
-  const badgeuses = etats.filter((etat) => etat.statut === "en_ligne" || etat.statut === "protegee");
+  const badgeuses = etats.filter((etat) => estAAfficher(etat.statut));
   return { reseaux, badgeuses: trierBadgeuses(badgeuses) };
 }

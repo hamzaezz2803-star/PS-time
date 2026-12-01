@@ -5,7 +5,7 @@ import { DELAI_REPONSE_BADGEUSE_MS, PORT_BADGEUSE } from "@/lib/constantes";
 import { COMMANDES_ZK, NUMERO_REPONSE_INITIAL, REPONSES_ZK, construirePaquet, lireReponse, type ReponseZk } from "@/lib/metier/badgeuses/protocole-zk";
 
 /** Pourquoi une liaison a échoué : traduit en statut lisible par l'appelant. */
-export type RaisonEchec = "injoignable" | "non_reconnue" | "protegee";
+export type RaisonEchec = "injoignable" | "muette" | "non_reconnue" | "protegee";
 
 export class ErreurBadgeuse extends Error {
   constructor(readonly raison: RaisonEchec) {
@@ -58,7 +58,8 @@ function echanger(socket: Socket, paquet: Uint8Array): Promise<ReponseZk> {
       if (resultat instanceof ErreurBadgeuse) rejeter(resultat);
       else resoudre(resultat);
     };
-    const surCoupure = () => terminer(new ErreurBadgeuse("injoignable"));
+    // La connexion est ouverte : l'appareil est là, mais il se tait ou raccroche.
+    const surCoupure = () => terminer(new ErreurBadgeuse("muette"));
     const surDonnees = (morceau: Buffer) => {
       const suite = new Uint8Array(recu.length + morceau.length);
       suite.set(recu);
@@ -68,7 +69,7 @@ function echanger(socket: Socket, paquet: Uint8Array): Promise<ReponseZk> {
       if (reponse === "incomplet") return;
       terminer(reponse ?? new ErreurBadgeuse("non_reconnue"));
     };
-    const minuterie = setTimeout(() => terminer(new ErreurBadgeuse("injoignable")), DELAI_REPONSE_BADGEUSE_MS);
+    const minuterie = setTimeout(surCoupure, DELAI_REPONSE_BADGEUSE_MS);
     socket.on("data", surDonnees);
     socket.once("error", surCoupure);
     socket.once("close", surCoupure);

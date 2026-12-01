@@ -77,6 +77,7 @@ export const TEXTES_APPAREILS = {
   statuts: {
     en_ligne: "En ligne",
     protegee: "Mot de passe exigé",
+    muette: "Ne répond pas",
     injoignable: "Injoignable",
     non_reconnue: "Non reconnue",
   } satisfies Record<StatutBadgeuse, string>,
@@ -85,6 +86,8 @@ export const TEXTES_APPAREILS = {
     en_ligne: "",
     protegee:
       "La badgeuse exige un mot de passe de communication. Remettez-le à 0 dans son menu Communication, puis vérifiez à nouveau.",
+    muette:
+      "Un appareil est présent à cette adresse (port 4370 ouvert), mais ne répond pas aux commandes. Revenez à l'écran d'accueil de la badgeuse, redémarrez-la, puis vérifiez à nouveau.",
     injoignable: "La badgeuse ne répond plus. Vérifiez qu'elle est allumée et reliée au réseau.",
     non_reconnue: "Un appareil répond à cette adresse, mais pas comme une badgeuse ZKTeco.",
   } satisfies Record<StatutBadgeuse, string>,
