@@ -8,8 +8,8 @@ const LONGUEUR_MAX_NOM = 24;
 /** Numéros des commandes d'enregistrement de doigt, loin de ceux des envois d'employés. */
 const PREMIER_NUMERO_ENROLEMENT = 500_000_000;
 const COMMANDES_PAR_ENROLEMENT = 3;
-/** Numéros des commandes de lecture (identifiants.ts), au-dessus de tous les autres. */
-export const PREMIER_NUMERO_LECTURE = 900_000_000;
+/** Numéros des autres commandes (adresse.ts), au-dessus de tous les autres. */
+export const PREMIER_NUMERO_RESERVE = 900_000_000;
 /** Plage horaire 1 et porte 1 de l'appareil : sans cette permission, un passage reconnu est refusé. */
 const PERMISSION = "AuthorizeTimezoneId=1\tAuthorizeDoorId=1\tDevID=1";
 
@@ -103,7 +103,7 @@ export type RetourEnrolement = { numero: number; code: number };
 /** Réponses aux seules commandes d'enregistrement de doigt. */
 export function lireRetoursEnrolement(corps: string): RetourEnrolement[] {
   return lireReponses(corps)
-    .filter(({ id }) => id >= PREMIER_NUMERO_ENROLEMENT && id < PREMIER_NUMERO_LECTURE && (id - PREMIER_NUMERO_ENROLEMENT) % COMMANDES_PAR_ENROLEMENT === COMMANDES_PAR_ENROLEMENT - 1)
+    .filter(({ id }) => id >= PREMIER_NUMERO_ENROLEMENT && id < PREMIER_NUMERO_RESERVE && (id - PREMIER_NUMERO_ENROLEMENT) % COMMANDES_PAR_ENROLEMENT === COMMANDES_PAR_ENROLEMENT - 1)
     .map(({ id, code }) => ({ numero: Math.floor((id - PREMIER_NUMERO_ENROLEMENT) / COMMANDES_PAR_ENROLEMENT), code }));
 }
 

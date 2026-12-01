@@ -1,9 +1,9 @@
 import "server-only";
 
-import { and, asc, eq, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { DELAI_BADGEUSE_EN_LIGNE_MS, PERIODE_LECTURE_BADGEUSE_MS } from "@/lib/constantes";
 import { estEnLigne } from "@/lib/metier/badgeuses/adms";
-import { commandesLecture, rapprocherNumeros, type FinLecture, type IdentifiantLu } from "@/lib/metier/badgeuses/identifiants";
+import { rapprocherNumeros, type IdentifiantLu } from "@/lib/metier/badgeuses/identifiants";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import type { Resultat } from "@/types";
 import { obtenirBase } from "./base";
@@ -11,8 +11,8 @@ import { badgeuses, employes, identifiantsBadgeuses } from "./schema";
 
 const textes = TEXTES_PERSONNES.acces.enrolement;
 
-/** Demande de lecture à remettre à la badgeuse : une fois par période, ou dès qu'elle est redemandée. */
-export async function commandesLectureAEnvoyer(badgeuseId: string): Promise<string[]> {
+/** Début d'une lecture s'il est temps (une fois par période, ou dès qu'elle est redemandée), sinon null. */
+export async function reclamerLecture(badgeuseId: string): Promise<Date | null> {
   const maintenant = new Date();
   const limite = new Date(maintenant.getTime() - PERIODE_LECTURE_BADGEUSE_MS);
   const aLire = await obtenirBase()
@@ -20,11 +20,11 @@ export async function commandesLectureAEnvoyer(badgeuseId: string): Promise<stri
     .set({ lectureEnvoyeeLe: maintenant })
     .where(and(eq(badgeuses.id, badgeuseId), or(isNull(badgeuses.lectureEnvoyeeLe), lt(badgeuses.lectureEnvoyeeLe, limite))))
     .returning({ id: badgeuses.id });
-  return aLire.length > 0 ? commandesLecture() : [];
+  return aLire.length > 0 ? maintenant : null;
 }
 
 /** Note les badges et empreintes présents ; un numéro d'aucun employé est ignoré. */
-export async function noterIdentifiants(badgeuseId: string, lus: readonly IdentifiantLu[]): Promise<void> {
+async function noterIdentifiants(badgeuseId: string, lus: readonly IdentifiantLu[]): Promise<void> {
   if (lus.length === 0) return;
   const base = obtenirBase();
   const employeDuNumero = rapprocherNumeros(await base.select({ id: employes.id, numeroBadge: employes.numeroBadge }).from(employes).orderBy(asc(employes.id)));
@@ -41,19 +41,15 @@ export async function noterIdentifiants(badgeuseId: string, lus: readonly Identi
     .onConflictDoUpdate({ target: [identifiantsBadgeuses.badgeuseId, identifiantsBadgeuses.employeId, identifiantsBadgeuses.element], set: { vuLe } });
 }
 
-/** Fin d'une lecture : ce que la badgeuse n'a pas renvoyé n'y est plus. */
-export async function terminerLecture(badgeuseId: string, parties: readonly FinLecture[]): Promise<void> {
-  if (parties.length === 0) return;
+/** Enregistre une lecture complète : ce que la badgeuse n'a pas renvoyé n'y est plus. */
+export async function enregistrerLecture(badgeuseId: string, debut: Date, lus: readonly IdentifiantLu[], nombres: { personnes: number; empreintes: number }): Promise<void> {
+  await noterIdentifiants(badgeuseId, lus);
   await obtenirBase().transaction(async (transaction) => {
-    const [badgeuse] = await transaction.select({ envoyeeLe: badgeuses.lectureEnvoyeeLe }).from(badgeuses).where(eq(badgeuses.id, badgeuseId)).for("update");
-    if (!badgeuse?.envoyeeLe) return;
-    for (const { partie, nombre } of parties) {
-      const memePartie = partie === "badges" ? eq(identifiantsBadgeuses.element, "badge") : ne(identifiantsBadgeuses.element, "badge");
-      await transaction.delete(identifiantsBadgeuses).where(and(eq(identifiantsBadgeuses.badgeuseId, badgeuseId), memePartie, lt(identifiantsBadgeuses.vuLe, badgeuse.envoyeeLe)));
-      await transaction.update(badgeuses).set(partie === "badges" ? { nombrePersonnes: nombre } : { nombreEmpreintes: nombre }).where(eq(badgeuses.id, badgeuseId));
-    }
-    // Les empreintes sont lues en dernier : sans elles, rien ne peut être dit absent.
-    if (parties.some(({ partie }) => partie === "empreintes")) await transaction.update(badgeuses).set({ lectureTermineeLe: new Date() }).where(eq(badgeuses.id, badgeuseId));
+    await transaction.delete(identifiantsBadgeuses).where(and(eq(identifiantsBadgeuses.badgeuseId, badgeuseId), lt(identifiantsBadgeuses.vuLe, debut)));
+    await transaction
+      .update(badgeuses)
+      .set({ nombrePersonnes: nombres.personnes, nombreEmpreintes: nombres.empreintes, lectureTermineeLe: new Date() })
+      .where(eq(badgeuses.id, badgeuseId));
   });
 }
 
@@ -72,4 +68,9 @@ export async function elementsDeLEmploye(employeId: string): Promise<{ badgeuseI
     .select({ badgeuseId: identifiantsBadgeuses.badgeuseId, element: identifiantsBadgeuses.element })
     .from(identifiantsBadgeuses)
     .where(eq(identifiantsBadgeuses.employeId, employeId));
+}
+
+/** Un badge ou un doigt vient de changer sur l'appareil : relu au prochain appel. */
+export async function signalerChangement(badgeuseId: string): Promise<void> {
+  await obtenirBase().update(badgeuses).set({ lectureEnvoyeeLe: null }).where(eq(badgeuses.id, badgeuseId));
 }

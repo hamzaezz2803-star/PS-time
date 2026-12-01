@@ -2,10 +2,10 @@
  * Changement de l'adresse IP d'une badgeuse ADMS : contrôle, commande et suivi.
  * Fonctions pures, testées dans adresse.test.ts.
  */
-import { lireReponses } from "./envoi-employes.ts";
+import { lireReponses, PREMIER_NUMERO_RESERVE } from "./envoi-employes.ts";
 import { estAdressePrivee } from "./reseau.ts";
 
-const NUMERO_COMMANDE = 900_000_100;
+const NUMERO_COMMANDE = PREMIER_NUMERO_RESERVE + 100;
 
 export type RefusAdresse = "invalide" | "identique" | "autre_reseau" | "prise";
 

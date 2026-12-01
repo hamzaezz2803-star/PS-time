@@ -52,10 +52,21 @@ function lireHeurePassage(champs: ReadonlyMap<string, string>): Pick<Passage, "j
  * Passages d'un envoi : une ligne par événement, champs « clé=valeur » séparés par des
  * tabulations, précédés ou non de « transaction ». Une ligne sans personne ou illisible est ignorée.
  */
-export function lirePassages(corps: string): Passage[] {
+export const lirePassages = (corps: string): Passage[] => passagesDe(corps.split(/\r?\n/).map((ligne) => lireChamps(ligne.replace(/^transaction\s+/i, ""), /\t/)));
+
+/** Passages lus directement dans la mémoire de la badgeuse (table « transaction »). */
+export const passagesDeTransactions = (lignes: readonly Record<string, string>[]): Passage[] => passagesDe(lignes.map((ligne) => new Map(Object.entries(ligne))));
+
+/** Lignes ajoutées depuis la dernière traitée ; toutes si la mémoire de la badgeuse a été vidée entre-temps. */
+export function transactionsNouvelles(lignes: readonly Record<string, string>[], dernier: number | null): { nouvelles: Record<string, string>[]; dernier: number } {
+  const maximum = lignes.reduce((plusGrand, ligne) => Math.max(plusGrand, Number(ligne.index)), 0);
+  const depuis = dernier !== null && maximum >= dernier ? dernier : -1;
+  return { nouvelles: lignes.filter((ligne) => Number(ligne.index) > depuis), dernier: maximum };
+}
+
+function passagesDe(lignes: readonly ReadonlyMap<string, string>[]): Passage[] {
   const passages: Passage[] = [];
-  for (const ligne of corps.split(/\r?\n/)) {
-    const champs = lireChamps(ligne.replace(/^transaction\s+/i, ""), /\t/);
+  for (const champs of lignes) {
     const numeroBadge = champs.get("pin") ?? "";
     const evenement = champs.get("event") ?? champs.get("eventtype") ?? "";
     const heure = lireHeurePassage(champs);

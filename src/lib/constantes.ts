@@ -403,8 +403,6 @@ export const DELAI_REPONSE_ENVOI_BADGEUSE_MS = 60_000;
 export const DELAI_ENROLEMENT_MS = 120_000;
 /** Temps laissé à l'employé devant la badgeuse avant de passer à la demande suivante. */
 export const DUREE_ENROLEMENT_MS = 120_000;
-/** Une badgeuse renvoie des empreintes entières dans une lecture : envoi plus gros que les passages. */
-export const LECTURE_BADGEUSE_MAX_OCTETS = 8 * 1024 * 1024;
 /** Attente de la fin d'une lecture demandée. */
 export const DELAI_LECTURE_BADGEUSE_MS = 60_000;
 /** Badges et empreintes relus d'eux-mêmes une fois par jour : la lecture occupe la badgeuse, les pointages passent avant. */

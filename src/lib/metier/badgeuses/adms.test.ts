@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { estEnLigne, estNumeroSerie, estPassageReussi, lireIdentite, lirePassages,
-  moyenDuPassage, reponseConnexion } from "./adms.ts";
+import { estEnLigne, estNumeroSerie, estPassageReussi, lireIdentite, lirePassages, moyenDuPassage, passagesDeTransactions, reponseConnexion, transactionsNouvelles } from "./adms.ts";
 import { encoderHeure } from "./protocole-zk.ts";
 
 describe("estNumeroSerie", () => {
@@ -35,6 +34,25 @@ describe("lirePassages", () => {
   it("ignore un événement sans personne, une ligne incomplète ou illisible", () => {
     const corps = ["time=2026-12-01 08:05:09\tpin=0\tevent=206", "", "time=demain\tpin=1\tevent=0", "pin=1\tevent=0", "time=2026-12-01 08:05:09\tpin=1;2\tevent=0"].join("\n");
     assert.deepEqual(lirePassages(corps), []);
+  });
+});
+
+describe("lecture directe", () => {
+  const ligne = (index: number) => ({ index: String(index), pin: "1007", verified: "4", eventtype: "3", time_second: String(encoderHeure({ annee: 2026, mois: 12, jour: 1, heures: 17, minutes: 45, secondes: 53 })) });
+
+  it("donne les mêmes passages qu'un envoi", () => {
+    assert.deepEqual(passagesDeTransactions([ligne(5), { ...ligne(6), pin: "0" }]), [{ numeroBadge: "1007", jour: "2026-12-01", heure: "17:45", secondes: 53, evenement: 3, verification: 4 }]);
+  });
+
+  it("ne garde que les lignes nouvelles, toutes au démarrage ou si la mémoire a été vidée", () => {
+    const lignes = [ligne(1), ligne(2), ligne(3)];
+    const gardees = (dernier: number | null) => transactionsNouvelles(lignes, dernier).nouvelles.map(({ index }) => index);
+    assert.deepEqual(gardees(null), ["1", "2", "3"]);
+    assert.deepEqual(gardees(2), ["3"]);
+    assert.deepEqual(gardees(3), []);
+    assert.deepEqual(gardees(90), ["1", "2", "3"]);
+    assert.equal(transactionsNouvelles(lignes, 2).dernier, 3);
+    assert.equal(transactionsNouvelles([], 3).dernier, 0);
   });
 });
 

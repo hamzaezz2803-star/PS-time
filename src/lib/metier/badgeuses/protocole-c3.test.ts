@@ -34,9 +34,9 @@ test("lit les lignes d'une vraie réponse de la F22", () => {
   const table = lireConfiguration(CONFIGURATION).get("transaction");
   assert.ok(table);
   const champs = ["pin", "verified", "eventtype", "time_second"];
-  assert.deepEqual(lireLignes(hexa("050b02001b0403040608013001c801ce044f317733011b0101011b0468317733"), table, champs)?.slice(0, 2), [
+  assert.deepEqual(lireLignes(hexa("050b02001b0403040608013001c801ce044f3177330131010101030452317733"), table, champs), [
     { pin: "0", verified: "200", eventtype: "206", time_second: "863449423" },
-    { pin: "\x1b", verified: "1", eventtype: "27", time_second: "863449448" },
+    { pin: "1", verified: "1", eventtype: "3", time_second: "863449426" },
   ]);
   assert.deepEqual(lireLignes(hexa("050b0000"), table, champs), []);
   assert.equal(lireLignes(hexa("050b02001b04030406080130"), table, champs), null);
