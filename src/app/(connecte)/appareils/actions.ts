@@ -5,6 +5,7 @@ import { z } from "zod";
 import { tracer } from "@/lib/actions/notifier";
 import { ACTIONS_BADGEUSE_PAR_MINUTE, CHEMIN_APPAREILS, RECHERCHES_BADGEUSES_PAR_MINUTE } from "@/lib/constantes";
 import { lireEtatBadgeuse, rechercherBadgeuses, synchroniserBadgeuse } from "@/lib/donnees/badgeuses";
+import { demanderEnvoiEmployes } from "@/lib/donnees/badgeuses-envois";
 import { changerAutorisationBadgeuse } from "@/lib/donnees/badgeuses-adms";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import type { EtatBadgeuse } from "@/lib/metier/badgeuses/etat";
@@ -83,4 +84,26 @@ export async function changerAutorisation(id: unknown, estAutorisee: unknown): P
   const libelle = [badgeuse.modele, `n° ${badgeuse.numeroSerie}`].filter(Boolean).join(" · ");
   await tracer(choix.data.estAutorisee ? "creation" : "suppression", "badgeuse", libelle, CHEMIN_APPAREILS);
   return { succes: { message: choix.data.estAutorisee ? connues.autorisee : connues.retiree, idSelectionne: choix.data.id } };
+}
+
+/** Demande l'envoi de tous les employés en poste à une badgeuse autorisée, qui vient les chercher. */
+export async function envoyerEmployes(id: unknown): Promise<EtatFormulaire> {
+  const utilisateur = await verifierAcces();
+  if (!utilisateur) return { message: droits };
+  const choix = z.uuid().safeParse(id);
+  if (!choix.success) return { message: connues.introuvable };
+  if (!limiteActions.autoriser(utilisateur.identifiant, Date.now())) return { message: messages.tropRapide };
+  let resultat;
+  try {
+    resultat = await demanderEnvoiEmployes(choix.data);
+  } catch (erreur) {
+    console.error("Échec de l'envoi des employés à une badgeuse", { type: erreur instanceof Error ? erreur.name : "inconnu" });
+    return { message: messages.echec };
+  }
+  if (!resultat.ok) return { message: resultat.erreur };
+  const { nombre, refuses, badgeuse } = resultat.donnees;
+  refresh();
+  await tracer("export", "badgeuse", connues.envoi.historique(badgeuse, nombre), CHEMIN_APPAREILS);
+  const precision = refuses.length > 0 ? ` ${connues.envoi.sansNumero(refuses)}` : "";
+  return { succes: { message: `${connues.envoi.demande(nombre)}${precision}`, idSelectionne: choix.data } };
 }

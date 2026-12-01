@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CircleAlert, Fingerprint, ShieldAlert, Unplug, Wifi } from "lucide-react";
-import { changerAutorisation } from "@/app/(connecte)/appareils/actions";
+import { CircleAlert, Fingerprint, LoaderCircle, ShieldAlert, Unplug, UserPlus, Wifi } from "lucide-react";
+import { changerAutorisation, envoyerEmployes } from "@/app/(connecte)/appareils/actions";
+import { Bouton } from "@/components/ui/bouton";
 import { Interrupteur } from "@/components/ui/interrupteur";
+import { MessageErreur } from "@/components/ui/message-erreur";
+import { MessageSucces } from "@/components/ui/message-succes";
 import { Pastille } from "@/components/ui/pastille";
-import { ACTUALISATION_BADGEUSES_MS } from "@/lib/constantes";
+import { ACTUALISATION_BADGEUSES_MS, ACTUALISATION_ENVOI_BADGEUSE_MS } from "@/lib/constantes";
 import { formaterDate, formaterHeure } from "@/lib/formats";
 import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
-import type { BadgeuseConnue } from "@/types";
+import type { BadgeuseConnue, EtatFormulaire } from "@/types";
 
 const { connues: textes, liste, statuts } = TEXTES_APPAREILS;
 
@@ -18,12 +21,14 @@ const quand = (iso: string) => textes.quand(formaterDate(new Date(iso)), formate
 /** Badgeuses qui appellent le serveur (ADMS) : état, autorisation, dernier passage. */
 export function BadgeusesConnues({ badgeuses }: { badgeuses: readonly BadgeuseConnue[] }) {
   const routeur = useRouter();
+  const envoiEnCours = badgeuses.some((badgeuse) => (badgeuse.envoi?.enCours ?? 0) > 0);
+  const periode = envoiEnCours ? ACTUALISATION_ENVOI_BADGEUSE_MS : ACTUALISATION_BADGEUSES_MS;
   useEffect(() => {
     const minuterie = setInterval(() => {
       if (document.visibilityState === "visible") routeur.refresh();
-    }, ACTUALISATION_BADGEUSES_MS);
+    }, periode);
     return () => clearInterval(minuterie);
-  }, [routeur]);
+  }, [routeur, periode]);
 
   if (badgeuses.length === 0) return null;
   return (
@@ -79,6 +84,8 @@ function CarteConnue({ badgeuse }: { badgeuse: BadgeuseConnue }) {
         </p>
       )}
 
+      {badgeuse.estAutorisee && <EnvoiEmployes badgeuse={badgeuse} />}
+
       <div className="border-t border-bordure pt-3">
         <Interrupteur estActif={badgeuse.estAutorisee} basculer={(nouvelEtat) => changerAutorisation(badgeuse.id, nouvelEtat)} libelles={textes.autorisation} />
       </div>
@@ -91,6 +98,44 @@ function Information({ libelle, valeur }: { libelle: string; valeur: string }) {
     <div className="flex min-w-0 flex-col gap-1">
       <dt className="text-texte-secondaire">{libelle}</dt>
       <dd className="break-words tabular-nums text-texte">{valeur}</dd>
+    </div>
+  );
+}
+
+/** Envoi des employés (numéro et nom) à la badgeuse, avec son avancement. */
+function EnvoiEmployes({ badgeuse }: { badgeuse: BadgeuseConnue }) {
+  const [enCours, demarrer] = useTransition();
+  const [retour, setRetour] = useState<EtatFormulaire>({});
+  const { envoi } = badgeuse;
+  const estOccupe = enCours || (envoi?.enCours ?? 0) > 0;
+
+  const envoyer = () =>
+    demarrer(async () => {
+      try {
+        setRetour(await envoyerEmployes(badgeuse.id));
+      } catch {
+        setRetour({ message: TEXTES_APPAREILS.messages.echec });
+      }
+    });
+
+  return (
+    <div className="flex flex-col gap-3 border-t border-bordure pt-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Bouton variante="contour" onClick={envoyer} disabled={estOccupe} className="w-full sm:w-auto">
+          {estOccupe ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <UserPlus className="size-4" aria-hidden="true" />}
+          {estOccupe ? textes.envoi.enCoursBouton : textes.envoi.bouton}
+        </Bouton>
+        {envoi && (
+          <span className="text-sm tabular-nums text-texte" aria-live="polite">
+            {textes.envoi.avancement(envoi.reussis, envoi.total)}
+          </span>
+        )}
+      </div>
+      {envoi && envoi.echecs.length > 0 && <MessageErreur message={textes.envoi.echecs(envoi.echecs)} />}
+      <div aria-live="polite">
+        {retour.succes && <MessageSucces message={retour.succes.message} />}
+        <MessageErreur message={retour.message} />
+      </div>
     </div>
   );
 }

@@ -1,0 +1,75 @@
+/**
+ * Envoi des employés vers une badgeuse ADMS : numéro sur l'appareil, commandes et réponses.
+ * Seuls le numéro et le nom partent ; ni carte, ni mot de passe, ni empreinte : ce qui est déjà
+ * enregistré sur l'appareil n'est pas redéfini. Fonctions pures, testées dans envoi-employes.test.ts.
+ */
+
+const LONGUEUR_MAX_NOM = 24;
+/** Plage horaire 1 et porte 1 de l'appareil : sans cette permission, un passage reconnu est refusé. */
+const PERMISSION = "AuthorizeTimezoneId=1\tAuthorizeDoorId=1\tDevID=1";
+
+/**
+ * Numéro de l'employé sur la badgeuse, en chiffres : ceux de son numéro de badge, sans les zéros du
+ * début (B1001 donne 1001). null s'il n'y en a pas ou s'il y en a plus de neuf.
+ */
+export function numeroSurBadgeuse(numeroBadge: string): string | null {
+  const chiffres = numeroBadge.replace(/\D/g, "").replace(/^0+/, "");
+  return chiffres.length >= 1 && chiffres.length <= 9 ? chiffres : null;
+}
+
+/**
+ * Employés à envoyer avec leur numéro, et ceux qui n'en ont pas : badge sans chiffre ou numéro
+ * partagé. Si le numéro est partagé, seul l'employé dont c'est exactement le badge est envoyé.
+ */
+export function attribuerNumeros<T extends { numeroBadge: string }>(employes: readonly T[]): { aEnvoyer: T[]; refuses: T[] } {
+  const parNumero = new Map<string, T[]>();
+  const refuses: T[] = [];
+  for (const employe of employes) {
+    const numero = numeroSurBadgeuse(employe.numeroBadge);
+    if (numero) parNumero.set(numero, [...(parNumero.get(numero) ?? []), employe]);
+    else refuses.push(employe);
+  }
+  const aEnvoyer: T[] = [];
+  for (const [numero, groupe] of parNumero) {
+    const retenu = groupe.length === 1 ? groupe[0] : groupe.find((employe) => employe.numeroBadge === numero);
+    if (retenu) aEnvoyer.push(retenu);
+    refuses.push(...groupe.filter((employe) => employe !== retenu));
+  }
+  return { aEnvoyer, refuses };
+}
+
+/** Nom affiché par la badgeuse : une seule ligne, sans séparateur du protocole. */
+export const nomPourBadgeuse = (prenom: string, nom: string): string => `${prenom} ${nom}`.replace(/[\p{Cc}=]/gu, " ").replace(/\s+/g, " ").trim().slice(0, LONGUEUR_MAX_NOM);
+
+/** Deux commandes par envoi : la fiche (numéro pair) et la permission de passage (numéro impair). */
+export function commandesEnvoi(numeroEnvoi: number, numero: string, nom: string): string[] {
+  return [
+    `C:${numeroEnvoi * 2}:DATA UPDATE user Pin=${numero}\tName=${nom}`,
+    `C:${numeroEnvoi * 2 + 1}:DATA UPDATE userauthorize Pin=${numero}\t${PERMISSION}`,
+  ];
+}
+
+export type RetourCommande = { numeroEnvoi: number; partie: "fiche" | "permission"; code: number };
+
+/** Réponses de la badgeuse : « ID=12&Return=0&CMD=DATA UPDATE », une par ligne. */
+export function lireRetours(corps: string): RetourCommande[] {
+  const retours: RetourCommande[] = [];
+  for (const ligne of corps.split(/\r?\n/)) {
+    const champs = new URLSearchParams(ligne.trim());
+    const id = champs.get("ID") ?? "";
+    const code = champs.get("Return") ?? "";
+    if (!/^\d{1,9}$/.test(id) || !/^-?\d{1,9}$/.test(code)) continue;
+    retours.push({ numeroEnvoi: Math.floor(Number(id) / 2), partie: Number(id) % 2 === 0 ? "fiche" : "permission", code: Number(code) });
+  }
+  return retours;
+}
+
+export type StatutEnvoi = "en_cours" | "reussi" | "echec";
+
+/** Statut d'un envoi : un code négatif est un refus ; sans réponse après toutes les tentatives, un échec. */
+export function statutEnvoi(envoi: { codeFiche: number | null; codePermission: number | null; estAbandonne: boolean }): StatutEnvoi {
+  const codes = [envoi.codeFiche, envoi.codePermission];
+  if (codes.some((code) => code !== null && code < 0)) return "echec";
+  if (codes.every((code) => code !== null)) return "reussi";
+  return envoi.estAbandonne ? "echec" : "en_cours";
+}

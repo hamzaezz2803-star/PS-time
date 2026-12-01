@@ -84,6 +84,7 @@ export const TEXTES_HISTORIQUE = {
     const precision = entree.libelle ? ` (${entree.libelle})` : "";
     if (entree.action === "connexion") return `Connexion de ${auteur} à l'application`;
     if (entree.action === "deconnexion") return `Déconnexion de ${auteur}`;
+    if (entree.objet === "badgeuse" && entree.action === "export") return `${auteur} a envoyé les employés à une badgeuse${precision}`;
     if (entree.action === "export") return `${auteur} a exporté ${EXPORTS[entree.objet] ?? "des données"}${precision}`;
     if (entree.objet === "sauvegarde") return `${auteur} a importé une sauvegarde des données${precision}`;
     if (entree.objet === "badgeuse" && entree.action === "creation") return `${auteur} a autorisé une badgeuse${precision}`;

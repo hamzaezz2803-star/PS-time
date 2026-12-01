@@ -388,6 +388,14 @@ export const ECRITURE_CONTACT_BADGEUSE_MS = 20_000;
 /** Appels d'une même adresse par minute, et taille d'un envoi lu, au plus. */
 export const APPELS_BADGEUSE_PAR_MINUTE = 300;
 export const ENVOI_BADGEUSE_MAX_OCTETS = 256 * 1024;
+/** Envoi des employés à une badgeuse : par appel, essais au plus, attente d'une réponse avant un nouvel essai. */
+export const EMPLOYES_PAR_APPEL_BADGEUSE = 5;
+export const TENTATIVES_ENVOI_BADGEUSE = 3;
+export const DELAI_REPONSE_ENVOI_BADGEUSE_MS = 60_000;
+/** Employés envoyés à une badgeuse au plus. */
+export const EMPLOYES_PAR_BADGEUSE_MAX = 3000;
+/** Actualisation de la page pendant un envoi. */
+export const ACTUALISATION_ENVOI_BADGEUSE_MS = 3_000;
 /** Badgeuses inconnues notées au plus en attendant une autorisation. */
 export const BADGEUSES_A_AUTORISER_MAX = 20;
 /** Deux passages plus rapprochés d'une même personne ne comptent qu'une fois. */

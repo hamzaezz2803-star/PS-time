@@ -1,0 +1,130 @@
+import "server-only";
+
+import { and, asc, eq, gte, inArray, isNull, lt, max, or, sql } from "drizzle-orm";
+import {
+  DELAI_REPONSE_ENVOI_BADGEUSE_MS,
+  EMPLOYES_PAR_APPEL_BADGEUSE,
+  EMPLOYES_PAR_BADGEUSE_MAX,
+  FUSEAU_HORAIRE,
+  TENTATIVES_ENVOI_BADGEUSE,
+} from "@/lib/constantes";
+import { attribuerNumeros, commandesEnvoi, nomPourBadgeuse, numeroSurBadgeuse, statutEnvoi, type RetourCommande } from "@/lib/metier/badgeuses/envoi-employes";
+import { jourDansFuseau } from "@/lib/metier/dates";
+import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
+import type { EnvoiEmployes, Resultat } from "@/types";
+import { obtenirBase } from "./base";
+import { badgeuses, employes, envoisBadgeuses } from "./schema";
+
+const textes = TEXTES_APPAREILS.connues;
+
+/** Réponse encore attendue : au moins une des deux manque et aucune n'est un refus. */
+const reponseAttendue = and(
+  or(isNull(envoisBadgeuses.codeFiche), isNull(envoisBadgeuses.codePermission)),
+  sql`coalesce(${envoisBadgeuses.codeFiche}, 0) >= 0 AND coalesce(${envoisBadgeuses.codePermission}, 0) >= 0`,
+);
+
+const limiteReponse = () => new Date(Date.now() - DELAI_REPONSE_ENVOI_BADGEUSE_MS);
+
+/** Met en attente l'envoi de tous les employés en poste ; un envoi déjà fait est refait. */
+export async function demanderEnvoiEmployes(badgeuseId: string): Promise<Resultat<{ nombre: number; refuses: string[]; badgeuse: string }>> {
+  const base = obtenirBase();
+  const [badgeuse] = await base.select().from(badgeuses).where(eq(badgeuses.id, badgeuseId)).limit(1);
+  if (!badgeuse) return { ok: false, erreur: textes.introuvable };
+  if (!badgeuse.estAutorisee) return { ok: false, erreur: textes.envoi.nonAutorisee };
+
+  const aujourdhui = jourDansFuseau(new Date(), FUSEAU_HORAIRE);
+  const enPoste = await base
+    .select({ id: employes.id, prenom: employes.prenom, nom: employes.nom, numeroBadge: employes.numeroBadge })
+    .from(employes)
+    .where(or(isNull(employes.dateFinEmploi), gte(employes.dateFinEmploi, aujourdhui)))
+    .orderBy(asc(employes.matricule))
+    .limit(EMPLOYES_PAR_BADGEUSE_MAX + 1);
+  if (enPoste.length > EMPLOYES_PAR_BADGEUSE_MAX) return { ok: false, erreur: textes.envoi.tropNombreux(EMPLOYES_PAR_BADGEUSE_MAX) };
+  const { aEnvoyer, refuses } = attribuerNumeros(enPoste);
+  if (aEnvoyer.length === 0) return { ok: false, erreur: textes.envoi.aucun };
+
+  await base.transaction(async (transaction) => {
+    // Nouveaux numéros de commande : une réponse tardive d'un envoi précédent ne compte plus.
+    await transaction.select({ id: badgeuses.id }).from(badgeuses).where(eq(badgeuses.id, badgeuseId)).for("update");
+    const [{ dernier }] = await transaction.select({ dernier: max(envoisBadgeuses.numero) }).from(envoisBadgeuses).where(eq(envoisBadgeuses.badgeuseId, badgeuseId));
+    await transaction.delete(envoisBadgeuses).where(eq(envoisBadgeuses.badgeuseId, badgeuseId));
+    await transaction.insert(envoisBadgeuses).values(aEnvoyer.map((employe, rang) => ({ badgeuseId, employeId: employe.id, numero: (dernier ?? 0) + rang + 1 })));
+  });
+  return {
+    ok: true,
+    donnees: {
+      nombre: aEnvoyer.length,
+      refuses: refuses.map((employe) => `${employe.prenom} ${employe.nom}`),
+      badgeuse: [badgeuse.modele, `n° ${badgeuse.numeroSerie}`].filter(Boolean).join(" · "),
+    },
+  };
+}
+
+/** Commandes à remettre à la badgeuse qui vient les chercher : quelques employés par appel. */
+export async function commandesAEnvoyer(badgeuseId: string): Promise<string[]> {
+  const base = obtenirBase();
+  const lignes = await base
+    .select({ id: envoisBadgeuses.id, numero: envoisBadgeuses.numero, prenom: employes.prenom, nom: employes.nom, numeroBadge: employes.numeroBadge })
+    .from(envoisBadgeuses)
+    .innerJoin(employes, eq(employes.id, envoisBadgeuses.employeId))
+    .where(
+      and(
+        eq(envoisBadgeuses.badgeuseId, badgeuseId),
+        reponseAttendue,
+        lt(envoisBadgeuses.tentatives, TENTATIVES_ENVOI_BADGEUSE),
+        or(isNull(envoisBadgeuses.envoyeLe), lt(envoisBadgeuses.envoyeLe, limiteReponse())),
+      ),
+    )
+    .orderBy(asc(envoisBadgeuses.numero))
+    .limit(EMPLOYES_PAR_APPEL_BADGEUSE);
+  if (lignes.length === 0) return [];
+  await base
+    .update(envoisBadgeuses)
+    .set({ envoyeLe: new Date(), tentatives: sql`${envoisBadgeuses.tentatives} + 1` })
+    .where(inArray(envoisBadgeuses.id, lignes.map((ligne) => ligne.id)));
+  return lignes.flatMap((ligne) => {
+    const numero = numeroSurBadgeuse(ligne.numeroBadge);
+    return numero ? commandesEnvoi(ligne.numero, numero, nomPourBadgeuse(ligne.prenom, ligne.nom)) : [];
+  });
+}
+
+/** Note les réponses de la badgeuse à ses propres commandes. */
+export async function noterRetours(badgeuseId: string, retours: readonly RetourCommande[]): Promise<void> {
+  for (const retour of retours) {
+    await obtenirBase()
+      .update(envoisBadgeuses)
+      .set(retour.partie === "fiche" ? { codeFiche: retour.code } : { codePermission: retour.code })
+      .where(and(eq(envoisBadgeuses.badgeuseId, badgeuseId), eq(envoisBadgeuses.numero, retour.numeroEnvoi)));
+    if (retour.code < 0) console.warn("Envoi d'un employé refusé par une badgeuse", { badgeuse: badgeuseId, envoi: retour.numeroEnvoi, partie: retour.partie, code: retour.code });
+  }
+}
+
+/** Avancement des envois, par badgeuse. */
+export async function avancementEnvois(): Promise<Map<string, EnvoiEmployes>> {
+  const lignes = await obtenirBase()
+    .select({
+      badgeuseId: envoisBadgeuses.badgeuseId,
+      codeFiche: envoisBadgeuses.codeFiche,
+      codePermission: envoisBadgeuses.codePermission,
+      tentatives: envoisBadgeuses.tentatives,
+      envoyeLe: envoisBadgeuses.envoyeLe,
+      prenom: employes.prenom,
+      nom: employes.nom,
+    })
+    .from(envoisBadgeuses)
+    .innerJoin(employes, eq(employes.id, envoisBadgeuses.employeId))
+    .orderBy(asc(employes.matricule));
+  const limite = limiteReponse();
+  const parBadgeuse = new Map<string, EnvoiEmployes>();
+  for (const ligne of lignes) {
+    const envoi = parBadgeuse.get(ligne.badgeuseId) ?? { total: 0, reussis: 0, enCours: 0, echecs: [] };
+    const estAbandonne = ligne.tentatives >= TENTATIVES_ENVOI_BADGEUSE && ligne.envoyeLe !== null && ligne.envoyeLe < limite;
+    const statut = statutEnvoi({ ...ligne, estAbandonne });
+    envoi.total += 1;
+    if (statut === "reussi") envoi.reussis += 1;
+    else if (statut === "en_cours") envoi.enCours += 1;
+    else envoi.echecs.push(`${ligne.prenom} ${ligne.nom}`);
+    parBadgeuse.set(ligne.badgeuseId, envoi);
+  }
+  return parBadgeuse;
+}

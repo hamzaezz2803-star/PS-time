@@ -1130,3 +1130,34 @@ export const badgeuses = pgTable(
     check("badgeuses_badge_inconnu_complet", sql`(${table.badgeInconnu} IS NULL) = (${table.badgeInconnuLe} IS NULL)`),
   ],
 );
+
+/**
+ * Envoi d'un employé vers une badgeuse ADMS (numéro et nom seulement) : suivi des deux réponses
+ * attendues. `numero` identifie les commandes ; une nouvelle demande remet le suivi à zéro.
+ */
+export const envoisBadgeuses = pgTable(
+  "envois_badgeuses",
+  {
+    id: identifiantUnique(),
+    numero: int("numero").notNull(),
+    badgeuseId: uuid("badgeuse_id")
+      .notNull()
+      .references(() => badgeuses.id, { onDelete: "cascade" }),
+    employeId: uuid("employe_id")
+      .notNull()
+      .references(() => employes.id, { onDelete: "cascade" }),
+    codeFiche: int("code_fiche"),
+    codePermission: int("code_permission"),
+    tentatives: int("tentatives").notNull().default(0),
+    envoyeLe: date("envoye_le"),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("envois_badgeuses_badgeuse_numero_idx").on(table.badgeuseId, table.numero),
+    uniqueIndex("envois_badgeuses_badgeuse_employe_idx").on(table.badgeuseId, table.employeId),
+    index("envois_badgeuses_employe_idx").on(table.employeId),
+    check("envois_badgeuses_numero_positif", sql`${table.numero} > 0`),
+    check("envois_badgeuses_tentatives", sql`${table.tentatives} BETWEEN 0 AND 100`),
+  ],
+);

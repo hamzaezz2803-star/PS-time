@@ -515,4 +515,9 @@ export type BadgeuseConnue = {
   dernierPassageLe: string | null;
   badgeInconnu: string | null;
   badgeInconnuLe: string | null;
+  /** Envoi des employés, null si aucun n'a été demandé. */
+  envoi: EnvoiEmployes | null;
 };
+
+/** Avancement de l'envoi des employés à une badgeuse. */
+export type EnvoiEmployes = { total: number; reussis: number; enCours: number; echecs: string[] };

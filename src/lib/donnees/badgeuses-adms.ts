@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHmac } from "node:crypto";
-import { and, asc, count, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lte, or, sql } from "drizzle-orm";
 import {
   ANCIENNETE_PASSAGE_MAX_JOURS,
   BADGEUSES_A_AUTORISER_MAX,
@@ -16,6 +16,7 @@ import { etatDetecte } from "@/lib/metier/pointage-distance";
 import { estDansLeFutur, heureLocaleVersUtc } from "@/lib/metier/pointages";
 import type { BadgeuseConnue } from "@/types";
 import { obtenirBase } from "./base";
+import { avancementEnvois } from "./badgeuses-envois";
 import { listerPointagesDuJour } from "./pointage-distance";
 import { badgeuses, employes, pointages } from "./schema";
 
@@ -23,6 +24,7 @@ import { badgeuses, employes, pointages } from "./schema";
 export async function listerBadgeusesConnues(): Promise<BadgeuseConnue[]> {
   const lignes = await obtenirBase().select().from(badgeuses).orderBy(asc(badgeuses.estAutorisee), desc(badgeuses.dernierContactLe)).limit(200);
   const maintenant = new Date();
+  const envois = await avancementEnvois();
   return lignes.map((ligne) => ({
     id: ligne.id,
     numeroSerie: ligne.numeroSerie,
@@ -35,6 +37,7 @@ export async function listerBadgeusesConnues(): Promise<BadgeuseConnue[]> {
     dernierPassageLe: ligne.dernierPassageLe?.toISOString() ?? null,
     badgeInconnu: ligne.badgeInconnu,
     badgeInconnuLe: ligne.badgeInconnuLe?.toISOString() ?? null,
+    envoi: envois.get(ligne.id) ?? null,
   }));
 }
 
@@ -87,18 +90,29 @@ export function codeEnregistrement(numeroSerie: string, usage: "code" | "session
 type ResultatPassage = "enregistre" | "double" | "inconnu" | "ignore";
 
 /**
- * Enregistre un passage : l'employé est celui dont le numéro de badge est le numéro reconnu par la
- * badgeuse. Entrée ou sortie d'après son pointage précédent de la journée de service. L'employé est
+ * Employé d'un numéro reconnu par la badgeuse : celui dont c'est exactement le badge, sinon le seul
+ * dont les chiffres du badge donnent ce numéro (1001 pour B1001). Rien n'est deviné si plusieurs.
+ */
+async function employeDuNumero(numero: string): Promise<string | null> {
+  const chiffres = sql`ltrim(regexp_replace(${employes.numeroBadge}, '[^0-9]', '', 'g'), '0')`;
+  const lignes = await obtenirBase()
+    .select({ id: employes.id, numeroBadge: employes.numeroBadge })
+    .from(employes)
+    .where(or(eq(sql`lower(${employes.numeroBadge})`, numero.toLowerCase()), eq(chiffres, numero)))
+    .limit(20);
+  const exact = lignes.find((ligne) => ligne.numeroBadge.toLowerCase() === numero.toLowerCase());
+  return (exact ?? (lignes.length === 1 ? lignes[0] : null))?.id ?? null;
+}
+
+/**
+ * Enregistre un passage : l'employé est celui du numéro reconnu par la badgeuse (employeDuNumero). Entrée ou sortie d'après son pointage précédent de la journée de service. L'employé est
  * verrouillé : un envoi répété ou simultané ne crée jamais deux pointages.
  */
 async function enregistrerPassage(passage: Passage, horodatage: Date): Promise<ResultatPassage> {
   return obtenirBase().transaction(async (transaction) => {
-    const [employe] = await transaction
-      .select({ id: employes.id })
-      .from(employes)
-      .where(eq(sql`lower(${employes.numeroBadge})`, passage.numeroBadge.toLowerCase()))
-      .for("update")
-      .limit(1);
+    const employeId = await employeDuNumero(passage.numeroBadge);
+    if (!employeId) return "inconnu";
+    const [employe] = await transaction.select({ id: employes.id }).from(employes).where(eq(employes.id, employeId)).for("update").limit(1);
     if (!employe) return "inconnu";
 
     const voisin = await transaction

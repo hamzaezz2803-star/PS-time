@@ -1,7 +1,9 @@
 import type { NextRequest } from "next/server";
 import { APPELS_BADGEUSE_PAR_MINUTE, ENVOI_BADGEUSE_MAX_OCTETS } from "@/lib/constantes";
 import { codeEnregistrement, enregistrerIdentite, enregistrerPassages, signalerAppel } from "@/lib/donnees/badgeuses-adms";
+import { commandesAEnvoyer, noterRetours } from "@/lib/donnees/badgeuses-envois";
 import { estNumeroSerie, lireIdentite, lirePassages, reponseConnexion, reponseEnregistrement, reponseReglages } from "@/lib/metier/badgeuses/adms";
+import { lireRetours } from "@/lib/metier/badgeuses/envoi-employes";
 import { estAdressePrivee } from "@/lib/metier/badgeuses/reseau";
 import { creerLimiteur } from "@/lib/metier/limiteur";
 
@@ -20,7 +22,7 @@ function repondre(texte: string, statut = 200): Response {
   return new Response(texte, {
     status: statut,
     headers: {
-      "Content-Type": "text/plain",
+      "Content-Type": "text/plain;charset=UTF-8",
       "Content-Length": String(Buffer.byteLength(texte)),
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
@@ -85,8 +87,15 @@ async function traiter(requete: NextRequest, { params }: Contexte): Promise<Resp
       case "POST cdata":
         return await recevoirDonnees(requete, badgeuse.id);
       case "GET getrequest":
+        // Employés à envoyer, s'il y en a : la badgeuse vient chercher ses commandes.
+        return repondre((await commandesAEnvoyer(badgeuse.id)).join("\r\n") || "OK");
+      case "POST devicecmd": {
+        const corps = await lireCorps(requete);
+        if (corps === null) return refuser(413);
+        await noterRetours(badgeuse.id, lireRetours(corps));
+        return repondre("OK");
+      }
       case "GET ping":
-      case "POST devicecmd":
         return repondre("OK");
       default:
         return refuser(404);
