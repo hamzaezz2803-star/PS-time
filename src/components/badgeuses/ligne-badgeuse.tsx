@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { BadgeuseConnue } from "@/types";
 
 const { connues: textes, liste, statuts } = TEXTES_APPAREILS;
-const CELLULE = "whitespace-nowrap px-3 py-2";
+const CELLULE = "whitespace-nowrap px-2.5 py-2";
 
 export const quand = (iso: string) => textes.quand(formaterDate(new Date(iso)), formaterHeure(new Date(iso)));
 
@@ -29,7 +29,7 @@ export function LigneBadgeuse({
   const nom = badgeuse.modele ?? liste.sansNom;
   const nomComplet = `${nom} (${badgeuse.numeroSerie})`;
   return (
-    <tr className={cn("transition-colors duration-150", estChoisie ? "bg-ciel/60" : "hover:bg-fond")}>
+    <tr className={cn("transition-colors duration-150", estChoisie ? "bg-ciel" : "hover:bg-fond")}>
       <td className="ps-2">{caseACocher(nomComplet)}</td>
       <th scope="row" className={cn(CELLULE, "text-start font-semibold text-marine")}>
         {nom}
@@ -43,8 +43,8 @@ export function LigneBadgeuse({
       <td className={CELLULE}>
         <EtatBadgeuse badgeuse={badgeuse} />
       </td>
-      <td className={cn(CELLULE, "tabular-nums text-texte")}>{quand(badgeuse.dernierContactLe)}</td>
-      <td className={cn(CELLULE, "tabular-nums text-texte")}>{badgeuse.dernierPassageLe ? quand(badgeuse.dernierPassageLe) : textes.aucunPassage}</td>
+      <Moment iso={badgeuse.dernierContactLe} />
+      <Moment iso={badgeuse.dernierPassageLe} />
       <Nombre valeur={badgeuse.nombrePersonnes} />
       <Nombre valeur={badgeuse.nombreEmpreintes} />
       <Nombre valeur={badgeuse.nombreBadges} />
@@ -57,7 +57,8 @@ export function LigneBadgeuse({
           <span className="tabular-nums text-texte-secondaire">0</span>
         )}
       </td>
-      <td className={CELLULE}>
+      {/* Toujours visible, même si le tableau défile. */}
+      <td className={cn(CELLULE, "sticky end-0 shadow-[-1px_0_0_var(--color-bordure)]", estChoisie ? "bg-ciel" : "bg-surface")}>
         <span className="flex justify-end gap-1">
           <BoutonIcone libelle={textes.adresse.modifier(nomComplet)} Icone={Pencil} onClick={onModifier} />
           <BoutonIcone libelle={textes.supprimerUne(nomComplet)} Icone={Trash2} onClick={onSupprimer} estDanger />
@@ -91,6 +92,17 @@ function ChangementAdresse({ changement }: { changement: BadgeuseConnue["changem
       <Icone className="size-3.5" aria-hidden="true" />
       {estEchec ? textes.adresse.echec(changement.adresse) : textes.adresse.enAttente(changement.adresse)}
     </span>
+  );
+}
+
+/** Heure, et date dessous. */
+function Moment({ iso }: { iso: string | null }) {
+  if (!iso) return <td className={cn(CELLULE, "text-texte-secondaire")}>{textes.aucunPassage}</td>;
+  return (
+    <td className={cn(CELLULE, "tabular-nums")}>
+      <span className="block font-medium text-texte">{formaterHeure(new Date(iso))}</span>
+      <span className="block text-texte-secondaire">{formaterDate(new Date(iso))}</span>
+    </td>
   );
 }
 
