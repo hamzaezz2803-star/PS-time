@@ -32,15 +32,12 @@ export const TEXTES_DETAIL_JOUR = {
   },
 
   horaire: {
-    titre: "Horaire du jour",
     aucun: "Aucun horaire de travail prévu ce jour-là (repos, ou pas d'affectation).",
     dynamique: "Horaire dynamique",
     rotation: "Rotation",
     prevu: "Prévu",
     duree: "Durée prévue",
-    entree: "Entrée réelle",
-    sortie: "Sortie réelle",
-    manquant: "Manquante",
+    sortieManquante: "Sortie manquante",
     plage: (debut: string, fin: string) => `${debut} à ${fin}`,
   },
 
@@ -48,8 +45,9 @@ export const TEXTES_DETAIL_JOUR = {
     titre: "Pointages",
     total: (n: number) => (n <= 1 ? `${n} pointage` : `${n} pointages`),
     aucun: "Aucun pointage ce jour-là.",
-    colonnes: { pointage: "Pointage", reel: "Réel", valide: "Validé", resultat: "Résultat" },
+    colonnes: { pointage: "Pointage", appareil: "Appareil", moyen: "Moyen", reel: "Réel", valide: "Validé", resultat: "Résultat" },
     nonValide: "Non validé",
+    sansMoyen: "Moyen non précisé",
     badgeuse: "Badgeuse",
     moyens: { carte: "Carte", empreinte: "Empreinte", mot_de_passe: "Mot de passe" } as Record<string, string>,
     manuel: "Saisie manuelle",

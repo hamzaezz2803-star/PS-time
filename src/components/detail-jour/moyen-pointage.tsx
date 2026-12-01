@@ -1,18 +1,34 @@
-import { CreditCard, Fingerprint, KeyRound, ScanLine, type LucideIcon } from "lucide-react";
+import { CreditCard, Fingerprint, Hand, KeyRound, Monitor, MonitorCheck, Smartphone, Tablet, type LucideIcon } from "lucide-react";
 import type { MoyenPointage } from "@/lib/constantes";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 
 const { badgeuse, moyens } = TEXTES_DETAIL_JOUR.pointages;
-const ICONES: Record<MoyenPointage, LucideIcon> = { carte: CreditCard, empreinte: Fingerprint, mot_de_passe: KeyRound };
 
-/** « Badgeuse · Empreinte » avec l'icône du moyen utilisé ; « Badgeuse » seul s'il est inconnu. */
+export const ICONES_MOYEN: Record<MoyenPointage, LucideIcon> = { carte: CreditCard, empreinte: Fingerprint, mot_de_passe: KeyRound };
+const ICONES_APPAREIL: Record<string, LucideIcon> = { pc: Monitor, tablette: Tablet, telephone: Smartphone };
+
+/** Icône de ce qui a servi à pointer : badgeuse, appareil de l'employé ou saisie à la main. */
+export function iconeOrigine(source: string, appareil: string | null): LucideIcon {
+  if (source === "manuel") return Hand;
+  if (source === "distance") return ICONES_APPAREIL[appareil ?? ""] ?? Smartphone;
+  return MonitorCheck;
+}
+
+/** Badgeuse et moyen utilisé, en une ligne avec leurs icônes ; la badgeuse seule s'il est inconnu. */
 export function MoyenPointageBadgeuse({ moyen }: { moyen: string | null }) {
-  const Icone = ICONES[moyen as MoyenPointage] ?? ScanLine;
+  const Icone = ICONES_MOYEN[moyen as MoyenPointage];
   return (
-    <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap text-sm text-texte-secondaire">
-      <Icone className="size-3.5 shrink-0" aria-hidden="true" />
-      {badgeuse}
-      {moyen && <span className="truncate font-medium text-texte">· {moyens[moyen]}</span>}
+    <span className="flex max-w-full flex-wrap items-center gap-x-2 text-sm text-texte-secondaire">
+      <span className="inline-flex items-center gap-1">
+        <MonitorCheck className="size-3.5 shrink-0" aria-hidden="true" />
+        {badgeuse}
+      </span>
+      {moyen && Icone && (
+        <span className="inline-flex items-center gap-1 font-medium text-texte">
+          <Icone className="size-3.5 shrink-0" aria-hidden="true" />
+          {moyens[moyen]}
+        </span>
+      )}
     </span>
   );
 }

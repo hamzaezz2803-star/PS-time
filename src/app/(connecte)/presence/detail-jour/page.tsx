@@ -4,7 +4,8 @@ import { UserRoundSearch } from "lucide-react";
 import { z } from "zod";
 import { BarreSelection } from "@/components/detail-jour/barre-selection";
 import { CarteEvenementsJour } from "@/components/absences/carte-evenements-jour";
-import { CarteHoraire, CartePointages, EnTeteEmploye } from "@/components/detail-jour/cartes-jour";
+import { CartePointages } from "@/components/detail-jour/carte-pointages";
+import { EnTeteEmploye } from "@/components/detail-jour/cartes-jour";
 import { CompteursJour } from "@/components/detail-jour/compteurs-jour";
 import { HistoriqueCompteurs } from "@/components/detail-jour/historique-compteurs";
 import { NavigationDetail, ZoneDetail, type SelectionDetail } from "@/components/detail-jour/navigation-detail";
@@ -98,13 +99,11 @@ async function Detail({ selection, peutCorriger }: { selection: SelectionDetail 
     <>
       <EnTeteEmploye detail={detail} />
       {detail.evenements.length > 0 && <CarteEvenementsJour evenements={detail.evenements} />}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <CarteHoraire horaire={detail.horaire} />
-        <CartePointages
-          pointages={detail.pointages}
-          correction={peutCorriger ? { employeId: detail.employe.id, date: detail.date, libelleJour: textes.pointages.pourLe(detail.employe.nomComplet, formaterJour(detail.date)) } : undefined}
-        />
-      </div>
+      <CartePointages
+        pointages={detail.pointages}
+        horaire={detail.horaire}
+        correction={peutCorriger ? { employeId: detail.employe.id, date: detail.date, libelleJour: textes.pointages.pourLe(detail.employe.nomComplet, formaterJour(detail.date)) } : undefined}
+      />
       <CompteursJour detail={detail} />
       <HistoriqueCompteurs detail={detail} />
     </>

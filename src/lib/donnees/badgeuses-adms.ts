@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHmac } from "node:crypto";
-import { and, count, eq, gte, lte, or, sql } from "drizzle-orm";
+import { and, count, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
 import {
   ANCIENNETE_PASSAGE_MAX_JOURS,
   BADGEUSES_A_AUTORISER_MAX,
@@ -105,11 +105,15 @@ async function enregistrerPassage(passage: Passage, horodatage: Date): Promise<P
         ),
       )
       .limit(1);
-    if (voisin.length > 0) return "double";
+    const moyen = moyenDuPassage(passage);
+    if (voisin.length > 0) {
+      // Déjà reçu sans son moyen (pointage plus ancien) : complété, jamais remplacé.
+      if (moyen) await transaction.update(pointages).set({ moyen }).where(and(eq(pointages.id, voisin[0].id), eq(pointages.horodatage, horodatage), isNull(pointages.moyen)));
+      return "double";
+    }
 
     const precedents = (await listerPointagesDuJour(employe.id, horodatage)).filter((pointage) => new Date(pointage.horodatage) < horodatage);
     const etat = etatDetecte("presence", precedents.map((pointage) => pointage.etat));
-    const moyen = moyenDuPassage(passage);
     // Codes sans donnée personnelle : utiles pour reconnaître les modes d'un autre modèle.
     if (!moyen) console.info("Moyen de pointage non reconnu", { verification: passage.verification, evenement: passage.evenement });
     const inseres = await transaction.insert(pointages).values({ employeId: employe.id, horodatage, etat, source: "badgeuse", moyen }).onConflictDoNothing().returning({ id: pointages.id });
