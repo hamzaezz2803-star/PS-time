@@ -98,8 +98,7 @@ export const TEXTES_APPAREILS = {
     aAutoriser: "À autoriser",
     horsLigne: "Hors ligne",
     colonnes: {
-      appareil: "Appareil",
-      numeroSerie: "N° de série",
+      appareil: "Appareil et n° de série",
       adresse: "Adresse IP",
       etat: "État",
       activite: "Dernière activité",

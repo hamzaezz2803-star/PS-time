@@ -33,9 +33,9 @@ export function LigneBadgeuse({
       <td className="ps-2">{caseACocher(nomComplet)}</td>
       <th scope="row" className={cn(CELLULE, "text-start font-semibold text-marine")}>
         {nom}
+        <span className="block font-mono text-sm font-normal tabular-nums text-texte">{badgeuse.numeroSerie}</span>
         {badgeuse.version && <span className="block text-sm font-normal text-texte-secondaire">{badgeuse.version}</span>}
       </th>
-      <td className={cn(CELLULE, "font-mono tabular-nums text-texte")}>{badgeuse.numeroSerie}</td>
       <td className={CELLULE}>
         <span className="block font-mono tabular-nums text-texte">{badgeuse.adresse}</span>
         <ChangementAdresse changement={badgeuse.changementAdresse} />
