@@ -379,6 +379,19 @@ export const SONDAGES_SIMULTANES = 64;
 export const RESEAUX_PARCOURUS_MAX = 4;
 export const RECHERCHES_BADGEUSES_PAR_MINUTE = 4;
 export const ACTIONS_BADGEUSE_PAR_MINUTE = 30;
+/** Mode ADMS : une badgeuse est en ligne si elle a appelé le serveur depuis moins de deux minutes. */
+export const DELAI_BADGEUSE_EN_LIGNE_MS = 120_000;
+/** Le dernier appel d'une badgeuse est réécrit en base au plus une fois par période. */
+export const ECRITURE_CONTACT_BADGEUSE_MS = 20_000;
+/** Appels d'une même adresse par minute, et taille d'un envoi lu, au plus. */
+export const APPELS_BADGEUSE_PAR_MINUTE = 300;
+export const ENVOI_BADGEUSE_MAX_OCTETS = 256 * 1024;
+/** Badgeuses inconnues notées au plus en attendant une autorisation. */
+export const BADGEUSES_A_AUTORISER_MAX = 20;
+/** Deux passages plus rapprochés d'une même personne ne comptent qu'une fois. */
+export const DELAI_DOUBLE_PASSAGE_MS = 60_000;
+/** Un passage plus ancien n'est pas enregistré (heure de la badgeuse déréglée). */
+export const ANCIENNETE_PASSAGE_MAX_JOURS = 366;
 /** Au-delà de cet écart, l'heure de la badgeuse est signalée comme à régler. */
 export const ECART_HEURE_TOLERE_SECONDES = 60;
 /** Sauvegarde (Administration > Sauvegarde) : fichier SQL signé, produit et relu par l'application. */

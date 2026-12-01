@@ -1102,3 +1102,31 @@ export const joursFeries = pgTable(
     check("jours_feries_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
   ],
 );
+
+/**
+ * Badgeuses qui appellent le serveur (mode ADMS). Une badgeuse inconnue est notée à son premier
+ * appel, sans aucun droit : un super administrateur doit l'autoriser. Aucune donnée biométrique.
+ */
+export const badgeuses = pgTable(
+  "badgeuses",
+  {
+    id: identifiantUnique(),
+    numeroSerie: varchar("numero_serie", { length: 30 }).notNull(),
+    modele: varchar("modele", { length: 60 }),
+    version: varchar("version", { length: 60 }),
+    adresse: varchar("adresse", { length: 45 }).notNull(),
+    estAutorisee: boolean("est_autorisee").notNull().default(false),
+    dernierContactLe: date("dernier_contact_le").notNull(),
+    dernierPassageLe: date("dernier_passage_le"),
+    // Dernier numéro reconnu par la badgeuse, mais porté par aucun employé.
+    badgeInconnu: varchar("badge_inconnu", { length: 30 }),
+    badgeInconnuLe: date("badge_inconnu_le"),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("badgeuses_numero_serie_idx").on(table.numeroSerie),
+    check("badgeuses_numero_serie_format", sql`${table.numeroSerie} ~ '^[A-Za-z0-9]{6,30}$'`),
+    check("badgeuses_badge_inconnu_complet", sql`(${table.badgeInconnu} IS NULL) = (${table.badgeInconnuLe} IS NULL)`),
+  ],
+);
