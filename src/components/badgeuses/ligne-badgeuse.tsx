@@ -51,7 +51,8 @@ export function LigneBadgeuse({
       <td className={CELLULE}>
         {badgeuse.commandesEnAttente > 0 ? (
           <Pastille ton="info" Icone={Clock}>
-            {textes.enAttente(badgeuse.commandesEnAttente)}
+            {badgeuse.commandesEnAttente}
+            <span className="sr-only">{textes.enAttente}</span>
           </Pastille>
         ) : (
           <span className="tabular-nums text-texte-secondaire">0</span>

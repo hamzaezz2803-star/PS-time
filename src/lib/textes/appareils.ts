@@ -122,7 +122,7 @@ export const TEXTES_APPAREILS = {
     supprimerUne: (nom: string) => `Supprimer ${nom}`,
     commandesEffacees: "Commandes en attente effacées.",
     lectureDemandee: "Lecture demandée.",
-    enAttente: (nombre: number) => `${nombre} en attente`,
+    enAttente: "en attente",
     vide: "Aucune badgeuse reliée",
     adresse: {
       modifier: (nom: string) => `Modifier l'adresse IP de ${nom}`,
