@@ -294,7 +294,11 @@ export const LONGUEUR_MAX_NOM_PIECE_JOINTE = 150;
 export const LIMITE_EMPLOYES_POINTAGE = 500;
 /** Cloche de notifications : nombre affiché, actualisation, durée de conservation. */
 export const NOTIFICATIONS_AFFICHEES_MAX = 30;
-export const INTERVALLE_NOTIFICATIONS_MS = 30_000;
+/** Assez court pour qu'un pointage s'affiche en pop-up dès son arrivée. */
+export const INTERVALLE_NOTIFICATIONS_MS = 5_000;
+/** Pop-up d'un pointage : durée à l'écran (suspendue au survol et au clavier) et nombre affiché au plus. */
+export const DUREE_POP_UP_POINTAGE_MS = 12_000;
+export const POP_UPS_POINTAGE_MAX = 3;
 export const CONSERVATION_NOTIFICATIONS_JOURS = 90;
 export const LONGUEUR_MAX_LIBELLE_NOTIFICATION = 150;
 /**
@@ -392,6 +396,10 @@ export const ENVOI_BADGEUSE_MAX_OCTETS = 256 * 1024;
 export const EMPLOYES_PAR_APPEL_BADGEUSE = 5;
 export const TENTATIVES_ENVOI_BADGEUSE = 3;
 export const DELAI_REPONSE_ENVOI_BADGEUSE_MS = 60_000;
+/** Enregistrement d'un doigt : la badgeuse vient chercher la demande dans ce délai, sinon elle est abandonnée. */
+export const DELAI_ENROLEMENT_MS = 120_000;
+/** Temps laissé à l'employé devant la badgeuse avant de passer à la demande suivante. */
+export const DUREE_ENROLEMENT_MS = 120_000;
 /** Employés envoyés à une badgeuse au plus. */
 export const EMPLOYES_PAR_BADGEUSE_MAX = 3000;
 /** Actualisation de la page pendant un envoi. */

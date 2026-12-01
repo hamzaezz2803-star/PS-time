@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { attribuerNumeros, commandesEnvoi, lireRetours, nomPourBadgeuse, numeroSurBadgeuse, statutEnvoi } from "./envoi-employes.ts";
+import { attribuerNumeros, commandesEnrolement, commandesEnvoi, lireRetours, lireRetoursEnrolement, nomPourBadgeuse, numeroSurBadgeuse, statutEnrolement, statutEnvoi } from "./envoi-employes.ts";
 
 describe("numeroSurBadgeuse", () => {
   it("garde les chiffres du badge, sans les zéros du début", () => {
@@ -57,5 +57,30 @@ describe("statutEnvoi", () => {
     assert.equal(statutEnvoi({ codeFiche: 0, codePermission: null, estAbandonne: false }), "en_cours");
     assert.equal(statutEnvoi({ codeFiche: 0, codePermission: -1, estAbandonne: false }), "echec");
     assert.equal(statutEnvoi({ codeFiche: null, codePermission: null, estAbandonne: true }), "echec");
+  });
+});
+
+describe("enregistrement d'un doigt", () => {
+  it("envoie la fiche, la permission, puis le doigt choisi (index gauche = 3)", () => {
+    const commandes = commandesEnrolement(4, "1001", "Karim Benali", 3);
+    assert.equal(commandes.length, 3);
+    assert.equal(commandes[2], "C:500000014:ENROLL_FP PIN=1001\tFID=3\tRETRY=3\tOVERWRITE=1");
+  });
+
+  it("ne mélange pas ses réponses avec celles des envois", () => {
+    const corps = "ID=14&Return=0\nID=500000012&Return=0\nID=500000013&Return=0\nID=500000014&Return=-3";
+    assert.deepEqual(lireRetoursEnrolement(corps), [{ numero: 4, code: -3 }]);
+    assert.deepEqual(lireRetours(corps), [{ numeroEnvoi: 7, partie: "fiche", code: 0 }]);
+  });
+
+  it("donne l'état d'après la réponse, sinon d'après le délai", () => {
+    const t = (minutes: number) => new Date(Date.UTC(2026, 11, 1, 10, minutes));
+    const statut = (code: number | null, envoyeLe: Date | null, maintenant: Date) => statutEnrolement({ code, demandeLe: t(0), envoyeLe }, maintenant, 120_000, 120_000);
+    assert.equal(statut(null, null, t(1)), "en_attente");
+    assert.equal(statut(null, null, t(3)), "echec");
+    assert.equal(statut(null, t(1), t(2)), "sur_badgeuse");
+    assert.equal(statut(null, t(1), t(4)), "echec");
+    assert.equal(statut(0, t(1), t(9)), "reussi");
+    assert.equal(statut(-3, t(1), t(2)), "echec");
   });
 });

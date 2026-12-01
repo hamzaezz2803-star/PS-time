@@ -24,7 +24,8 @@ export type NouvelleNotification = {
   action: ActionNotification;
   libelle: string | null;
   lien: string | null;
-  auteur: { id: string; nom: string };
+  /** `id` null : employé sans compte connecté (passage sur une badgeuse). */
+  auteur: { id: string | null; nom: string };
 };
 
 /** Enregistre une action, et retire au passage les notifications trop anciennes. */

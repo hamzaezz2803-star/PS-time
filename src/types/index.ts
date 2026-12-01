@@ -1,3 +1,4 @@
+import type { StatutEnrolement } from "@/lib/metier/badgeuses/envoi-employes";
 import type { Page } from "@/lib/metier/droits";
 import type { ActionHistorique, ModuleHistorique, ObjetHistorique } from "@/lib/metier/historique";
 
@@ -67,7 +68,7 @@ export type EntreeHistorique = {
 export type Notification = {
   id: string;
   action: "creation" | "modification" | "suppression";
-  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "evenement" | "absence" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie";
+  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "pointage_badgeuse" | "evenement" | "absence" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie";
   libelle: string | null;
   lien: string | null;
   auteurId: string | null;
@@ -521,3 +522,11 @@ export type BadgeuseConnue = {
 
 /** Avancement de l'envoi des employés à une badgeuse. */
 export type EnvoiEmployes = { total: number; reussis: number; enCours: number; echecs: string[] };
+
+export type { StatutEnrolement };
+
+/** Badgeuses autorisées et état des doigts d'un employé (aucune donnée biométrique). */
+export type EnrolementsEmploye = {
+  badgeuses: { id: string; nom: string; estEnLigne: boolean }[];
+  doigts: { badgeuseId: string; doigt: number; statut: StatutEnrolement }[];
+};

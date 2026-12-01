@@ -25,6 +25,8 @@ export const MODULE_DE_L_OBJET = {
   pointage: "presence",
   // Pointage fait par l'employé depuis son appareil (Mon pointage).
   pointage_distance: "presence",
+  // Passage d'un employé sur une badgeuse reliée (ADMS).
+  pointage_badgeuse: "presence",
   evenement: "presence",
   absence: "presence",
   droit_conge: "presence",
@@ -57,6 +59,7 @@ const PAGE_DE_L_OBJET: Record<ObjetNotification, Page | null> = {
   pointage: "pointages_manuels",
   // Vu là où le pointage s'affiche, avec sa position et sa photo.
   pointage_distance: "detail_jour",
+  pointage_badgeuse: "detail_jour",
   evenement: "evenements",
   absence: "absences",
   droit_conge: "droits_conges",
@@ -74,4 +77,10 @@ export function objetsNotifications(droits: Droits): ObjetNotification[] {
     const page = PAGE_DE_L_OBJET[objet];
     return page ? peutAcceder(droits, page) : droits.estSuperAdmin;
   });
+}
+
+/** Pointages d'employés (badgeuse ou à distance) arrivés depuis la lecture précédente ; aucun à la première lecture. */
+export function nouveauxPointages<T extends { id: string; objet: ObjetNotification }>(notifications: readonly T[], connues: ReadonlySet<string> | null): T[] {
+  if (!connues) return [];
+  return notifications.filter((notification) => !connues.has(notification.id) && (notification.objet === "pointage_badgeuse" || notification.objet === "pointage_distance"));
 }

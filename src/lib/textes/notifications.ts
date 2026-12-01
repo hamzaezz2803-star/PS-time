@@ -15,6 +15,7 @@ const OBJETS: Record<Notification["objet"], { avec: string; sans: string }> = {
   horaire_dynamique: { avec: "les employés en horaire dynamique", sans: "les employés en horaire dynamique" },
   pointage: { avec: "le pointage", sans: "un pointage" },
   pointage_distance: { avec: "le pointage à distance", sans: "un pointage à distance" },
+  pointage_badgeuse: { avec: "le pointage sur badgeuse", sans: "un pointage sur badgeuse" },
   evenement: { avec: "l'événement", sans: "un événement" },
   absence: { avec: "l'absence", sans: "une absence" },
   droit_conge: { avec: "le droit aux congés de", sans: "un droit aux congés" },
@@ -58,6 +59,9 @@ export const TEXTES_NOTIFICATIONS = {
     if (notification.objet === "pointage_distance" && notification.action === "creation") {
       return `${auteur} a pointé à distance${notification.libelle ? ` : ${notification.libelle}` : ""}`;
     }
+    if (notification.objet === "pointage_badgeuse" && notification.action === "creation") {
+      return `${auteur} a pointé sur la badgeuse${notification.libelle ? ` : ${notification.libelle}` : ""}`;
+    }
     const objet = OBJETS[notification.objet];
     return notification.libelle
       ? `${auteur} ${VERBES[notification.action]} ${objet.avec} « ${notification.libelle} »`
@@ -71,6 +75,9 @@ export const TEXTES_NOTIFICATIONS = {
     [etat, `depuis ${appareil}`, aPosition && aPhoto ? "position et photo jointes" : aPosition ? "position jointe" : aPhoto ? "photo jointe" : null]
       .filter(Boolean)
       .join(" · "),
+  /** Passage sur une badgeuse : « Entrée à 08:05 · F22 ». */
+  libellePointageBadgeuse: (etat: string, heure: string, badgeuse: string | null) => [`${etat} à ${heure}`, badgeuse].filter(Boolean).join(" · "),
+  popUp: { recu: (heure: string) => `Reçu à ${heure}`, voir: "Voir le détail du jour", fermer: "Fermer cette notification" },
   /** Appareil avec son article, pour « depuis un téléphone ». */
   appareils: { pc: "un ordinateur", tablette: "une tablette", telephone: "un téléphone" } as Record<string, string>,
 };

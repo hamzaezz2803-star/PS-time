@@ -1161,3 +1161,34 @@ export const envoisBadgeuses = pgTable(
     check("envois_badgeuses_tentatives", sql`${table.tentatives} BETWEEN 0 AND 100`),
   ],
 );
+
+/**
+ * Doigt choisi à enregistrer sur une badgeuse : numéro du doigt et réponse de l'appareil seulement,
+ * jamais une empreinte. Une nouvelle demande du même doigt remet le suivi à zéro.
+ */
+export const enrolementsBadgeuses = pgTable(
+  "enrolements_badgeuses",
+  {
+    id: identifiantUnique(),
+    numero: int("numero").notNull(),
+    badgeuseId: uuid("badgeuse_id")
+      .notNull()
+      .references(() => badgeuses.id, { onDelete: "cascade" }),
+    employeId: uuid("employe_id")
+      .notNull()
+      .references(() => employes.id, { onDelete: "cascade" }),
+    doigt: int("doigt").notNull(),
+    code: int("code"),
+    demandeLe: date("demande_le").notNull(),
+    envoyeLe: date("envoye_le"),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("enrolements_badgeuses_badgeuse_numero_idx").on(table.badgeuseId, table.numero),
+    uniqueIndex("enrolements_badgeuses_doigt_idx").on(table.badgeuseId, table.employeId, table.doigt),
+    index("enrolements_badgeuses_employe_idx").on(table.employeId),
+    check("enrolements_badgeuses_doigt_valide", sql`${table.doigt} BETWEEN 0 AND 9`),
+    check("enrolements_badgeuses_numero_positif", sql`${table.numero} > 0`),
+  ],
+);

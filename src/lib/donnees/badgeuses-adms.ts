@@ -14,6 +14,7 @@ import {
 import { estEnLigne, estPassageReussi, type Passage } from "@/lib/metier/badgeuses/adms";
 import { etatDetecte } from "@/lib/metier/pointage-distance";
 import { estDansLeFutur, heureLocaleVersUtc } from "@/lib/metier/pointages";
+import type { EtatPointage } from "@/lib/validation/pointage";
 import type { BadgeuseConnue } from "@/types";
 import { obtenirBase } from "./base";
 import { avancementEnvois } from "./badgeuses-envois";
@@ -45,7 +46,7 @@ export async function listerBadgeusesConnues(): Promise<BadgeuseConnue[]> {
  * Note l'appel d'une badgeuse et dit si elle est autorisée. Une badgeuse inconnue est ajoutée sans
  * aucun droit (nombre limité). Écriture espacée : la badgeuse appelle toutes les quelques secondes.
  */
-export async function signalerAppel(numeroSerie: string, adresse: string): Promise<{ id: string; estAutorisee: boolean } | null> {
+export async function signalerAppel(numeroSerie: string, adresse: string): Promise<{ id: string; modele: string | null; estAutorisee: boolean } | null> {
   const base = obtenirBase();
   const maintenant = new Date();
   const [connue] = await base.select().from(badgeuses).where(eq(badgeuses.numeroSerie, numeroSerie)).limit(1);
@@ -53,7 +54,7 @@ export async function signalerAppel(numeroSerie: string, adresse: string): Promi
     if (connue.adresse !== adresse || maintenant.getTime() - connue.dernierContactLe.getTime() > ECRITURE_CONTACT_BADGEUSE_MS) {
       await base.update(badgeuses).set({ adresse, dernierContactLe: maintenant }).where(eq(badgeuses.id, connue.id));
     }
-    return { id: connue.id, estAutorisee: connue.estAutorisee };
+    return { id: connue.id, modele: connue.modele, estAutorisee: connue.estAutorisee };
   }
   const [{ total }] = await base.select({ total: count() }).from(badgeuses).where(eq(badgeuses.estAutorisee, false));
   if (total >= BADGEUSES_A_AUTORISER_MAX) return null;
@@ -62,7 +63,7 @@ export async function signalerAppel(numeroSerie: string, adresse: string): Promi
     .values({ numeroSerie, adresse, dernierContactLe: maintenant })
     .onConflictDoNothing({ target: badgeuses.numeroSerie })
     .returning({ id: badgeuses.id });
-  return creee ? { id: creee.id, estAutorisee: false } : null;
+  return creee ? { id: creee.id, modele: null, estAutorisee: false } : null;
 }
 
 export async function enregistrerIdentite(id: string, identite: { modele: string | null; version: string | null }): Promise<void> {
@@ -89,6 +90,9 @@ export function codeEnregistrement(numeroSerie: string, usage: "code" | "session
 
 type ResultatPassage = "enregistre" | "double" | "inconnu" | "ignore";
 
+/** Pointage créé par un passage, pour la notification et l'historique. */
+export type PointageBadgeuse = { employeId: string; nom: string; etat: EtatPointage; horodatage: Date };
+
 /**
  * Employé d'un numéro reconnu par la badgeuse : celui dont c'est exactement le badge, sinon le seul
  * dont les chiffres du badge donnent ce numéro (1001 pour B1001). Rien n'est deviné si plusieurs.
@@ -105,14 +109,19 @@ async function employeDuNumero(numero: string): Promise<string | null> {
 }
 
 /**
- * Enregistre un passage : l'employé est celui du numéro reconnu par la badgeuse (employeDuNumero). Entrée ou sortie d'après son pointage précédent de la journée de service. L'employé est
+ * Enregistre un passage : l'employé est celui du numéro reconnu par la badgeuse (employeDuNumero).
+ * Entrée ou sortie d'après son pointage précédent de la journée de service. L'employé est
  * verrouillé : un envoi répété ou simultané ne crée jamais deux pointages.
  */
-async function enregistrerPassage(passage: Passage, horodatage: Date): Promise<ResultatPassage> {
+async function enregistrerPassage(passage: Passage, horodatage: Date): Promise<PointageBadgeuse | "double" | "inconnu"> {
   return obtenirBase().transaction(async (transaction) => {
     const employeId = await employeDuNumero(passage.numeroBadge);
     if (!employeId) return "inconnu";
-    const [employe] = await transaction.select({ id: employes.id }).from(employes).where(eq(employes.id, employeId)).for("update").limit(1);
+    const [employe] = await transaction
+      .select({ id: employes.id, prenom: employes.prenom, nom: employes.nom })
+      .from(employes)
+      .where(eq(employes.id, employeId))
+      .for("update").limit(1);
     if (!employe) return "inconnu";
 
     const voisin = await transaction
@@ -131,8 +140,8 @@ async function enregistrerPassage(passage: Passage, horodatage: Date): Promise<R
 
     const precedents = (await listerPointagesDuJour(employe.id, horodatage)).filter((pointage) => new Date(pointage.horodatage) < horodatage);
     const etat = etatDetecte("presence", precedents.map((pointage) => pointage.etat));
-    await transaction.insert(pointages).values({ employeId: employe.id, horodatage, etat, source: "badgeuse" }).onConflictDoNothing();
-    return "enregistre";
+    const inseres = await transaction.insert(pointages).values({ employeId: employe.id, horodatage, etat, source: "badgeuse" }).onConflictDoNothing().returning({ id: pointages.id });
+    return inseres.length > 0 ? { employeId: employe.id, nom: `${employe.prenom} ${employe.nom}`, etat, horodatage } : "double";
   });
 }
 
@@ -145,8 +154,9 @@ function instantDuPassage(passage: Passage, maintenant: Date): Date | null {
   return tropAncien || estDansLeFutur(horodatage, maintenant) ? null : horodatage;
 }
 
-/** Enregistre les passages réussis d'un envoi, dans l'ordre du temps ; bilan sans donnée personnelle. */
-export async function enregistrerPassages(badgeuseId: string, passages: readonly Passage[]): Promise<Record<ResultatPassage, number>> {
+/** Enregistre les passages réussis d'un envoi, dans l'ordre du temps ; le bilan est sans donnée personnelle. */
+export async function enregistrerPassages(badgeuseId: string, passages: readonly Passage[]): Promise<{ bilan: Record<ResultatPassage, number>; crees: PointageBadgeuse[] }> {
+  const crees: PointageBadgeuse[] = [];
   const bilan: Record<ResultatPassage, number> = { enregistre: 0, double: 0, inconnu: 0, ignore: 0 };
   const maintenant = new Date();
   const aTraiter = passages
@@ -154,10 +164,12 @@ export async function enregistrerPassages(badgeuseId: string, passages: readonly
     .sort((a, b) => (a.horodatage?.getTime() ?? 0) - (b.horodatage?.getTime() ?? 0));
 
   for (const { passage, horodatage } of aTraiter) {
-    const resultat = horodatage ? await enregistrerPassage(passage, horodatage) : "ignore";
+    const issue = horodatage ? await enregistrerPassage(passage, horodatage) : "ignore";
+    const resultat = typeof issue === "string" ? issue : "enregistre";
+    if (typeof issue !== "string") crees.push(issue);
     bilan[resultat] += 1;
     if (resultat === "enregistre") await obtenirBase().update(badgeuses).set({ dernierPassageLe: horodatage }).where(eq(badgeuses.id, badgeuseId));
     if (resultat === "inconnu") await obtenirBase().update(badgeuses).set({ badgeInconnu: passage.numeroBadge, badgeInconnuLe: horodatage }).where(eq(badgeuses.id, badgeuseId));
   }
-  return bilan;
+  return { bilan, crees };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MODULE_DE_L_OBJET, estObjetNotification, objetsNotifications } from "./notifications.ts";
+import { MODULE_DE_L_OBJET, estObjetNotification, objetsNotifications, nouveauxPointages } from "./notifications.ts";
 
 describe("objetsNotifications", () => {
   it("donne tout au super administrateur, administration comprise", () => {
@@ -12,8 +12,8 @@ describe("objetsNotifications", () => {
   it("limite un administrateur aux objets de ses pages, sans l'administration", () => {
     assert.deepEqual(objetsNotifications({ estSuperAdmin: false, pages: ["pointages_manuels"] }), ["pointage"]);
     assert.deepEqual(objetsNotifications({ estSuperAdmin: false, pages: ["horaire_dynamique"] }), ["regle_horaire", "horaire_dynamique"]);
-    // Pointages faits à distance par les employés : vus avec la page Détail jour, où ils s'affichent.
-    assert.deepEqual(objetsNotifications({ estSuperAdmin: false, pages: ["detail_jour"] }), ["pointage_distance"]);
+    // Pointages faits à distance ou sur badgeuse par les employés : vus avec la page Détail jour, où ils s'affichent.
+    assert.deepEqual(objetsNotifications({ estSuperAdmin: false, pages: ["detail_jour"] }), ["pointage_distance", "pointage_badgeuse"]);
   });
 });
 
@@ -28,5 +28,20 @@ describe("MODULE_DE_L_OBJET", () => {
   it("reconnaît un objet connu", () => {
     assert.equal(estObjetNotification("site"), true);
     assert.equal(estObjetNotification("inconnu"), false);
+  });
+});
+
+describe("nouveauxPointages", () => {
+  const n = (id: string, objet: "pointage_badgeuse" | "pointage_distance" | "site") => ({ id, objet });
+  const liste = [n("3", "pointage_badgeuse"), n("2", "site"), n("1", "pointage_distance")];
+
+  it("ne montre rien à la première lecture", () => {
+    assert.deepEqual(nouveauxPointages(liste, null), []);
+  });
+
+  it("montre seulement les pointages arrivés depuis", () => {
+    assert.deepEqual(nouveauxPointages(liste, new Set(["1"])), [liste[0]]);
+    assert.deepEqual(nouveauxPointages(liste, new Set()), [liste[0], liste[2]]);
+    assert.deepEqual(nouveauxPointages(liste, new Set(["1", "2", "3"])), []);
   });
 });

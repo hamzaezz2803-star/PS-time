@@ -8,8 +8,9 @@ import {
   obtenirEmploye,
   supprimerEmployeParId,
 } from "@/lib/donnees/employes";
+import { demanderEnrolement, doigtsDejaDemandes, seuleBadgeuseEnLigne } from "@/lib/donnees/badgeuses-enrolements";
 import { notifier } from "@/lib/actions/notifier";
-import { CHEMIN_PERSONNES } from "@/lib/constantes";
+import { CHEMIN_PERSONNES, type Doigt } from "@/lib/constantes";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { peutAcceder } from "@/lib/metier/droits";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
@@ -25,6 +26,21 @@ async function aLesDroits(): Promise<boolean> {
 }
 
 const identifiantEmploye = z.uuid();
+
+/**
+ * Doigt choisi sur la fiche : la badgeuse ouvre d'elle-même son enregistrement, si une seule est
+ * en ligne. Les doigts déjà enregistrés ne sont pas redemandés ; un échec n'annule pas la fiche.
+ */
+async function envoyerNouveauxDoigts(employeId: string, doigts: readonly Doigt[]): Promise<void> {
+  try {
+    const dejaDemandes = await doigtsDejaDemandes(employeId);
+    const nouveaux = doigts.filter((doigt) => !dejaDemandes.has(doigt));
+    const badgeuseId = nouveaux.length > 0 ? await seuleBadgeuseEnLigne() : null;
+    if (badgeuseId) await demanderEnrolement(employeId, badgeuseId, nouveaux);
+  } catch (erreur) {
+    console.error("Échec de l'envoi des doigts à la badgeuse", { type: erreur instanceof Error ? erreur.name : "inconnu" });
+  }
+}
 
 export async function creerEmploye(
   _etatPrecedent: EtatFormulaireEmploye,
@@ -60,6 +76,7 @@ export async function modifierEmploye(
   const preparation = await preparerEmploye(formulaire);
   if (!preparation.ok) return preparation.etat;
 
+  const doigtsAvant = (await obtenirEmploye(id.data))?.acces.doigts ?? [];
   try {
     const existe = await mettreAJourEmploye(
       id.data,
@@ -77,6 +94,7 @@ export async function modifierEmploye(
     return etatApresEchec(erreur, preparation.retour);
   }
 
+  await envoyerNouveauxDoigts(id.data, preparation.acces.doigts.filter((doigt) => !doigtsAvant.includes(doigt)));
   refresh();
   const { prenom, nom } = preparation.donnees;
   await notifier("employe", "modification", `${prenom} ${nom}`, CHEMIN_PERSONNES);

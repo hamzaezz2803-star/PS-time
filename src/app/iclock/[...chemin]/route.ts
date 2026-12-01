@@ -1,9 +1,11 @@
 import type { NextRequest } from "next/server";
+import { notifierPointagesBadgeuse } from "@/lib/actions/notifier";
 import { APPELS_BADGEUSE_PAR_MINUTE, ENVOI_BADGEUSE_MAX_OCTETS } from "@/lib/constantes";
 import { codeEnregistrement, enregistrerIdentite, enregistrerPassages, signalerAppel } from "@/lib/donnees/badgeuses-adms";
+import { commandesEnrolementAEnvoyer, noterEnrolements } from "@/lib/donnees/badgeuses-enrolements";
 import { commandesAEnvoyer, noterRetours } from "@/lib/donnees/badgeuses-envois";
 import { estNumeroSerie, lireIdentite, lirePassages, reponseConnexion, reponseEnregistrement, reponseReglages } from "@/lib/metier/badgeuses/adms";
-import { lireRetours } from "@/lib/metier/badgeuses/envoi-employes";
+import { lireRetours, lireRetoursEnrolement } from "@/lib/metier/badgeuses/envoi-employes";
 import { estAdressePrivee } from "@/lib/metier/badgeuses/reseau";
 import { creerLimiteur } from "@/lib/metier/limiteur";
 
@@ -42,7 +44,7 @@ async function lireCorps(requete: NextRequest): Promise<string | null> {
 }
 
 /** Envoi de données : seuls les passages sont lus, le reste est acquitté sans être lu. */
-async function recevoirDonnees(requete: NextRequest, badgeuseId: string): Promise<Response> {
+async function recevoirDonnees(requete: NextRequest, badgeuse: { id: string; modele: string | null }): Promise<Response> {
   const parametres = requete.nextUrl.searchParams;
   const table = parametres.get("table") ?? "";
   const contenu = parametres.get("tablename") ?? "";
@@ -50,8 +52,9 @@ async function recevoirDonnees(requete: NextRequest, badgeuseId: string): Promis
   if (table === "rtlog" || estTransaction) {
     const corps = await lireCorps(requete);
     if (corps === null) return refuser(413);
-    const bilan = await enregistrerPassages(badgeuseId, lirePassages(corps));
-    if (Object.values(bilan).some((nombre) => nombre > 0)) console.info("Passages reçus d'une badgeuse", { badgeuse: badgeuseId, ...bilan });
+    const { bilan, crees } = await enregistrerPassages(badgeuse.id, lirePassages(corps));
+    await notifierPointagesBadgeuse(badgeuse.modele, crees);
+    if (Object.values(bilan).some((nombre) => nombre > 0)) console.info("Passages reçus d'une badgeuse", { badgeuse: badgeuse.id, ...bilan });
   }
   const nombre = parametres.get("count") ?? "";
   return repondre(table === "tabledata" && /^\w{1,30}$/.test(contenu) && /^\d{1,6}$/.test(nombre) ? `${contenu}=${nombre}` : "OK");
@@ -85,14 +88,15 @@ async function traiter(requete: NextRequest, { params }: Contexte): Promise<Resp
       case "POST push":
         return repondre(reponseReglages(session));
       case "POST cdata":
-        return await recevoirDonnees(requete, badgeuse.id);
+        return await recevoirDonnees(requete, badgeuse);
       case "GET getrequest":
-        // Employés à envoyer, s'il y en a : la badgeuse vient chercher ses commandes.
-        return repondre((await commandesAEnvoyer(badgeuse.id)).join("\r\n") || "OK");
+        // La badgeuse vient chercher ses commandes : un doigt à enregistrer d'abord (l'employé attend), puis les employés.
+        return repondre([...(await commandesEnrolementAEnvoyer(badgeuse.id)), ...(await commandesAEnvoyer(badgeuse.id))].join("\r\n") || "OK");
       case "POST devicecmd": {
         const corps = await lireCorps(requete);
         if (corps === null) return refuser(413);
         await noterRetours(badgeuse.id, lireRetours(corps));
+        await noterEnrolements(badgeuse.id, lireRetoursEnrolement(corps));
         return repondre("OK");
       }
       case "GET ping":

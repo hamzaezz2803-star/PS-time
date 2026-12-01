@@ -7,6 +7,7 @@ import { useMenuDeroulant } from "@/components/ui/utiliser-menu-deroulant";
 import { lireNotifications, marquerLues, type EtatNotifications } from "@/lib/actions/notifications";
 import { INTERVALLE_NOTIFICATIONS_MS } from "@/lib/constantes";
 import { formaterDate, formaterHeure } from "@/lib/formats";
+import { PopUpsPointage } from "./pop-ups-pointage";
 import { TEXTES_NOTIFICATIONS as textes } from "@/lib/textes/notifications";
 import { cn } from "@/lib/utils";
 import type { Notification } from "@/types";
@@ -22,10 +23,10 @@ const ICONES: Record<Notification["action"], { Icone: LucideIcon; teinte: string
   suppression: { Icone: Trash2, teinte: "bg-erreur/10 text-erreur" },
 };
 
-/** Icône propre à certains éléments : mot de passe, pointage à distance, saisie manuelle de pointages. */
+/** Icône propre à certains éléments : mot de passe, pointage à distance ou sur badgeuse, saisie manuelle de pointages. */
 function iconeDe(notification: Notification): { Icone: LucideIcon; teinte: string } {
   if (notification.objet === "mot_de_passe") return { Icone: KeyRound, teinte: "bg-ciel text-primaire" };
-  if (notification.objet === "pointage_distance") return { Icone: Fingerprint, teinte: "bg-ciel text-primaire" };
+  if (notification.objet === "pointage_distance" || notification.objet === "pointage_badgeuse") return { Icone: Fingerprint, teinte: "bg-ciel text-primaire" };
   if (notification.objet === "pointage" && notification.action === "creation") return { Icone: Hand, teinte: "bg-succes/10 text-succes" };
   return ICONES[notification.action];
 }
@@ -68,7 +69,7 @@ function Element({ notification, estNouvelle, estDeMoi, maintenant, onOuvrir }: 
 
 /**
  * Cloche de la barre du haut : vraies notifications (chaque action dans les modules du compte),
- * actualisées toutes les 30 secondes. Ouvrir le panneau marque tout comme lu.
+ * actualisées toutes les 5 secondes, avec un pop-up par nouveau pointage. Ouvrir le panneau marque tout comme lu.
  */
 export function Notifications() {
   const { estOuvert, basculer, conteneur } = useMenuDeroulant();
@@ -118,6 +119,7 @@ export function Notifications() {
 
   return (
     <div ref={conteneur} className="relative">
+      <PopUpsPointage notifications={etat?.notifications ?? null} />
       <button
         type="button"
         onClick={ouvrir}

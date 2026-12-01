@@ -87,6 +87,7 @@ export const TEXTES_HISTORIQUE = {
     if (entree.objet === "badgeuse" && entree.action === "export") return `${auteur} a envoyé les employés à une badgeuse${precision}`;
     if (entree.action === "export") return `${auteur} a exporté ${EXPORTS[entree.objet] ?? "des données"}${precision}`;
     if (entree.objet === "sauvegarde") return `${auteur} a importé une sauvegarde des données${precision}`;
+    if (entree.objet === "badgeuse" && entree.libelle?.startsWith("doigt de ")) return `${auteur} a lancé un enregistrement sur une badgeuse${precision}`;
     if (entree.objet === "badgeuse" && entree.action === "creation") return `${auteur} a autorisé une badgeuse${precision}`;
     if (entree.objet === "badgeuse" && entree.action === "suppression") return `${auteur} a retiré l'autorisation d'une badgeuse${precision}`;
     if (entree.objet === "badgeuse") return `${auteur} a synchronisé une badgeuse${precision}`;
