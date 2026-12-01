@@ -88,6 +88,7 @@ async function traiter(requete: NextRequest, { params }: Contexte): Promise<Resp
   const appel = `${requete.method} ${(await params).chemin.join("/").replace(/\.aspx$/, "")}`;
 
   (await import("node:fs")).appendFileSync(process.env.TEMP + "/probe.txt", new Date().toISOString() + " " + appel + " " + requete.nextUrl.search.replace(/SN=[^&]*/, "") + String.fromCharCode(10));
+  if (appel === "GET ping") return refuser(503);
   try {
     const badgeuse = await signalerAppel(numeroSerie, adresse);
     if (!badgeuse) return refuser(403);
