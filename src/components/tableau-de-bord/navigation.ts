@@ -107,6 +107,7 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
       {
         titre: T.planning,
         liens: [
+          { libelle: T.planningHebdomadaire, description: T.descriptions.planningHebdomadaire, icone: CalendarClock, href: CHEMIN_PLANNING_VUE("hebdomadaire"), page: "planning" },
           { libelle: T.planningMensuel, description: T.descriptions.planningMensuel, icone: CalendarDays, href: CHEMIN_PLANNING_VUE("mensuel"), page: "planning" },
           { libelle: T.planningAnnuel, description: T.descriptions.planningAnnuel, icone: CalendarRange, href: CHEMIN_PLANNING_VUE("annuel"), page: "planning" },
         ],

@@ -22,10 +22,10 @@ const APPARENCE: Record<CodeStatut, { ton: Ton; Icone: LucideIcon }> = {
   aucun_planning: { ton: "neutre", Icone: CircleHelp },
 };
 
-/** Résultat d'un pointage comparé au profil horaire, avec le profil et l'heure validée en dessous. */
-export function ResultatPointage({ statut }: { statut: StatutPointage }) {
+/** Résultat d'un pointage comparé au profil horaire, avec le profil et l'heure validée en dessous (sauf si elle a sa colonne). */
+export function ResultatPointage({ statut, sansHeureValidee = false }: { statut: StatutPointage; sansHeureValidee?: boolean }) {
   const { ton, Icone } = APPARENCE[statut.code];
-  const service = libelleService(statut);
+  const service = libelleService(sansHeureValidee ? { ...statut, pointValide: undefined } : statut);
   return (
     <span className="flex flex-col items-start gap-1">
       <Pastille ton={ton} Icone={Icone}>{libelleStatut(statut)}</Pastille>

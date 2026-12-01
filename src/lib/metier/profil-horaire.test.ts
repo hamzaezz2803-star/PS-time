@@ -1,8 +1,54 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PLAGES_JOURNEE_TYPE, dureeRepasMinutes, plageDuPointage, pointValide, theoriqueMinutes, verifierPlages } from "./profil-horaire.ts";
+import { PLAGES_JOURNEE_TYPE, PLAGES_NUIT_TYPE, dureeRepasMinutes, fenetreDesPlages, genererPlages, plageDuPointage, plagesDansFenetre, pointValide, theoriqueMinutes, verifierPlages } from "./profil-horaire.ts";
 
 const h = (heures: number, minutes = 0) => heures * 60 + minutes;
+
+describe("fenêtre de 24 h", () => {
+  it("reconnaît une nuit (midi à midi) et coupe sa matinée libre", () => {
+    assert.equal(verifierPlages(PLAGES_NUIT_TYPE), null);
+    assert.equal(fenetreDesPlages(PLAGES_NUIT_TYPE), "nuit");
+    assert.equal(fenetreDesPlages(PLAGES_JOURNEE_TYPE), "jour");
+    assert.equal(fenetreDesPlages([{ debut: 0, fin: 1320, type: "neutralisee" }, { debut: 1320, fin: 1800, type: "fixe" }]), "nuit");
+    assert.equal(fenetreDesPlages([{ debut: 0, fin: 2160, type: "fixe" }]), "jour");
+    assert.deepEqual(plagesDansFenetre([{ debut: 0, fin: 1320, type: "neutralisee" }, { debut: 1320, fin: 1800, type: "fixe" }], "nuit")[0], { debut: 720, fin: 1320, type: "neutralisee" });
+  });
+});
+
+describe("genererPlages", () => {
+  const horaire = { debut: h(8), fin: h(17), repas: { debut: h(12), fin: h(13) }, marge: 60 };
+
+  it("découpe une journée avec repas et marge", () => {
+    const plages = genererPlages(horaire);
+    assert.ok(plages);
+    assert.equal(verifierPlages(plages), null);
+    assert.equal(theoriqueMinutes(plages), h(8));
+    assert.deepEqual(plages.map(({ type }) => type), ["interdite", "variable", "fixe", "repas", "fixe", "variable", "interdite"]);
+  });
+
+  it("une fin avant le début est une nuit", () => {
+    const plages = genererPlages({ debut: h(22), fin: h(6), repas: { debut: h(2), fin: h(2, 30) }, marge: 30 });
+    assert.ok(plages);
+    assert.equal(verifierPlages(plages), null);
+    assert.equal(fenetreDesPlages(plages), "nuit");
+    assert.equal(theoriqueMinutes(plages), h(7, 30));
+    assert.equal(plages.at(-1)?.fin, h(36));
+  });
+
+  it("accepte minuit, sans repas ni marge", () => {
+    assert.deepEqual(genererPlages({ debut: h(16), fin: h(24), repas: null, marge: 0 })?.map(({ type }) => type), ["interdite", "fixe"]);
+    assert.deepEqual(genererPlages({ debut: h(16), fin: 0, repas: null, marge: 0 }), genererPlages({ debut: h(16), fin: h(24), repas: null, marge: 0 }));
+  });
+
+  it("refuse une heure manquante, un repas hors de l'horaire ou un horaire impossible", () => {
+    assert.equal(genererPlages({ ...horaire, debut: null }), null);
+    assert.equal(genererPlages({ ...horaire, repas: { debut: h(7), fin: h(8) } }), null);
+    assert.equal(genererPlages({ ...horaire, repas: { debut: h(12), fin: null } }), null);
+    assert.equal(genererPlages({ ...horaire, fin: h(8) }), null);
+    assert.equal(genererPlages({ ...horaire, fin: h(30) }), null);
+    assert.equal(genererPlages({ debut: h(11), fin: h(10), repas: null, marge: 0 }), null);
+  });
+});
 
 describe("verifierPlages", () => {
   it("accepte la journée type (bout à bout de 00:00 à 24:00)", () => {

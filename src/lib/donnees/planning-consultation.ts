@@ -1,7 +1,7 @@
 import "server-only";
 
-import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
-import { PLANNING_JOURS_MAX } from "@/lib/constantes";
+import { and, eq, gte, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
+import { PLANNING_EQUIPE_MAX, PLANNING_JOURS_MAX } from "@/lib/constantes";
 import { joursEntre } from "@/lib/metier/compteurs/periodes";
 import { codesColoresAffiches, type CodeColore } from "@/lib/metier/couleurs-planning";
 import { jourDePlanning, type JourPlanning, type PeriodeEmploi } from "@/lib/metier/planning-consultation";
@@ -10,6 +10,7 @@ import { obtenirBase } from "./base";
 import { aujourdhuiLocal, chargerJoursService } from "./compteurs-calcul";
 import { lireCouleursPlanning } from "./couleurs-planning";
 import { departements, employes, evenementsEmployes } from "./schema";
+import { chargerJourneesEquipe } from "./statistiques-presence";
 
 export type EmployePlanning = { id: string; nomComplet: string; matricule: string; departement: string };
 
@@ -50,6 +51,38 @@ async function joursAvecEvenementEnHeures(employeId: string, debut: string, fin:
     .from(evenementsEmployes)
     .where(and(eq(evenementsEmployes.employeId, employeId), isNotNull(evenementsEmployes.debutMinutes), gte(evenementsEmployes.dateDebut, debut), lte(evenementsEmployes.dateDebut, fin)));
   return new Set(lignes.map((ligne) => ligne.jour));
+}
+
+/** Les mêmes jours, par employé, pour une équipe. */
+async function joursEnHeuresParEmploye(employeIds: readonly string[], debut: string, fin: string): Promise<Map<string, Set<string>>> {
+  const parEmploye = new Map<string, Set<string>>();
+  if (employeIds.length === 0) return parEmploye;
+  const lignes = await obtenirBase()
+    .select({ employeId: evenementsEmployes.employeId, jour: evenementsEmployes.dateDebut })
+    .from(evenementsEmployes)
+    .where(and(inArray(evenementsEmployes.employeId, [...employeIds]), isNotNull(evenementsEmployes.debutMinutes), gte(evenementsEmployes.dateDebut, debut), lte(evenementsEmployes.dateDebut, fin)));
+  for (const { employeId, jour } of lignes) parEmploye.set(employeId, (parEmploye.get(employeId) ?? new Set()).add(jour));
+  return parEmploye;
+}
+
+export type CibleEquipe = { type: "departements"; ids: string[] } | { type: "groupe"; id: string };
+export type LigneEquipe = { employe: EmployePlanning; jours: JourPlanning[] };
+
+/** Planning des employés en poste d'un département ou d'un groupe (une semaine ou un mois). */
+export async function chargerPlanningEquipe(cible: CibleEquipe, debut: string, fin: string): Promise<{ lignes: LigneEquipe[]; estTronque: boolean; codesColores: CodeColore[] }> {
+  const dansLaCible = cible.type === "groupe" ? eq(employes.groupeId, cible.id) : inArray(employes.departementId, cible.ids);
+  const [equipe, couleurs] = await Promise.all([
+    chargerJourneesEquipe(debut, fin, and(dansLaCible, or(isNull(employes.dateFinEmploi), gte(employes.dateFinEmploi, debut)))),
+    lireCouleursPlanning(),
+  ]);
+  const affiches = equipe.employes.slice(0, PLANNING_EQUIPE_MAX);
+  const enHeures = await joursEnHeuresParEmploye(affiches.map(({ id }) => id), debut, fin);
+  const aujourdhui = aujourdhuiLocal();
+  const lignes = affiches.map(({ id, nomComplet, matricule, departement, debutEmploi, finEmploi, evenements, jours }) => ({
+    employe: { id, nomComplet, matricule, departement },
+    jours: jours.map((journee) => jourDePlanning(journee, (evenements ?? []).map((evenement) => ({ ...evenement, code: evenement.code ?? "", nom: evenement.nom ?? "" })), enHeures.get(id) ?? new Set(), aujourdhui, { debutEmploi, finEmploi }, couleurs)),
+  }));
+  return { lignes, estTronque: equipe.employes.length > affiches.length, codesColores: codesColoresAffiches(lignes.flatMap((ligne) => ligne.jours), couleurs) };
 }
 
 /**

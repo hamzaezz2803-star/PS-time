@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { bornesDuMois, codeDuJour, estWeekEnd, jourDePlanning, moisVoisin, numeroSemaine, semainesDuMois, totaliser } from "./planning-consultation.ts";
+import { bornesDeLaVue, bornesDuMois, codeDuJour, estWeekEnd, jourDePlanning, lundiDe, moisVoisin, numeroSemaine, semaineDu, semainesDuMois, totaliser } from "./planning-consultation.ts";
 import type { EvenementPeriode } from "./resume-jour.ts";
 
 const AUJOURDHUI = "2026-11-25";
@@ -55,6 +55,16 @@ describe("calendrier", () => {
     assert.deepEqual(bornesDuMois("2028-02"), { debut: "2028-02-01", fin: "2028-02-29" });
     assert.equal(moisVoisin("2026-01", -1), "2025-12");
     assert.equal(moisVoisin("2026-12", 1), "2027-01");
+  });
+  it("donne la semaine d'un jour et les bornes de chaque vue", () => {
+    assert.equal(lundiDe("2026-12-01"), "2026-11-30");
+    assert.equal(lundiDe("2026-11-30"), "2026-11-30");
+    assert.equal(lundiDe("2026-12-06"), "2026-11-30");
+    assert.deepEqual(semaineDu("2026-12-28").jours, ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]);
+    const selection = { semaine: "2026-11-30", mois: "2026-02", annee: 2026 };
+    assert.deepEqual(bornesDeLaVue({ ...selection, vue: "hebdomadaire" }), { debut: "2026-11-30", fin: "2026-12-06" });
+    assert.deepEqual(bornesDeLaVue({ ...selection, vue: "mensuel" }), { debut: "2026-02-01", fin: "2026-02-28" });
+    assert.deepEqual(bornesDeLaVue({ ...selection, vue: "annuel" }), { debut: "2026-01-01", fin: "2026-12-31" });
   });
   it("reconnaît le week-end", () => {
     assert.equal(estWeekEnd("2026-11-28"), true);

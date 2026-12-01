@@ -329,7 +329,9 @@ export const COMPTEURS_JOURS_MAX = 62;
 /** Statistiques de présence du tableau de bord : périodes proposées (jours, aujourd'hui compris) et plafond d'employés. */
 export const STATISTIQUES_PERIODES = [7, 14, 30] as const;
 export const STATISTIQUES_PERIODE_DEFAUT = 7;
-export const DERNIERS_POINTAGES_MAX = 8;
+/** Profil horaire : arrivée et départ libres autour de l'horaire, par défaut. */
+export const MARGE_PROFIL_DEFAUT_MINUTES = 60;
+export const DERNIERS_POINTAGES_MAX = 100;
 export const STATISTIQUES_EMPLOYES_MAX = 2000;
 /** Nombre de départements affichés dans le graphique ; les autres sont regroupés. */
 export const STATISTIQUES_DEPARTEMENTS_MAX = 8;
@@ -352,11 +354,15 @@ export const DUREES_HISTORIQUE = [7, 14, 30] as const;
 /** Rapport des présences (horaire dynamique) : chemins, période par défaut et maximale, lignes au plus. */
 export const CHEMIN_RAPPORT_PRESENCES = "/programme/rapport-presences";
 /**
- * Consultation > Planning (sur le modèle de Gestor) : planning mensuel ou annuel d'un employé,
+ * Consultation > Planning (sur le modèle de Gestor) : planning hebdomadaire, mensuel ou annuel,
  * calculé à l'affichage (horaire prévu, événements, pointages). Une année = 366 jours au plus.
  */
 export const CHEMIN_PLANNING = "/consultation/planning";
-export const VUES_PLANNING = ["mensuel", "annuel"] as const;
+export const VUES_PLANNING = ["hebdomadaire", "mensuel", "annuel"] as const;
+/** Planning affiché pour un employé, un département (sous-départements compris) ou un groupe. */
+export const CIBLES_PLANNING = ["employe", "departement", "groupe"] as const;
+/** Employés affichés au plus dans le planning d'un département ou d'un groupe. */
+export const PLANNING_EQUIPE_MAX = 200;
 export const CHEMIN_PLANNING_VUE = (vue: (typeof VUES_PLANNING)[number]) => `${CHEMIN_PLANNING}/${vue}`;
 export const PLANNING_JOURS_MAX = 366;
 export const CHEMIN_EXPORT_RAPPORT_PRESENCES = "/programme/rapport-presences/export-excel";

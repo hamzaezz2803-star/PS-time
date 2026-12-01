@@ -9,6 +9,7 @@ import { lienCarte } from "@/lib/metier/pointage-distance";
 import { formaterMinutes } from "@/lib/metier/compteurs/format";
 import { heureLisible } from "@/lib/metier/programme";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
+import { cn } from "@/lib/utils";
 import type { DetailJour } from "@/types";
 import { MoyenPointageBadgeuse } from "./moyen-pointage";
 import { AjoutPointageJour, SuppressionPointageJour } from "./correction-pointages";
@@ -134,8 +135,34 @@ function OriginePointage({ pointage }: { pointage: PointageJour }) {
   );
 }
 
+const GRILLE_POINTAGES = "grid grid-cols-[minmax(0,1fr)_3.5rem_5.5rem] gap-x-3 sm:grid-cols-[minmax(0,1fr)_3.5rem_5.5rem_minmax(0,11rem)]";
+
+/** Un pointage : état et origine, heure réelle, heure validée d'après le profil, résultat. */
+function LignePointage({ pointage, estCorrigible }: { pointage: PointageJour; estCorrigible: boolean }) {
+  const t = textes.pointages;
+  const heure = formaterHeure(new Date(pointage.horodatage));
+  const { pointValide } = pointage.statut;
+  return (
+    <div role="row" className={cn(GRILLE_POINTAGES, "items-start gap-y-2 border-b border-bordure py-3 last:border-b-0 last:pb-0")}>
+      <span role="cell" className="flex min-w-0 flex-col items-start gap-1">
+        <PastilleEtat etat={pointage.etat} />
+        <OriginePointage pointage={pointage} />
+        {pointage.remarque && <span className="text-sm text-texte-secondaire">{pointage.remarque}</span>}
+      </span>
+      <span role="cell" className="text-base font-semibold text-texte tabular-nums">{heure}</span>
+      <span role="cell" className={pointValide === undefined ? "text-sm text-texte-secondaire" : "text-base font-semibold text-primaire tabular-nums"}>
+        {pointValide === undefined ? t.nonValide : heureLisible(pointValide)}
+      </span>
+      <span role="cell" className="col-span-3 flex items-start justify-between gap-1 sm:col-span-1">
+        <ResultatPointage statut={pointage.statut} sansHeureValidee />
+        {estCorrigible && pointage.source === "manuel" && <SuppressionPointageJour id={pointage.id} heure={heure} />}
+      </span>
+    </div>
+  );
+}
+
 /**
- * Pointages du jour : heure, état, origine (badgeuse ou saisie manuelle et son auteur) et résultat
+ * Pointages du jour : heure réelle et heure validée en colonnes, état, origine (badgeuse ou saisie manuelle et son auteur) et résultat
  * d'après le planning. Avec la page Pointage manuel : ajout d'un pointage manquant et suppression
  * d'une saisie manuelle, sans quitter le détail.
  */
@@ -159,25 +186,17 @@ export function CartePointages({
       {pointages.length === 0 ? (
         <p className="text-base text-texte-secondaire">{t.aucun}</p>
       ) : (
-        <ol className="flex flex-col">
-          {pointages.map((pointage) => {
-            const heure = formaterHeure(new Date(pointage.horodatage));
-            return (
-              <li key={pointage.id} className="flex flex-wrap items-start gap-x-3 gap-y-1.5 border-s-2 border-primaire/30 py-2 ps-3">
-                <span className="w-14 text-base font-semibold text-texte tabular-nums">{heure}</span>
-                <span className="flex min-w-0 flex-col items-start gap-1">
-                  <PastilleEtat etat={pointage.etat} />
-                  <OriginePointage pointage={pointage} />
-                  {pointage.remarque && <span className="text-sm text-texte-secondaire">{pointage.remarque}</span>}
-                </span>
-                <span className="ms-auto flex items-start gap-1">
-                  <ResultatPointage statut={pointage.statut} />
-                  {correction && pointage.source === "manuel" && <SuppressionPointageJour id={pointage.id} heure={heure} />}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        <div role="table" aria-label={t.titre} className="flex flex-col">
+          <div role="row" className={cn(GRILLE_POINTAGES, "border-b border-bordure pb-2 text-sm font-semibold text-texte-secondaire")}>
+            <span role="columnheader">{t.colonnes.pointage}</span>
+            <span role="columnheader">{t.colonnes.reel}</span>
+            <span role="columnheader">{t.colonnes.valide}</span>
+            <span role="columnheader" className="sr-only sm:not-sr-only">{t.colonnes.resultat}</span>
+          </div>
+          {pointages.map((pointage) => (
+            <LignePointage key={pointage.id} pointage={pointage} estCorrigible={Boolean(correction)} />
+          ))}
+        </div>
       )}
     </Carte>
   );

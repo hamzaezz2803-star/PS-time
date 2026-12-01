@@ -1,5 +1,5 @@
 import { formaterJourEnDeux } from "@/lib/formats";
-import { codeDuJour, semainesDuMois, totaliser, type JourPlanning } from "@/lib/metier/planning-consultation";
+import { codeDuJour, totaliser, type JourPlanning, type SemaineDuMois } from "@/lib/metier/planning-consultation";
 import { formaterDuree } from "@/lib/metier/programme";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
@@ -7,7 +7,7 @@ import { couleursDuJour, libelleSansCode, LienJour, MarqueAnomalie } from "./ele
 
 const textes = TEXTES_PLANNING;
 
-type ProprietesMois = { mois: string; jours: ReadonlyMap<string, JourPlanning>; employeId: string; aujourdhui: string; peutOuvrir: boolean };
+type ProprietesSemaines = { semaines: readonly SemaineDuMois[]; jours: ReadonlyMap<string, JourPlanning>; employeId: string; aujourdhui: string; peutOuvrir: boolean };
 
 /** Contenu d'une case : code (profil ou événement), théorique et réalisé. */
 function ContenuCase({ jour }: { jour: JourPlanning }) {
@@ -63,7 +63,7 @@ const joursDeLaSemaine = (dates: (string | null)[], jours: ReadonlyMap<string, J
   dates.flatMap((date) => (date && jours.get(date) ? [jours.get(date) as JourPlanning] : []));
 
 /** Ordinateur et tablette : sept colonnes (lundi → dimanche) et la colonne Semaine. */
-function GrilleMois({ mois, jours, employeId, aujourdhui, peutOuvrir }: ProprietesMois) {
+function GrilleSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: ProprietesSemaines) {
   return (
     <div className="hidden md:block" role="table" aria-label={textes.titrePage}>
       <div role="row" className="grid grid-cols-[repeat(7,minmax(0,1fr))_6.5rem] gap-1.5 pb-1.5">
@@ -72,7 +72,7 @@ function GrilleMois({ mois, jours, employeId, aujourdhui, peutOuvrir }: Propriet
         ))}
       </div>
       <div className="flex flex-col gap-1.5">
-        {semainesDuMois(mois).map((semaine) => (
+        {semaines.map((semaine) => (
           <div key={semaine.debut} role="row" className="grid grid-cols-[repeat(7,minmax(0,1fr))_6.5rem] gap-1.5">
             {semaine.jours.map((date, rang) => {
               const jour = date ? jours.get(date) : undefined;
@@ -93,10 +93,10 @@ function GrilleMois({ mois, jours, employeId, aujourdhui, peutOuvrir }: Propriet
 }
 
 /** Téléphone : une ligne par jour, regroupée par semaine avec ses cumuls. */
-function ListeMois({ mois, jours, employeId, aujourdhui, peutOuvrir }: ProprietesMois) {
+function ListeSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: ProprietesSemaines) {
   return (
     <div className="flex flex-col gap-4 md:hidden">
-      {semainesDuMois(mois).map((semaine) => {
+      {semaines.map((semaine) => {
         const joursSemaine = joursDeLaSemaine(semaine.jours, jours);
         const totaux = totaliser(joursSemaine);
         return (
@@ -138,12 +138,12 @@ function ListeMois({ mois, jours, employeId, aujourdhui, peutOuvrir }: Propriete
   );
 }
 
-/** Planning mensuel : grille sur ordinateur, liste sur téléphone. */
-export function CalendrierMensuel(proprietes: ProprietesMois) {
+/** Planning d'un mois ou d'une semaine : grille sur ordinateur, liste sur téléphone. */
+export function CalendrierSemaines(proprietes: ProprietesSemaines) {
   return (
     <section className="rounded-xl border border-bordure bg-surface p-3 shadow-carte sm:p-5">
-      <GrilleMois {...proprietes} />
-      <ListeMois {...proprietes} />
+      <GrilleSemaines {...proprietes} />
+      <ListeSemaines {...proprietes} />
     </section>
   );
 }

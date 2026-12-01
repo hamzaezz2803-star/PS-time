@@ -9,10 +9,10 @@ const ICONES: Record<MoyenPointage, LucideIcon> = { carte: CreditCard, empreinte
 export function MoyenPointageBadgeuse({ moyen }: { moyen: string | null }) {
   const Icone = ICONES[moyen as MoyenPointage] ?? ScanLine;
   return (
-    <span className="inline-flex items-center gap-1 text-sm text-texte-secondaire">
+    <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap text-sm text-texte-secondaire">
       <Icone className="size-3.5 shrink-0" aria-hidden="true" />
       {badgeuse}
-      {moyen && <span className="font-medium text-texte">· {moyens[moyen]}</span>}
+      {moyen && <span className="truncate font-medium text-texte">· {moyens[moyen]}</span>}
     </span>
   );
 }
