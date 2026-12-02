@@ -273,8 +273,6 @@ export type PointageListe = {
   horodatage: Date;
   etat: string;
   remarque: string | null;
-  /** Nom du compte qui l'a saisi (null si ce compte a été supprimé). */
-  saisiPar: string | null;
 };
 
 /** Règle de l'horaire dynamique, telle qu'affichée dans la liste. */
@@ -361,9 +359,6 @@ export type DetailJour = {
     /** Badgeuse : « carte », « empreinte » ou « mot_de_passe », vide si inconnu. */
     moyen: string | null;
     remarque: string | null;
-    /** Compte qui a saisi un pointage manuel (vide pour la badgeuse ou un compte supprimé). */
-    saisiParNom: string | null;
-    saisiParIdentifiant: string | null;
     /** Pointage à distance : appareil, position (si exigée) et photo (gardée 90 jours). */
     appareil: string | null;
     position: { latitude: number; longitude: number } | null;

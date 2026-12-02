@@ -41,13 +41,11 @@ export async function listerPointagesManuels(page: number, parPage: number, rech
       horodatage: pointages.horodatage,
       etat: pointages.etat,
       remarque: pointages.remarque,
-      saisiPar: utilisateurs.nom,
     })
     .from(pointages)
     .innerJoin(employes, eq(employes.id, pointages.employeId))
     .innerJoin(departements, eq(departements.id, employes.departementId))
     .leftJoin(photosEmployes, eq(photosEmployes.employeId, employes.id))
-    .leftJoin(utilisateurs, eq(utilisateurs.id, pointages.saisiPar))
     .where(conditionRecherche(recherche))
     .orderBy(desc(pointages.horodatage), desc(pointages.creeLe))
     .limit(parPage)

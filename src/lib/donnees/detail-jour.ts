@@ -17,7 +17,7 @@ import { aujourdhuiLocal, chargerJoursService, estJourValide } from "./compteurs
 import { chargerContexteEmploye } from "./compteurs-contexte";
 import { listerCompteursActifs } from "./compteurs";
 import { chargerPlanning, evaluerPointages } from "./planning";
-import { departements, employes, photosPointages, pointages, utilisateurs } from "./schema";
+import { departements, employes, photosPointages, pointages } from "./schema";
 
 // Formules compilées gardées d'une demande à l'autre (la clé contient la version : jamais périmées).
 const cache: CacheFormules = new Map();
@@ -50,9 +50,6 @@ async function pointagesDuJour(employe: { id: string; groupeId: string | null },
       source: pointages.source,
       moyen: pointages.moyen,
       remarque: pointages.remarque,
-      // Auteur d’une saisie manuelle : nom et identifiant de connexion (jamais de donnée sensible).
-      saisiParNom: utilisateurs.nom,
-      saisiParIdentifiant: utilisateurs.identifiant,
       // Pointage à distance : appareil, position et présence d'une photo (servie à part).
       appareil: pointages.appareil,
       latitude: pointages.latitude,
@@ -60,7 +57,6 @@ async function pointagesDuJour(employe: { id: string; groupeId: string | null },
       photoId: photosPointages.pointageId,
     })
     .from(pointages)
-    .leftJoin(utilisateurs, eq(utilisateurs.id, pointages.saisiPar))
     .leftJoin(photosPointages, eq(photosPointages.pointageId, pointages.id))
     .where(and(eq(pointages.employeId, employe.id), gte(pointages.horodatage, depuis), lt(pointages.horodatage, jusqua)))
     .orderBy(asc(pointages.horodatage))

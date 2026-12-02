@@ -40,10 +40,9 @@ function Repere({ Icone, libelle, children }: { Icone: LucideIcon; libelle: stri
 function Origine({ pointage }: { pointage: PointageJour }) {
   const Icone = iconeOrigine(pointage.source, pointage.appareil);
   if (pointage.source === "manuel") {
-    const auteur = pointage.saisiParNom && pointage.saisiParIdentifiant ? textes.saisiPar(pointage.saisiParNom, pointage.saisiParIdentifiant) : textes.compteSupprime;
     return (
       <Repere Icone={Icone} libelle={textes.manuel}>
-        <span className="text-sm text-texte-secondaire">{auteur}</span>
+        <span className="text-sm text-texte-secondaire">{textes.saisiPar}</span>
       </Repere>
     );
   }

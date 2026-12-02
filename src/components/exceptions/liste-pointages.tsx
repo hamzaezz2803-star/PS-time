@@ -5,7 +5,7 @@ import { PaginationListe } from "@/components/liste/pagination-liste";
 import { CHEMIN_POINTAGES_MANUELS } from "@/lib/constantes";
 import { formaterDate, formaterHeure } from "@/lib/formats";
 import { chaineRecherche } from "@/lib/metier/recherche";
-import { TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
+import { AUTEUR_POINTAGE_MANUEL, TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
 import type { RecherchePointages } from "@/lib/validation/pointage";
 import type { StatutPointage } from "@/lib/metier/statut-pointage";
 import { TEXTES_STATUT_POINTAGE } from "@/lib/textes/statut-pointage";
@@ -82,7 +82,7 @@ export function ListePointages({
                     <td className="px-5 py-3"><PastilleEtat etat={pointage.etat} /></td>
                     <td className="px-5 py-2.5">{statuts[index] && <ResultatPointage statut={statuts[index]} />}</td>
                     <td className="max-w-56 truncate px-5 py-3 text-texte-secondaire" title={pointage.remarque ?? undefined}>{pointage.remarque ?? "–"}</td>
-                    <td className="px-5 py-3 text-texte-secondaire">{pointage.saisiPar ?? "–"}</td>
+                    <td className="px-5 py-3 text-texte-secondaire">{AUTEUR_POINTAGE_MANUEL}</td>
                     <td className="px-3 py-1.5 text-right">
                       <BoutonSupprimerSaisie id={pointage.id} nom={nomComplet} libelle={textes.supprimer(nomComplet)} />
                     </td>

@@ -1,4 +1,5 @@
 /** Textes de l'écran Présence > Compteurs > Détail jour. */
+import { AUTEUR_POINTAGE_MANUEL } from "./exceptions";
 
 export const TEXTES_DETAIL_JOUR = {
   titrePage: "Détail jour",
@@ -57,8 +58,7 @@ export const TEXTES_DETAIL_JOUR = {
     voirPositionAide: "Ouvrir la position du pointage sur OpenStreetMap (nouvel onglet)",
     voirPhoto: "Photo",
     voirPhotoAide: "Ouvrir la photo prise au pointage (nouvel onglet)",
-    saisiPar: (nom: string, identifiant: string) => `par ${nom} (${identifiant})`,
-    compteSupprime: "par un compte supprimé",
+    saisiPar: `par ${AUTEUR_POINTAGE_MANUEL}`,
     origine: (source: string) => `Origine : ${source}`,
     // Correction depuis le détail (page Pointage manuel requise)
     ajouter: "Ajouter un pointage",

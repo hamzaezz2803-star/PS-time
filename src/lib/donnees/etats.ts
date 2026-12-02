@@ -166,12 +166,10 @@ async function etatPointages(recherche: RechercheEtat): Promise<TableauEtat> {
       prenom: employes.prenom,
       nom: employes.nom,
       departement: departements.nom,
-      saisiPar: utilisateurs.nom,
     })
     .from(pointages)
     .innerJoin(employes, eq(employes.id, pointages.employeId))
     .innerJoin(departements, eq(departements.id, employes.departementId))
-    .leftJoin(utilisateurs, eq(utilisateurs.id, pointages.saisiPar))
     .where(
       and(
         await conditionEmployes(recherche),
@@ -186,7 +184,7 @@ async function etatPointages(recherche: RechercheEtat): Promise<TableauEtat> {
   const lignes = lignesBase.flatMap((ligne) => {
     const local = jourEtMinuteLocaux(ligne.horodatage, FUSEAU_HORAIRE);
     if (local.jour < recherche.du || local.jour > recherche.au) return [];
-    return [[formaterJour(local.jour), minutesVersHeure(local.minutes), ligne.matricule, `${ligne.prenom} ${ligne.nom}`, ligne.departement, etats[ligne.etat] ?? ligne.etat, ligne.remarque ?? "", ligne.saisiPar ?? valeurs.compteSupprime]];
+    return [[formaterJour(local.jour), minutesVersHeure(local.minutes), ligne.matricule, `${ligne.prenom} ${ligne.nom}`, ligne.departement, etats[ligne.etat] ?? ligne.etat, ligne.remarque ?? "", AUTEUR_POINTAGE_MANUEL]];
   });
   return { ...limiter(lignes), estTronque: lignesBase.length > RAPPORT_LIGNES_MAX };
 }
