@@ -20,7 +20,7 @@ function Identite({ evenement }: { evenement: Evenement }) {
         <span className="truncate font-medium text-texte">{evenement.nom}</span>
         <span className="flex flex-wrap gap-1.5">
           <Pastille ton={estAbsence ? "attention" : "info"} Icone={estAbsence ? CalendarX2 : Plane}>
-            {textes.types[evenement.type]}
+            {textes.effets[evenement.effet]}
           </Pastille>
           {evenement.estVisiblePlanning ? (
             <Pastille ton="succes" Icone={CircleCheck}>{textes.actif}</Pastille>

@@ -4,6 +4,7 @@ import { Asterisk } from "lucide-react";
 import { CHEMIN_DETAIL_JOUR } from "@/lib/constantes";
 import { formaterJour } from "@/lib/formats";
 import type { JourPlanning } from "@/lib/metier/planning-consultation";
+import { EFFETS_LISIBLES } from "@/lib/textes/evenements";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
 import { CLASSES_PALETTE } from "@/components/ui/palette";
@@ -17,15 +18,15 @@ export function couleursDuJour(jour: JourPlanning): string {
   return CLASSES_PALETTE[jour.teinte].teinte;
 }
 
-/** Nom de l'événement retenu (« CA : Congé annuel »), montré à la confirmation d'un déplacement. */
-export const evenementDuJour = (jour: JourPlanning): string | null => (jour.evenement ? `${jour.evenement.code} : ${jour.evenement.nom}` : null);
+/** Événement retenu avec son effet (« MIS · Mission, présence à distance »). */
+export const evenementAvecEffet = ({ code, nom, effet }: NonNullable<JourPlanning["evenement"]>): string => `${code} · ${nom}, ${EFFETS_LISIBLES[effet].toLowerCase()}`;
 
 /** Ce qu'affiche une case sans code : « Férié », « Repos », ou « Aucun horaire » sans affectation. */
 export const libelleSansCode = (jour: JourPlanning): string => (jour.ferie ? textes.ferie : jour.estSansPlanning ? textes.aucunHoraire : textes.repos);
 
 /** Info-bulle d'une case : date, code et libellé, anomalies et événements non validés. */
 export function infoBulleDuJour(jour: JourPlanning): string {
-  const quoi = jour.evenement ? `${jour.evenement.code} : ${jour.evenement.nom}` : (jour.profilCode ?? (jour.ferie ? textes.ferieNom(jour.ferie) : libelleSansCode(jour)));
+  const quoi = jour.evenement ? evenementAvecEffet(jour.evenement) : (jour.profilCode ?? (jour.ferie ? textes.ferieNom(jour.ferie) : libelleSansCode(jour)));
   return [
     `${formaterJour(jour.jour)} · ${quoi}`,
     ...jour.anomalies.map((anomalie) => textes.anomalies[anomalie]),

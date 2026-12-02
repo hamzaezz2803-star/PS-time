@@ -6,8 +6,8 @@ import { codeDuJour, totaliser, type JourPlanning } from "@/lib/metier/planning-
 import { formaterDuree } from "@/lib/metier/programme";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
-import { CaseDeplacable } from "./deplacement-evenement";
-import { couleursDuJour, evenementDuJour, libelleSansCode, LienJour, MarqueAnomalie } from "./elements-planning";
+import { CaseAffectable } from "./affectation-evenement";
+import { couleursDuJour, libelleSansCode, LienJour, MarqueAnomalie } from "./elements-planning";
 
 const textes = TEXTES_PLANNING;
 
@@ -64,9 +64,9 @@ function LigneEmploye({ ligne: { employe, jours }, vue, aujourdhui, peutOuvrir }
       </th>
       {jours.map((jour) => (
         <td key={jour.jour} className="border-b border-bordure p-1 align-middle group-hover:bg-fond">
-          <CaseDeplacable employeId={employe.id} jour={jour.jour} saisie={jour.saisie} evenement={evenementDuJour(jour)}>
+          <CaseAffectable jour={jour} employeId={employe.id} compacte={vue === "mensuel"}>
             <CaseEquipe jour={jour} employeId={employe.id} estCompact={vue === "mensuel"} estAujourdhui={jour.jour === aujourdhui} peutOuvrir={peutOuvrir} />
-          </CaseDeplacable>
+          </CaseAffectable>
         </td>
       ))}
       <td className="border-b border-bordure px-3 py-2 text-end tabular-nums group-hover:bg-fond">

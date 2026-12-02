@@ -1,6 +1,14 @@
 /** Textes des événements (motifs d'absence ou de présence). */
 import { TEXTES_PROGRAMME } from "./programme";
 
+/** Effet d'un événement sur la journée, partagé avec le Planning. */
+export const EFFETS_LISIBLES = {
+  presence: "Présence",
+  presence_distance: "Présence à distance",
+  absence_justifiee: "Absence justifiée",
+  absence_non_payee: "Absence non payée",
+} as const;
+
 export const TEXTES_EVENEMENTS = {
   ...TEXTES_PROGRAMME.commun,
   titrePage: "Événements",
@@ -15,7 +23,7 @@ export const TEXTES_EVENEMENTS = {
   titreSuppression: "Supprimer l'événement",
   explicationSuppression: "Cette action ne peut pas être annulée.",
   colonnes: { evenement: "Événement", saisie: "Saisie", priorite: "Priorité", paie: "Paie" },
-  types: { absence: "Absence", presence: "Présence" },
+  effets: EFFETS_LISIBLES,
   unites: { journee: "Journée", demi_journee: "Demi-journée", heures: "Heures" },
   dureeEnHeures: (heures: string) => `${heures} h`,
   prioritaire: "Neutralise le pointage",
@@ -33,7 +41,7 @@ export const TEXTES_EVENEMENTS = {
   champs: {
     code: "Code",
     nom: "Libellé",
-    type: "Type",
+    effet: "Effet",
     uniteSaisie: "Saisie",
     dureeHeures: "Nombre d'heures",
     estPrioritaireSurPointages: "Neutraliser le pointage",
@@ -51,7 +59,7 @@ export const TEXTES_EVENEMENTS = {
     codeDejaPris: "Un événement utilise déjà ce code.",
     nomDejaPris: "Un événement porte déjà ce libellé.",
     nomVide: "Saisissez le libellé.",
-    typeInvalide: "Choisissez Absence ou Présence.",
+    effetInvalide: "Choisissez l'effet de l'événement.",
     prioriteInvalide: "Saisissez un nombre entier entre 0 et 255.",
     codePaieInvalide: "20 caractères au plus : lettres, chiffres, « - » ou « _ ».",
     uniteInvalide: "Choisissez Journée, Demi-journée ou Heures.",

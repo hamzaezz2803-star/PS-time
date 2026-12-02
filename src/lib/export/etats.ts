@@ -38,10 +38,11 @@ export const COLONNES_ETATS: Record<Etat, ColonneClasseur[]> = {
     ...IDENTITE,
     { titre: c.code, largeur: 8 },
     { titre: c.evenement, largeur: 22 },
-    { titre: c.type, largeur: 11 },
+    { titre: c.effet, largeur: 20 },
     { titre: c.periode, largeur: 36 },
     { titre: c.joursPrevus, largeur: 13 },
     { titre: c.joursValides, largeur: 13 },
+    { titre: c.joursNonPayes, largeur: 13 },
     { titre: c.remarque, largeur: 28 },
   ],
   conges: [

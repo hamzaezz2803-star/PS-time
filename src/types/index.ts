@@ -397,6 +397,8 @@ export type Evenement = {
   code: string;
   nom: string;
   type: "absence" | "presence";
+  /** Effet sur la journée : présence, présence à distance, absence justifiée ou non payée (le type en découle). */
+  effet: import("@/lib/constantes").EffetEvenement;
   /** Journée, demi-journée ou heures (seule une saisie en heures accepte des heures dans les absences). */
   uniteSaisie: UniteSaisieEvenement;
   /** Durée prévue d'un événement en heures, en minutes ; vide pour une journée ou une demi-journée. */
@@ -437,13 +439,22 @@ export type AbsenceListe = {
 };
 
 /** Événement d'un employé sur une journée (Détail jour). */
+/** Événement proposé dans la barre du Planning (super administrateur) pour justifier une journée. */
+export type EvenementPlanningBarre = {
+  id: string;
+  code: string;
+  nom: string;
+  effet: import("@/lib/constantes").EffetEvenement;
+  couleur: import("@/lib/constantes").CouleurRegle | null;
+};
+
 export type EvenementDuJour = {
   code: string;
   nom: string;
   type: "absence" | "presence";
   priorite: number;
   neutralisePointage: boolean;
-  effet: EffetEvenement;
+  effet: import("@/lib/constantes").EffetEvenement;
   /** Affecté à cette journée depuis le Planning par le super administrateur (l'emporte sur tout, sauf un repos). */
   estJustification: boolean;
   /** Journée entière : retenu ce jour-là (priorité, pointages) ou non validé ; null pour une saisie en heures. */

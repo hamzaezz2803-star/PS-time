@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarX2, Clock, Plane, Sun, Sunset } from "lucide-react";
+import { Ban, CalendarX2, Clock, Plane, Sun, Sunset, UserCheck } from "lucide-react";
 import { enregistrerEvenement } from "@/app/(connecte)/exceptions/evenements/actions";
 import type { ProprietesFormulaireListe } from "@/components/liste/gestion-liste";
 import { caseSaisie, useFormulaireListe, valeurSaisie } from "@/components/liste/utiliser-formulaire-liste";
@@ -11,17 +11,19 @@ import { ChoixCartes, type OptionCarte } from "@/components/ui/choix-cartes";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { PiedFormulaire } from "@/components/ui/pied-formulaire";
 import { LONGUEUR_MAX_CODE_EVENEMENT, LONGUEUR_MAX_CODE_PAIE, LONGUEUR_MAX_NOM_EVENEMENT } from "@/lib/constantes";
-import { minutesEnHeures } from "@/lib/metier/evenements";
+import { lireEffet, minutesEnHeures } from "@/lib/metier/evenements";
 import { TEXTES_EVENEMENTS as textes } from "@/lib/textes/evenements";
+import type { EffetEvenement } from "@/lib/constantes";
 import type { Evenement, UniteSaisieEvenement } from "@/types";
 import { JaugePriorite } from "./jauge-priorite";
 
 const { champs, sections } = textes;
-type TypeEvenement = Evenement["type"];
 
-const OPTIONS_TYPE: OptionCarte<TypeEvenement>[] = [
-  { valeur: "absence", libelle: textes.types.absence, Icone: CalendarX2 },
-  { valeur: "presence", libelle: textes.types.presence, Icone: Plane },
+const OPTIONS_EFFET: OptionCarte<EffetEvenement>[] = [
+  { valeur: "presence", libelle: textes.effets.presence, Icone: UserCheck },
+  { valeur: "presence_distance", libelle: textes.effets.presence_distance, Icone: Plane },
+  { valeur: "absence_justifiee", libelle: textes.effets.absence_justifiee, Icone: CalendarX2 },
+  { valeur: "absence_non_payee", libelle: textes.effets.absence_non_payee, Icone: Ban },
 ];
 
 const OPTIONS_UNITE: OptionCarte<UniteSaisieEvenement>[] = [
@@ -46,7 +48,7 @@ function Section({ titre, children }: { titre: string; children: ReactNode }) {
 export function FormulaireEvenement({ element, onTermine, onAnnuler }: ProprietesFormulaireListe<Evenement>) {
   const [etat, action, enCours] = useFormulaireListe(enregistrerEvenement, onTermine);
   const erreurs = etat.erreursChamps;
-  const [type, setType] = useState<TypeEvenement>(valeurSaisie(etat, "type", element?.type ?? "absence") === "presence" ? "presence" : "absence");
+  const [effet, setEffet] = useState<EffetEvenement>(lireEffet(valeurSaisie(etat, "effet", element?.effet ?? "absence_justifiee")));
   const [unite, setUnite] = useState<UniteSaisieEvenement>(lireUnite(valeurSaisie(etat, "uniteSaisie", element?.uniteSaisie ?? "journee")));
   const dureeInitiale = element?.dureeMinutes ? minutesEnHeures(element.dureeMinutes) : "";
   const coche = (nom: "estPrioritaireSurPointages" | "estSoumisDroits" | "estVisiblePlanning", parDefaut: boolean) => caseSaisie(etat, nom, element?.[nom] ?? parDefaut);
@@ -66,8 +68,8 @@ export function FormulaireEvenement({ element, onTermine, onAnnuler }: Propriete
             <ChampFormulaire nom="code" libelle={champs.code} defaultValue={valeurSaisie(etat, "code", element?.code ?? "")} maxLength={LONGUEUR_MAX_CODE_EVENEMENT} autoComplete="off" autoCapitalize="characters" spellCheck={false} required className="uppercase" erreur={erreurs?.code} data-focus-initial />
             <ChampFormulaire nom="nom" libelle={champs.nom} defaultValue={valeurSaisie(etat, "nom", element?.nom ?? "")} maxLength={LONGUEUR_MAX_NOM_EVENEMENT} autoComplete="off" required erreur={erreurs?.nom} />
           </div>
-          <ChoixCartes nom="type" legende={champs.type} options={OPTIONS_TYPE} valeur={type} onChanger={setType} />
-          <MessageErreur message={erreurs?.type} />
+          <ChoixCartes nom="effet" legende={champs.effet} options={OPTIONS_EFFET} valeur={effet} onChanger={setEffet} classeGrille="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" />
+          <MessageErreur message={erreurs?.effet} />
         </div>
 
         <Section titre={sections.regles}>

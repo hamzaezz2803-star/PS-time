@@ -44,7 +44,8 @@ export type DroitACalculer = {
   estReporte: boolean;
 };
 type AbsenceSaisie = SaisieEvenement & { id: string; employeId: string; evenementId: string; remarque: string | null };
-type Ajout = { employeIds: string[]; evenementId: string; saisie: SaisieEvenement };
+/** Absence pas encore enregistrée ; `estJustification` : affectée depuis le Planning (passe devant tout). */
+type Ajout = { employeIds: string[]; evenementId: string; saisie: SaisieEvenement; estJustification?: boolean };
 
 /** Unité lue en base (contrainte `check`), ramenée à la journée si elle était inconnue. */
 export const lireUniteDroit = (unite: string): UniteDroit => (unite === "heures" || unite === "demi_journee" ? unite : "journee");
@@ -164,7 +165,7 @@ export async function calculerSoldes(droits: readonly DroitACalculer[], aujourdh
  * Employés dont un droit « bloquant » (solde positif obligatoire) de cet événement deviendrait
  * négatif avec cette absence.
  */
-export async function employesAuSoldeInsuffisant(employeIds: string[], evenementId: string, saisie: SaisieEvenement, aujourdhui: string): Promise<string[]> {
+export async function employesAuSoldeInsuffisant(employeIds: string[], evenementId: string, saisie: SaisieEvenement, aujourdhui: string, estJustification = false): Promise<string[]> {
   const droits = await obtenirBase()
     .select(COLONNES_SOLDE)
     .from(droitsConges)
@@ -177,6 +178,6 @@ export async function employesAuSoldeInsuffisant(employeIds: string[], evenement
         gte(droitsConges.dateFin, saisie.debut),
       ),
     );
-  const soldes = await calculerSoldes(droits, aujourdhui, { employeIds, evenementId, saisie });
+  const soldes = await calculerSoldes(droits, aujourdhui, { employeIds, evenementId, saisie, estJustification });
   return [...new Set(droits.filter((_, rang) => soldes[rang].soldePrevisionnel < 0).map((droit) => droit.employeId))];
 }

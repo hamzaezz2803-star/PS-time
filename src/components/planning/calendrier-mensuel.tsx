@@ -3,8 +3,9 @@ import { codeDuJour, totaliser, type JourPlanning, type SemaineDuMois } from "@/
 import { formaterDuree } from "@/lib/metier/programme";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
-import { CaseDeplacable } from "./deplacement-evenement";
-import { couleursDuJour, evenementDuJour, libelleSansCode, LienJour, MarqueAnomalie } from "./elements-planning";
+import { EFFETS_LISIBLES } from "@/lib/textes/evenements";
+import { CaseAffectable } from "./affectation-evenement";
+import { couleursDuJour, libelleSansCode, LienJour, MarqueAnomalie } from "./elements-planning";
 
 const textes = TEXTES_PLANNING;
 
@@ -16,6 +17,7 @@ function ContenuCase({ jour }: { jour: JourPlanning }) {
   return (
     <>
       <span className="truncate text-sm font-bold">{code ?? libelleSansCode(jour)}</span>
+      {jour.evenement && <span className="truncate text-xs font-medium">{`${jour.evenement.nom}, ${EFFETS_LISIBLES[jour.evenement.effet].toLowerCase()}`}</span>}
       {jour.theoriqueMinutes !== null && <span className="text-xs tabular-nums opacity-80">{`${textes.theoriqueCourt} ${formaterDuree(jour.theoriqueMinutes)}`}</span>}
       {jour.travailleMinutes !== null && <span className="text-xs font-medium tabular-nums text-texte">{`${textes.realiseCourt} ${formaterDuree(jour.travailleMinutes)}`}</span>}
     </>
@@ -80,9 +82,9 @@ function GrilleSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: 
               return (
                 <div key={date ?? `${semaine.debut}-${rang}`} role="cell">
                   {jour ? (
-                    <CaseDeplacable employeId={employeId} jour={jour.jour} saisie={jour.saisie} evenement={evenementDuJour(jour)} className="h-full">
+                    <CaseAffectable jour={jour} employeId={employeId}>
                       <CaseJour jour={jour} employeId={employeId} aujourdhui={aujourdhui} peutOuvrir={peutOuvrir} />
-                    </CaseDeplacable>
+                    </CaseAffectable>
                   ) : <div className="h-full min-h-26 rounded-lg bg-canevas/60" aria-label={textes.horsMois} />}
                 </div>
               );
@@ -113,8 +115,8 @@ function ListeSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: P
             {joursSemaine.map((jour) => {
               const { semaine: nomJour, date } = formaterJourEnDeux(jour.jour);
               return (
+                <CaseAffectable key={jour.jour} jour={jour} employeId={employeId}>
                 <LienJour
-                  key={jour.jour}
                   jour={jour}
                   employeId={employeId}
                   peutOuvrir={peutOuvrir}
@@ -134,6 +136,7 @@ function ListeSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: P
                   </span>
                   <MarqueAnomalie jour={jour} />
                 </LienJour>
+                </CaseAffectable>
               );
             })}
           </section>

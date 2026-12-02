@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { UserRoundSearch } from "lucide-react";
+import { ZoneAffectation } from "@/components/planning/affectation-evenement";
 import { BarrePlanning } from "@/components/planning/barre-planning";
 import { CalendrierSemaines } from "@/components/planning/calendrier-mensuel";
-import { ZoneDeplacement } from "@/components/planning/deplacement-evenement";
 import { LegendePlanning } from "@/components/planning/legende-planning";
 import { NavigationPlanning, ZonePlanning } from "@/components/planning/navigation-planning";
 import { PlanningAnnuel } from "@/components/planning/planning-annuel";
@@ -17,6 +17,7 @@ import { PLANNING_EQUIPE_MAX, VUES_PLANNING } from "@/lib/constantes";
 import { aujourdhuiLocal } from "@/lib/donnees/compteurs-calcul";
 import { listerDepartements } from "@/lib/donnees/departements";
 import { listerEmployesSelection, listerGroupes } from "@/lib/donnees/groupes";
+import { listerEvenementsAffectables } from "@/lib/donnees/justifications";
 import { chargerPlanningEmploye, chargerPlanningEquipe, type CibleEquipe } from "@/lib/donnees/planning-consultation";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { idsDescendants } from "@/lib/metier/arbre";
@@ -55,15 +56,21 @@ async function ContenuPlanning({ params, searchParams }: { params: Promise<{ vue
 
   const aujourdhui = aujourdhuiLocal();
   const selection = lireSelectionPlanning(vue, await searchParams, aujourdhui);
-  const [employes, departements, groupes] = await Promise.all([listerEmployesSelection(), listerDepartements(), listerGroupes()]);
+  // La barre des événements n'est chargée (et montrée) que pour le super administrateur.
+  const [employes, departements, groupes, evenements] = await Promise.all([
+    listerEmployesSelection(),
+    listerDepartements(),
+    listerGroupes(),
+    utilisateur.estSuperAdmin ? listerEvenementsAffectables() : Promise.resolve([]),
+  ]);
   const contexte = { selection, aujourdhui, peutOuvrir: peutAcceder(utilisateur, "detail_jour") };
 
   return (
     <NavigationPlanning selection={selection}>
       <BarrePlanning employes={employes} departements={departements} groupes={groupes.map(({ id, nom }) => ({ id, nom }))} aujourdhui={aujourdhui} />
       <ZonePlanning>
-        {/* Glisser-déposer des événements : super administrateur seulement (revérifié par l'action). */}
-        <ZoneDeplacement actif={utilisateur.estSuperAdmin}>
+        {/* Affectation d'événements aux journées : super administrateur seulement (revérifié par l'action). */}
+        <ZoneAffectation actif={utilisateur.estSuperAdmin} evenements={evenements}>
           {selection.par === "employe" && selection.employe && <PlanningEmploye employeId={selection.employe} {...contexte} />}
           {selection.par === "departement" && selection.departement && (
             <Equipe
@@ -74,7 +81,7 @@ async function ContenuPlanning({ params, searchParams }: { params: Promise<{ vue
           )}
           {selection.par === "groupe" && selection.groupe && <Equipe nom={groupes.find(({ id }) => id === selection.groupe)?.nom} cible={{ type: "groupe", id: selection.groupe }} {...contexte} />}
           {!selection[selection.par] && <RienDeChoisi titre={textes.vide[selection.par]} />}
-        </ZoneDeplacement>
+        </ZoneAffectation>
       </ZonePlanning>
     </NavigationPlanning>
   );

@@ -7,12 +7,14 @@ import { formaterJour } from "@/lib/formats";
 import { idsDescendants } from "@/lib/metier/arbre";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
 import { etatSolde } from "@/lib/metier/droits-conges";
+import { lireEffet } from "@/lib/metier/evenements";
 import { joursDeLaSaisie, lignesPresences, type Etat } from "@/lib/metier/etats";
 import type { ResumeJour } from "@/lib/metier/resume-jour";
 import { formaterDuree, heureLisible, minutesVersHeure } from "@/lib/metier/programme";
 import { motifContient } from "@/lib/metier/recherche";
 import { TEXTES_DROITS_CONGES } from "@/lib/textes/droits-conges";
 import { TEXTES_ETATS } from "@/lib/textes/etats";
+import { EFFETS_LISIBLES } from "@/lib/textes/evenements";
 import { AUTEUR_POINTAGE_MANUEL, TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
 import type { RechercheEtat } from "@/lib/validation/etats";
 import { obtenirBase } from "./base";
@@ -86,7 +88,7 @@ async function etatEvenements(recherche: RechercheEtat): Promise<TableauEtat> {
         employeId: employes.id,
         code: evenements.code,
         nom: evenements.nom,
-        type: evenements.type,
+        effet: evenements.effet,
         debut: evenementsEmployes.dateDebut,
         fin: evenementsEmployes.dateFin,
         debutMinutes: evenementsEmployes.debutMinutes,
@@ -106,16 +108,19 @@ async function etatEvenements(recherche: RechercheEtat): Promise<TableauEtat> {
     const employe = parId.get(saisie.employeId);
     if (!employe) return [];
     const jours = saisie.debutMinutes === null ? joursDeLaSaisie(employe, saisie) : null;
+    const effet = lireEffet(saisie.effet);
     return [[
       employe.matricule,
       employe.nomComplet,
       employe.departement,
       saisie.code,
       saisie.nom,
-      valeurs.types[saisie.type === "presence" ? "presence" : "absence"],
+      EFFETS_LISIBLES[effet],
       decrirePeriode(saisie),
       jours ? String(jours.prevus) : valeurs.enHeures,
       jours ? String(jours.valides) : "",
+      // Variable JOURS_NON_PAYES des compteurs : les jours validés d'un événement « Absence non payée ».
+      jours ? String(effet === "absence_non_payee" ? jours.valides : 0) : "",
       saisie.remarque ?? "",
     ]];
   });
