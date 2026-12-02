@@ -93,7 +93,7 @@ export const TEXTES_PLANNING = {
     erreurs: {
       droits: "Seul le super administrateur peut affecter un événement depuis le planning.",
       donnees: "Cette affectation n'est pas possible.",
-      evenement: "Cet événement n'est plus proposé (non actif ou saisi en heures).",
+      evenement: "Cet événement n'existe plus. Le planning a été actualisé.",
       employe: "Cet employé n'existe plus.",
       deja_saisi: "Cet événement est déjà saisi ce jour-là pour cet employé.",
       solde_insuffisant: "Solde de congés insuffisant : le droit aux congés de cet employé interdit un solde négatif.",

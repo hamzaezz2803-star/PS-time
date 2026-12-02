@@ -31,7 +31,10 @@ export async function affecterEvenementJour(entree: unknown): Promise<ResultatAc
 
   try {
     const resultat = await affecterEvenementAuJour({ employeId, evenementId, jour, saisiPar: utilisateur.id });
-    if (!resultat.ok) return { ok: false, message: textes.erreurs[resultat.erreur] };
+    if (!resultat.ok) {
+      if (resultat.erreur === "evenement") refresh();
+      return { ok: false, message: textes.erreurs[resultat.erreur] };
+    }
     // Journal d'audit sans donnée d'employé : qui, quel événement, quel jour.
     console.info("Événement affecté depuis le planning", { utilisateurId: utilisateur.id, evenementId, jour });
     await notifier("absence", "creation", textes.libelleNotification(resultat.code, resultat.employeNom, formaterJour(jour)), lienPlanning(employeId, jour));

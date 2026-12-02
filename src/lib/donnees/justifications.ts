@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gte, isNull, lte, ne } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, lte } from "drizzle-orm";
 import { COULEURS_REGLE, FUSEAU_HORAIRE } from "@/lib/constantes";
 import { jourDansFuseau } from "@/lib/metier/dates";
 import { lireEffet } from "@/lib/metier/evenements";
@@ -9,15 +9,11 @@ import { obtenirBase } from "./base";
 import { employesAuSoldeInsuffisant } from "./droits-conges-soldes";
 import { employes, evenements, evenementsEmployes } from "./schema";
 
-/**
- * Événements proposés dans la barre du Planning : actifs et saisis en journées (une saisie en
- * heures ne remplace pas une journée).
- */
+/** Événements proposés dans la barre du Planning : tous ceux créés dans Présence > Événements. */
 export async function listerEvenementsAffectables(): Promise<EvenementPlanningBarre[]> {
   const lignes = await obtenirBase()
     .select({ id: evenements.id, code: evenements.code, nom: evenements.nom, effet: evenements.effet, couleur: evenements.couleur })
     .from(evenements)
-    .where(and(eq(evenements.estVisiblePlanning, true), ne(evenements.uniteSaisie, "heures")))
     .orderBy(asc(evenements.code));
   return lignes.map((ligne) => ({ ...ligne, effet: lireEffet(ligne.effet), couleur: COULEURS_REGLE.find((couleur) => couleur === ligne.couleur) ?? null }));
 }
@@ -31,15 +27,16 @@ export type ResultatAffectation =
 /**
  * Affecte un événement à une journée d'un employé depuis le Planning : une saisie d'un jour
  * marquée « justification », qui remplace celle déjà posée ce jour-là (le dernier dépôt
- * l'emporte). Transaction qui verrouille l'employé ; règles de l'événement revérifiées ici.
+ * l'emporte). Transaction qui verrouille l'employé.
  */
 export async function affecterEvenementAuJour({ employeId, evenementId, jour, saisiPar }: Affectation): Promise<ResultatAffectation> {
   return obtenirBase().transaction(async (transaction) => {
     const [evenement] = await transaction
-      .select({ code: evenements.code, nom: evenements.nom, uniteSaisie: evenements.uniteSaisie, estVisiblePlanning: evenements.estVisiblePlanning })
+      .select({ code: evenements.code, nom: evenements.nom })
       .from(evenements)
       .where(eq(evenements.id, evenementId));
-    if (!evenement || !evenement.estVisiblePlanning || evenement.uniteSaisie === "heures") return { ok: false, erreur: "evenement" };
+    // Tout événement créé peut justifier une journée entière, quelle que soit son unité de saisie.
+    if (!evenement) return { ok: false, erreur: "evenement" };
 
     const [employe] = await transaction.select({ prenom: employes.prenom, nom: employes.nom }).from(employes).where(eq(employes.id, employeId)).for("update");
     if (!employe) return { ok: false, erreur: "employe" };
