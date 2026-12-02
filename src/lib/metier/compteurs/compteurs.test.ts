@@ -55,6 +55,7 @@ describe("variables d'une journée", () => {
       DUREE_ABSENCE_MIN: null,
       DUREE_EVT_PRESENCE_MIN: null,
       JOURS_ABSENCE: null,
+      JOURS_NON_PAYES: null,
     });
   });
 

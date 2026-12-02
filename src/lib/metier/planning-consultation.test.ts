@@ -22,8 +22,25 @@ describe("jourDePlanning", () => {
     assert.deepEqual(jourDePlanning(journee("2026-11-17", []), [], new Set(), AUJOURDHUI).anomalies, ["absence"]);
     assert.deepEqual(jourDePlanning(journee("2026-11-19", [500]), [], new Set(), AUJOURDHUI).anomalies, ["retard", "sortie_manquante"]);
   });
-  it("donne la saisie de l'événement retenu (déplaçable), rien un jour de repos ou sans événement", () => {
-    const saisie = { ...CONGE, saisieId: "s1", debut: "2026-11-16", fin: "2026-11-17" };
+  it("une journée en anomalie justifiée depuis le Planning : plus d'étoile, effet affiché, théorique compté comme réalisé", () => {
+    const MISSION: EvenementPeriode = { code: "MIS", nom: "Mission", type: "presence", effet: "presence_distance", priorite: 30, neutralisePointage: false, debut: "2026-11-17", fin: "2026-11-17" };
+    const enAnomalie = jourDePlanning(journee("2026-11-17", [480]), [], new Set(), AUJOURDHUI);
+    assert.deepEqual(enAnomalie.anomalies, ["sortie_manquante"]);
+    const justifiee = jourDePlanning(journee("2026-11-17", [480]), [{ ...MISSION, estJustification: true, saisieId: "j1" }], new Set(), AUJOURDHUI);
+    assert.deepEqual(justifiee.anomalies, []);
+    assert.deepEqual(justifiee.evenement, { code: "MIS", nom: "Mission", type: "presence", effet: "presence_distance", justification: "j1" });
+    assert.equal(justifiee.travailleMinutes, 480);
+    assert.equal(totaliser([justifiee]).travailleMinutes, 480);
+    // La même mission saisie autrement ne passe pas devant le pointage : l'anomalie reste.
+    const saisieOrdinaire = jourDePlanning(journee("2026-11-17", [480]), [MISSION], new Set(), AUJOURDHUI);
+    assert.equal(saisieOrdinaire.evenement, null);
+    assert.deepEqual(saisieOrdinaire.anomalies, ["sortie_manquante"]);
+  });
+  it("une absence justifiée depuis le Planning efface l'étoile d'absence et ne compte rien de réalisé", () => {
+    const conge = jourDePlanning(journee("2026-11-17", []), [{ ...CONGE, debut: "2026-11-17", fin: "2026-11-17", estJustification: true, saisieId: "j2" }], new Set(), AUJOURDHUI);
+    assert.deepEqual(conge.anomalies, []);
+    assert.equal(conge.evenement?.effet, "absence_justifiee");
+    assert.equal(conge.travailleMinutes, null);
   });
   it("ne signale rien hors de la période d'emploi", () => {
     const avant = jourDePlanning(journee("2026-11-17", []), [], new Set(), AUJOURDHUI, { debutEmploi: "2026-11-20", finEmploi: null });
