@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, eq, gte, lte } from "drizzle-orm";
 import type { ContexteCalcul } from "@/lib/metier/compteurs/calcul";
 import type { JourService, ValeursVariables } from "@/lib/metier/compteurs/variables";
+import { lireEffet } from "@/lib/metier/evenements";
 import { codesDesEvenements, variablePris, variableSolde, type CodesCompteurs, type EvenementCompteur } from "@/lib/metier/compteurs/variables-evenements";
 import type { CodeEvenementCompteur } from "@/types";
 import { obtenirBase } from "./base";
@@ -28,6 +29,8 @@ async function evenementsDeLEmploye(employeId: string, debut: string, fin: strin
       type: evenements.type,
       priorite: evenements.priorite,
       neutralisePointage: evenements.estPrioritaireSurPointages,
+      effet: evenements.effet,
+      estJustification: evenementsEmployes.estJustification,
       debut: evenementsEmployes.dateDebut,
       fin: evenementsEmployes.dateFin,
       debutMinutes: evenementsEmployes.debutMinutes,
@@ -37,7 +40,7 @@ async function evenementsDeLEmploye(employeId: string, debut: string, fin: strin
     .innerJoin(evenements, eq(evenements.id, evenementsEmployes.evenementId))
     .where(and(eq(evenementsEmployes.employeId, employeId), lte(evenementsEmployes.dateDebut, fin), gte(evenementsEmployes.dateFin, debut)))
     .orderBy(asc(evenements.code));
-  return lignes.map((ligne) => ({ ...ligne, type: typeEvenement(ligne.type) }));
+  return lignes.map((ligne) => ({ ...ligne, type: typeEvenement(ligne.type), effet: lireEffet(ligne.effet) }));
 }
 
 /**

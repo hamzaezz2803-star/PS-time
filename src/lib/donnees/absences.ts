@@ -3,7 +3,7 @@ import "server-only";
 import { and, asc, count, desc, eq, gte, inArray, isNull, ilike, lte, or, type SQL } from "drizzle-orm";
 import { FUSEAU_HORAIRE } from "@/lib/constantes";
 import { jourDansFuseau } from "@/lib/metier/dates";
-import { saisiesSeChevauchent, type EvenementCandidat, type SaisieEvenement } from "@/lib/metier/evenements";
+import { lireEffet, saisiesSeChevauchent, type EvenementCandidat, type SaisieEvenement } from "@/lib/metier/evenements";
 import { motifContient } from "@/lib/metier/recherche";
 import type { EvenementPeriode } from "@/lib/metier/resume-jour";
 import type { DonneesAbsences, RechercheAbsences } from "@/lib/validation/absence";
@@ -164,6 +164,8 @@ export async function evenementsDuJour(employeId: string, jour: string): Promise
       type: evenements.type,
       priorite: evenements.priorite,
       neutralisePointage: evenements.estPrioritaireSurPointages,
+      effet: evenements.effet,
+      estJustification: evenementsEmployes.estJustification,
       debut: evenementsEmployes.dateDebut,
       fin: evenementsEmployes.dateFin,
       debutMinutes: evenementsEmployes.debutMinutes,
@@ -174,7 +176,7 @@ export async function evenementsDuJour(employeId: string, jour: string): Promise
     .innerJoin(evenements, eq(evenements.id, evenementsEmployes.evenementId))
     .where(and(eq(evenementsEmployes.employeId, employeId), lte(evenementsEmployes.dateDebut, jour), gte(evenementsEmployes.dateFin, jour)))
     .orderBy(asc(evenementsEmployes.debutMinutes), asc(evenements.code));
-  return lignes.map((ligne) => ({ ...ligne, type: typeEvenement(ligne.type) }));
+  return lignes.map((ligne) => ({ ...ligne, type: typeEvenement(ligne.type), effet: lireEffet(ligne.effet) }));
 }
 
 export type JourneesEvenement = SaisieEvenement & EvenementCandidat & { id: string; employeId: string; code: string; nom: string; type: "absence" | "presence" };
@@ -190,6 +192,8 @@ export async function evenementsEnJourneesDeLaPeriode(debut: string, fin: string
       type: evenements.type,
       priorite: evenements.priorite,
       neutralisePointage: evenements.estPrioritaireSurPointages,
+      effet: evenements.effet,
+      estJustification: evenementsEmployes.estJustification,
       debut: evenementsEmployes.dateDebut,
       fin: evenementsEmployes.dateFin,
       debutMinutes: evenementsEmployes.debutMinutes,
@@ -199,7 +203,7 @@ export async function evenementsEnJourneesDeLaPeriode(debut: string, fin: string
     .innerJoin(evenements, eq(evenements.id, evenementsEmployes.evenementId))
     .where(and(isNull(evenementsEmployes.debutMinutes), lte(evenementsEmployes.dateDebut, fin), gte(evenementsEmployes.dateFin, debut)))
     .orderBy(asc(evenements.code));
-  return lignes.map((ligne) => ({ ...ligne, type: typeEvenement(ligne.type) }));
+  return lignes.map((ligne) => ({ ...ligne, type: typeEvenement(ligne.type), effet: lireEffet(ligne.effet) }));
 }
 
 /** Événements en journées entières d'un employé qui touchent la période (Détail jour), par code. */
@@ -212,6 +216,8 @@ export async function evenementsEnJourneesDeLEmploye(employeId: string, debut: s
       type: evenements.type,
       priorite: evenements.priorite,
       neutralisePointage: evenements.estPrioritaireSurPointages,
+      effet: evenements.effet,
+      estJustification: evenementsEmployes.estJustification,
       debut: evenementsEmployes.dateDebut,
       fin: evenementsEmployes.dateFin,
     })
@@ -219,5 +225,5 @@ export async function evenementsEnJourneesDeLEmploye(employeId: string, debut: s
     .innerJoin(evenements, eq(evenements.id, evenementsEmployes.evenementId))
     .where(and(eq(evenementsEmployes.employeId, employeId), isNull(evenementsEmployes.debutMinutes), lte(evenementsEmployes.dateDebut, fin), gte(evenementsEmployes.dateFin, debut)))
     .orderBy(asc(evenements.code));
-  return lignes.map((ligne) => ({ ...ligne, type: typeEvenement(ligne.type) }));
+  return lignes.map((ligne) => ({ ...ligne, type: typeEvenement(ligne.type), effet: lireEffet(ligne.effet) }));
 }

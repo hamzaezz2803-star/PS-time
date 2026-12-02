@@ -443,6 +443,9 @@ export type EvenementDuJour = {
   type: "absence" | "presence";
   priorite: number;
   neutralisePointage: boolean;
+  effet: EffetEvenement;
+  /** Affecté à cette journée depuis le Planning par le super administrateur (l'emporte sur tout, sauf un repos). */
+  estJustification: boolean;
   /** Journée entière : retenu ce jour-là (priorité, pointages) ou non validé ; null pour une saisie en heures. */
   estValide: boolean | null;
   debut: string;

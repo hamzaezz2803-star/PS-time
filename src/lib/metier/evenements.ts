@@ -2,8 +2,11 @@
  * Événements : durée d'un événement en heures et saisies des employés. Fonctions pures,
  * testées dans evenements.test.ts.
  */
-import { DUREE_EVENEMENT_MAX_MINUTES, PAS_DUREE_EVENEMENT_MINUTES, PRIORITE_EVENEMENT_MAX, type EffetEvenement } from "../constantes.ts";
+import { DUREE_EVENEMENT_MAX_MINUTES, EFFETS_EVENEMENT, PAS_DUREE_EVENEMENT_MINUTES, PRIORITE_EVENEMENT_MAX, type EffetEvenement } from "../constantes.ts";
 import { joursEntre } from "./programme.ts";
+
+/** Effet lu en base (contrainte `check`), ramené à l'absence justifiée s'il était inconnu. */
+export const lireEffet = (valeur: string): EffetEvenement => EFFETS_EVENEMENT.find((effet) => effet === valeur) ?? "absence_justifiee";
 
 /** Effet d'un événement sur le calcul ; sans effet connu, celui qui découle de son type. */
 export const effetDe = (evenement: { effet?: EffetEvenement; type: "absence" | "presence" }): EffetEvenement => evenement.effet ?? (evenement.type === "presence" ? "presence" : "absence_justifiee");

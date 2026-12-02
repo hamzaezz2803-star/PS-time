@@ -28,6 +28,7 @@ export async function chargerConcurrence(employeIds: string[], debut: string, fi
         code: evenements.code,
         priorite: evenements.priorite,
         neutralisePointage: evenements.estPrioritaireSurPointages,
+        estJustification: evenementsEmployes.estJustification,
         debut: evenementsEmployes.dateDebut,
         fin: evenementsEmployes.dateFin,
       })

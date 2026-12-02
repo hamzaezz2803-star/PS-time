@@ -88,8 +88,10 @@ export async function chargerJourneesEquipe(debut: string, fin: string, filtre?:
     employes: equipe.map((employe) => {
       // Un pointage après minuit peut appartenir au service de nuit de la veille.
       const siens = (pointagesParEmploye.get(employe.id) ?? []).map((pointage) => ({ ...pointage, ...jourDeService(employe, pointage, donnees) }));
-      const evenements: EvenementEnJournees[] = (evenementsParEmploye.get(employe.id) ?? []).map(({ id, debut: du, fin: au, code, nom, type, priorite, neutralisePointage }) => ({
+      const evenements: EvenementEnJournees[] = (evenementsParEmploye.get(employe.id) ?? []).map(({ id, debut: du, fin: au, code, nom, type, priorite, neutralisePointage, effet, estJustification }) => ({
         id,
+        effet,
+        estJustification,
         debut: du,
         fin: au,
         code,
