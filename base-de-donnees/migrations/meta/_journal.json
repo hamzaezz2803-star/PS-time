@@ -148,6 +148,13 @@
       "when": 1796226149738,
       "tag": "0020_couleurs_planning_fond_texte",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796226761991,
+      "tag": "0021_suppression_ancienne_couleur_planning",
+      "breakpoints": true
     }
   ]
 }

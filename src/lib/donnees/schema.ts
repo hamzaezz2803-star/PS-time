@@ -609,8 +609,6 @@ export const profilsHoraires = pgTable(
     // Durée de la pause repas : minimum et maximum (vides = non contrôlée).
     repasMinimumMinutes: int("repas_minimum_minutes"),
     repasMaximumMinutes: int("repas_maximum_minutes"),
-    // Ancienne couleur de la palette fixe, reprise dans couleur_fond et couleur_texte (migration 0020) ; plus lue.
-    couleur: varchar("couleur", { length: 15 }),
     // Couleurs dans le planning (Administration > Apparence, comme Gestor) ; vide = couleur par défaut.
     couleurFond: varchar("couleur_fond", { length: 7 }),
     couleurTexte: varchar("couleur_texte", { length: 7 }),
@@ -623,7 +621,6 @@ export const profilsHoraires = pgTable(
     check("profils_horaires_code_valide", sql`${table.code} ~ '^[A-Z0-9]{1,3}$'`),
     check("profils_horaires_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
     check("profils_horaires_type_valide", sql`${table.type} IN ('travail', 'repos')`),
-    check("profils_horaires_couleur_valide", sql`${table.couleur} IS NULL OR ${table.couleur} IN (${listeSql(COULEURS_REGLE)})`),
     check("profils_horaires_couleurs_libres_valides", sql`(${table.couleurFond} IS NULL OR ${table.couleurFond} ~ '^#[0-9a-f]{6}$') AND (${table.couleurTexte} IS NULL OR ${table.couleurTexte} ~ '^#[0-9a-f]{6}$')`),
     check(
       "profils_horaires_repas_borne",
@@ -889,8 +886,6 @@ export const evenements = pgTable(
     estVisiblePlanning: boolean("est_visible_planning").notNull().default(true),
     priorite: int("priorite").notNull().default(0),
     codePaie: varchar("code_paie", { length: 20 }),
-    // Ancienne couleur de la palette fixe, reprise dans couleur_fond et couleur_texte (migration 0020) ; plus lue.
-    couleur: varchar("couleur", { length: 15 }),
     // Couleurs dans le planning (Administration > Apparence, comme Gestor) ; vide = couleur par défaut.
     couleurFond: varchar("couleur_fond", { length: 7 }),
     couleurTexte: varchar("couleur_texte", { length: 7 }),
@@ -905,7 +900,6 @@ export const evenements = pgTable(
     check("evenements_type_valide", sql`${table.type} IN (${listeSql(TYPES_EVENEMENT)})`),
     check("evenements_effet_valide", sql`${table.effet} IN (${listeSql(EFFETS_EVENEMENT)})`),
     check("evenements_effet_selon_type", sql`(${table.type} = 'presence') = (${table.effet} IN ('presence', 'presence_distance'))`),
-    check("evenements_couleur_valide", sql`${table.couleur} IS NULL OR ${table.couleur} IN (${listeSql(COULEURS_REGLE)})`),
     check("evenements_couleurs_libres_valides", sql`(${table.couleurFond} IS NULL OR ${table.couleurFond} ~ '^#[0-9a-f]{6}$') AND (${table.couleurTexte} IS NULL OR ${table.couleurTexte} ~ '^#[0-9a-f]{6}$')`),
     check("evenements_priorite_bornee", sql`${table.priorite} BETWEEN 0 AND 255`),
     check("evenements_unite_valide", sql`${table.uniteSaisie} IN (${listeSql(UNITES_SAISIE_EVENEMENT)})`),
