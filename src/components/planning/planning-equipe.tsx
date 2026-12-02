@@ -94,7 +94,7 @@ function CaseEquipe({ jour, employeId, estCompact, estAujourdhui, peutOuvrir }: 
       )}
     >
       <span className={cn("font-bold", !code && "font-medium")}>{code ?? (estCompact ? textes.equipe.courts[jour.ferie ? "ferie" : jour.estSansPlanning ? "aucun" : "repos"] : libelleSansCode(jour))}</span>
-      {!estCompact && jour.travailleMinutes !== null && <span className="text-sm font-medium tabular-nums text-texte">{formaterDuree(jour.travailleMinutes)}</span>}
+      {!estCompact && jour.travailleMinutes !== null && <span className="text-sm font-medium tabular-nums">{formaterDuree(jour.travailleMinutes)}</span>}
       <MarqueAnomalie jour={jour} className={cn("absolute -end-1 -top-1", estCompact && "size-4")} />
     </LienJour>
   );

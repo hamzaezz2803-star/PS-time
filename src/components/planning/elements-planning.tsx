@@ -7,16 +7,12 @@ import type { JourPlanning } from "@/lib/metier/planning-consultation";
 import { EFFETS_LISIBLES } from "@/lib/textes/evenements";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
-import { CLASSES_PALETTE } from "@/components/ui/palette";
+import { classesTeinte, styleTeinte } from "@/components/ui/teinte";
 
 const textes = TEXTES_PLANNING;
 
-/** Couleurs d'une case : la teinte du jour (couleur choisie pour le code, sinon selon le type ; palette fixe, contrastes vérifiés). */
-export function couleursDuJour(jour: JourPlanning): string {
-  if (jour.teinte === "travail") return "bg-surface text-marine";
-  if (jour.teinte === "sans_planning") return "bg-canevas text-texte-secondaire";
-  return CLASSES_PALETTE[jour.teinte].teinte;
-}
+/** Classes d'une case : couleur d'origine selon le type ; une couleur choisie dans Apparence est posée en style par LienJour. */
+export const couleursDuJour = (jour: JourPlanning): string => classesTeinte(jour.teinte);
 
 /** Événement retenu avec son effet (« MIS · Mission, présence à distance »). */
 export const evenementAvecEffet = ({ code, nom, effet }: NonNullable<JourPlanning["evenement"]>): string => `${code} · ${nom}, ${EFFETS_LISIBLES[effet].toLowerCase()}`;
@@ -53,7 +49,7 @@ export function LienJour({ jour, employeId, peutOuvrir, className, children }: {
   const titre = infoBulleDuJour(jour);
   if (!peutOuvrir || jour.estFutur) {
     return (
-      <div className={className} title={titre}>
+      <div className={className} style={styleTeinte(jour.teinte)} title={titre}>
         {children}
       </div>
     );
@@ -62,6 +58,7 @@ export function LienJour({ jour, employeId, peutOuvrir, className, children }: {
     <Link
       href={`${CHEMIN_DETAIL_JOUR}?employe=${employeId}&date=${jour.jour}`}
       title={titre}
+      style={styleTeinte(jour.teinte)}
       aria-label={`${textes.voirJour(formaterJour(jour.jour))}. ${titre.replaceAll("\n", ". ")}`}
       className={cn(className, "transition-shadow duration-150 hover:shadow-survol focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaire")}
     >

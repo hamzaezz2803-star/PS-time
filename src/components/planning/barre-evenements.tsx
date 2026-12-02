@@ -1,17 +1,13 @@
 "use client";
 
 import { LoaderCircle, X } from "lucide-react";
-import { CLASSES_PALETTE } from "@/components/ui/palette";
-import { EFFETS_PRESENCE } from "@/lib/constantes";
+import { classesTeinte, styleTeinte } from "@/components/ui/teinte";
 import { EFFETS_LISIBLES } from "@/lib/textes/evenements";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
 import type { EvenementPlanningBarre } from "@/types";
 
 const textes = TEXTES_PLANNING.affectation;
-
-/** Couleur du code : celle choisie dans Apparence, sinon selon l'effet (comme les cases du planning). */
-const couleurDe = (evenement: EvenementPlanningBarre) => CLASSES_PALETTE[evenement.couleur ?? (EFFETS_PRESENCE.includes(evenement.effet) ? "turquoise" : "orange")].pastille;
 
 type Proprietes = {
   evenements: EvenementPlanningBarre[];
@@ -54,7 +50,7 @@ export function BarreEvenements({ evenements, choisi, onChoisir, enCours }: Prop
                   estChoisi ? "border-primaire bg-ciel ring-2 ring-primaire" : "border-bordure bg-surface hover:bg-fond",
                 )}
               >
-                <span className={cn("rounded px-1.5 py-0.5 font-mono text-sm font-bold ring-1", couleurDe(evenement))}>{evenement.code}</span>
+                <span className={cn("rounded px-1.5 py-0.5 font-mono text-sm font-bold ring-1 ring-bordure", classesTeinte(evenement.teinte))} style={styleTeinte(evenement.teinte)}>{evenement.code}</span>
                 <span className="flex flex-col leading-tight">
                   <span className="text-sm font-medium text-texte">{evenement.nom}</span>
                   <span className="text-xs text-texte-secondaire">{EFFETS_LISIBLES[evenement.effet]}</span>

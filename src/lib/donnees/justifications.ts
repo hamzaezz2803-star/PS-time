@@ -1,21 +1,27 @@
 import "server-only";
 
 import { and, asc, eq, gte, isNull, lte } from "drizzle-orm";
-import { COULEURS_REGLE, FUSEAU_HORAIRE } from "@/lib/constantes";
+import { FUSEAU_HORAIRE } from "@/lib/constantes";
+import { teinteDuJour } from "@/lib/metier/couleurs-planning";
 import { jourDansFuseau } from "@/lib/metier/dates";
 import { lireEffet } from "@/lib/metier/evenements";
 import type { EvenementPlanningBarre } from "@/types";
 import { obtenirBase } from "./base";
+import { lireCouleursPlanning } from "./couleurs-planning";
 import { employesAuSoldeInsuffisant } from "./droits-conges-soldes";
 import { employes, evenements, evenementsEmployes } from "./schema";
 
 /** Événements proposés dans la barre du Planning : tous ceux créés dans Présence > Événements. */
 export async function listerEvenementsAffectables(): Promise<EvenementPlanningBarre[]> {
-  const lignes = await obtenirBase()
-    .select({ id: evenements.id, code: evenements.code, nom: evenements.nom, effet: evenements.effet, couleur: evenements.couleur })
-    .from(evenements)
-    .orderBy(asc(evenements.code));
-  return lignes.map((ligne) => ({ ...ligne, effet: lireEffet(ligne.effet), couleur: COULEURS_REGLE.find((couleur) => couleur === ligne.couleur) ?? null }));
+  const [lignes, couleurs] = await Promise.all([
+    obtenirBase().select({ id: evenements.id, code: evenements.code, nom: evenements.nom, type: evenements.type, effet: evenements.effet }).from(evenements).orderBy(asc(evenements.code)),
+    lireCouleursPlanning(),
+  ]);
+  return lignes.map(({ type, ...ligne }) => ({
+    ...ligne,
+    effet: lireEffet(ligne.effet),
+    teinte: teinteDuJour({ evenement: { code: ligne.code, type: type === "presence" ? "presence" : "absence" }, profilCode: null, estSansPlanning: false }, couleurs),
+  }));
 }
 
 type Affectation = { employeId: string; evenementId: string; jour: string; saisiPar: string };

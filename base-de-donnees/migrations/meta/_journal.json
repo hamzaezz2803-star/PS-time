@@ -141,6 +141,13 @@
       "when": 1796223185124,
       "tag": "0019_evenements_effet_justification",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796226149738,
+      "tag": "0020_couleurs_planning_fond_texte",
+      "breakpoints": true
     }
   ]
 }

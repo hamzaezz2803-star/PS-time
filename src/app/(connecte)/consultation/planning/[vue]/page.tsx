@@ -123,7 +123,7 @@ async function PlanningEmploye({ employeId, selection, aujourdhui, peutOuvrir }:
       ) : (
         <CalendrierSemaines semaines={selection.vue === "mensuel" ? semainesDuMois(selection.mois) : [semaineDu(selection.semaine)]} {...commun} />
       )}
-      <LegendePlanning codesColores={resultat.codesColores} />
+      <LegendePlanning codesColores={resultat.codesColores} couleursDefaut={resultat.couleursDefaut} />
     </>
   );
 }
@@ -138,14 +138,14 @@ async function Equipe({ nom, cible, selection, aujourdhui, peutOuvrir }: Context
   } catch (erreur) {
     return signalerEchec(erreur);
   }
-  const { lignes, estTronque, codesColores } = resultat;
+  const { lignes, estTronque, codesColores, couleursDefaut } = resultat;
   if (lignes.length === 0) return <RienDeChoisi titre={textes.equipe.vide} />;
   return (
     <>
       <ResumePlanning titre={nom} sousTitre={textes.equipe.effectif(lignes.length)} totaux={totaliser(lignes.flatMap((ligne) => ligne.jours))} />
       {estTronque && <MessageErreur message={textes.equipe.tronque(PLANNING_EQUIPE_MAX)} className="text-base" />}
       <PlanningEquipe lignes={lignes} jours={joursEntre(debut, fin)} vue={selection.vue} aujourdhui={aujourdhui} peutOuvrir={peutOuvrir} />
-      <LegendePlanning codesColores={codesColores} />
+      <LegendePlanning codesColores={codesColores} couleursDefaut={couleursDefaut} />
     </>
   );
 }

@@ -19,7 +19,7 @@ function ContenuCase({ jour }: { jour: JourPlanning }) {
       <span className="truncate text-sm font-bold">{code ?? libelleSansCode(jour)}</span>
       {jour.evenement && <span className="truncate text-xs font-medium">{`${jour.evenement.nom}, ${EFFETS_LISIBLES[jour.evenement.effet].toLowerCase()}`}</span>}
       {jour.theoriqueMinutes !== null && <span className="text-xs tabular-nums opacity-80">{`${textes.theoriqueCourt} ${formaterDuree(jour.theoriqueMinutes)}`}</span>}
-      {jour.travailleMinutes !== null && <span className="text-xs font-medium tabular-nums text-texte">{`${textes.realiseCourt} ${formaterDuree(jour.travailleMinutes)}`}</span>}
+      {jour.travailleMinutes !== null && <span className="text-xs font-medium tabular-nums">{`${textes.realiseCourt} ${formaterDuree(jour.travailleMinutes)}`}</span>}
     </>
   );
 }

@@ -268,6 +268,19 @@ export const DOIGTS_CONSEILLES = 2;
 /** Couleurs proposées pour une règle d'horaire dynamique (palette fixe, contrastes vérifiés dans globals.css). */
 export const COULEURS_REGLE = ["bleu", "vert", "orange", "rouge", "turquoise", "rose", "jaune", "ardoise"] as const;
 export type CouleurRegle = (typeof COULEURS_REGLE)[number];
+
+/** Catégories qui reçoivent une couleur par défaut dans le planning (Administration > Apparence, d'après Gestor). */
+export const CATEGORIES_COULEUR_PLANNING = ["absence", "presence", "travail", "repos"] as const;
+export type CategorieCouleurPlanning = (typeof CATEGORIES_COULEUR_PLANNING)[number];
+/** Clés des couleurs par défaut dans la table parametres (fond et texte de chaque catégorie). */
+export const CLES_COULEURS_PLANNING = CATEGORIES_COULEUR_PLANNING.flatMap((categorie) => [`planning_${categorie}_fond`, `planning_${categorie}_texte`]);
+/** Nuancier de « Choix de la couleur » (couleurs du planning), 4 rangées de 8 ; noms dans lib/textes/apparence.ts. */
+export const NUANCIER_PLANNING = [
+  "#ffffff", "#e2e8f0", "#dbeafe", "#e0f2fe", "#ccfbf1", "#dcfce7", "#ecfccb", "#fef9c3",
+  "#ffedd5", "#fee2e2", "#fce7f3", "#f5ebe0", "#94a3b8", "#60a5fa", "#38bdf8", "#2dd4bf",
+  "#4ade80", "#a3e635", "#facc15", "#fb923c", "#f87171", "#f472b6", "#334155", "#1d4ed8",
+  "#0a2463", "#115e59", "#166534", "#854d0e", "#9a3412", "#b91c1c", "#be185d", "#000000",
+] as const;
 export const COULEUR_REGLE_DEFAUT: CouleurRegle = "bleu";
 export const DUREE_EVENEMENT_MAX_MINUTES = 1440;
 export const PAS_DUREE_EVENEMENT_MINUTES = 30;

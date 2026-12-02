@@ -17,7 +17,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { ACTIONS_HISTORIQUE, COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS } from "../constantes.ts";
+import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS } from "../constantes.ts";
 
 /**
  * Schéma de la base. Toute modification passe par une migration :
@@ -182,7 +182,7 @@ export const parametres = pgTable(
     index("parametres_modifie_par_idx").on(table.modifiePar),
     check(
       "parametres_valeur_valide",
-      sql`(${table.cle} = 'theme' AND ${table.valeur} IN (${listeSql(THEMES)})) OR (${table.cle} = 'police' AND ${table.valeur} IN (${listeSql(POLICES)})) OR (${table.cle} = 'taille_texte' AND ${table.valeur} IN (${listeSql(TAILLES_TEXTE)})) OR (${table.cle} = 'menu' AND ${table.valeur} IN (${listeSql(MODES_MENU)})) OR (${table.cle} = 'densite' AND ${table.valeur} IN (${listeSql(DENSITES)})) OR (${table.cle} = 'impression' AND ${table.valeur} IN (${listeSql(MODES_IMPRESSION)})) OR (${table.cle} IN (${listeSql(COULEURS_PERSONNALISABLES.map((couleur) => `couleur_${couleur}`))}) AND ${table.valeur} ~ '^#[0-9a-f]{6}$')`,
+      sql`(${table.cle} = 'theme' AND ${table.valeur} IN (${listeSql(THEMES)})) OR (${table.cle} = 'police' AND ${table.valeur} IN (${listeSql(POLICES)})) OR (${table.cle} = 'taille_texte' AND ${table.valeur} IN (${listeSql(TAILLES_TEXTE)})) OR (${table.cle} = 'menu' AND ${table.valeur} IN (${listeSql(MODES_MENU)})) OR (${table.cle} = 'densite' AND ${table.valeur} IN (${listeSql(DENSITES)})) OR (${table.cle} = 'impression' AND ${table.valeur} IN (${listeSql(MODES_IMPRESSION)})) OR (${table.cle} IN (${listeSql(COULEURS_PERSONNALISABLES.map((couleur) => `couleur_${couleur}`))}) AND ${table.valeur} ~ '^#[0-9a-f]{6}$') OR (${table.cle} IN (${listeSql(CLES_COULEURS_PLANNING)}) AND ${table.valeur} ~ '^#[0-9a-f]{6}$')`,
     ),
   ],
 );
@@ -609,8 +609,11 @@ export const profilsHoraires = pgTable(
     // Durée de la pause repas : minimum et maximum (vides = non contrôlée).
     repasMinimumMinutes: int("repas_minimum_minutes"),
     repasMaximumMinutes: int("repas_maximum_minutes"),
-    // Couleur dans le planning (palette fixe, Administration > Apparence) ; vide = couleur selon le type.
+    // Ancienne couleur de la palette fixe, reprise dans couleur_fond et couleur_texte (migration 0020) ; plus lue.
     couleur: varchar("couleur", { length: 15 }),
+    // Couleurs dans le planning (Administration > Apparence, comme Gestor) ; vide = couleur par défaut.
+    couleurFond: varchar("couleur_fond", { length: 7 }),
+    couleurTexte: varchar("couleur_texte", { length: 7 }),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
@@ -621,6 +624,7 @@ export const profilsHoraires = pgTable(
     check("profils_horaires_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
     check("profils_horaires_type_valide", sql`${table.type} IN ('travail', 'repos')`),
     check("profils_horaires_couleur_valide", sql`${table.couleur} IS NULL OR ${table.couleur} IN (${listeSql(COULEURS_REGLE)})`),
+    check("profils_horaires_couleurs_libres_valides", sql`(${table.couleurFond} IS NULL OR ${table.couleurFond} ~ '^#[0-9a-f]{6}$') AND (${table.couleurTexte} IS NULL OR ${table.couleurTexte} ~ '^#[0-9a-f]{6}$')`),
     check(
       "profils_horaires_repas_borne",
       sql`(${table.repasMinimumMinutes} IS NULL OR ${table.repasMinimumMinutes} BETWEEN 0 AND 720) AND (${table.repasMaximumMinutes} IS NULL OR ${table.repasMaximumMinutes} BETWEEN 0 AND 720)`,
@@ -885,8 +889,11 @@ export const evenements = pgTable(
     estVisiblePlanning: boolean("est_visible_planning").notNull().default(true),
     priorite: int("priorite").notNull().default(0),
     codePaie: varchar("code_paie", { length: 20 }),
-    // Couleur dans le planning (palette fixe, Administration > Apparence) ; vide = couleur selon le type.
+    // Ancienne couleur de la palette fixe, reprise dans couleur_fond et couleur_texte (migration 0020) ; plus lue.
     couleur: varchar("couleur", { length: 15 }),
+    // Couleurs dans le planning (Administration > Apparence, comme Gestor) ; vide = couleur par défaut.
+    couleurFond: varchar("couleur_fond", { length: 7 }),
+    couleurTexte: varchar("couleur_texte", { length: 7 }),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
@@ -899,6 +906,7 @@ export const evenements = pgTable(
     check("evenements_effet_valide", sql`${table.effet} IN (${listeSql(EFFETS_EVENEMENT)})`),
     check("evenements_effet_selon_type", sql`(${table.type} = 'presence') = (${table.effet} IN ('presence', 'presence_distance'))`),
     check("evenements_couleur_valide", sql`${table.couleur} IS NULL OR ${table.couleur} IN (${listeSql(COULEURS_REGLE)})`),
+    check("evenements_couleurs_libres_valides", sql`(${table.couleurFond} IS NULL OR ${table.couleurFond} ~ '^#[0-9a-f]{6}$') AND (${table.couleurTexte} IS NULL OR ${table.couleurTexte} ~ '^#[0-9a-f]{6}$')`),
     check("evenements_priorite_bornee", sql`${table.priorite} BETWEEN 0 AND 255`),
     check("evenements_unite_valide", sql`${table.uniteSaisie} IN (${listeSql(UNITES_SAISIE_EVENEMENT)})`),
     // Une durée seulement pour un événement en heures, et toujours dans ce cas.

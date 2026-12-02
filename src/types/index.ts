@@ -445,7 +445,8 @@ export type EvenementPlanningBarre = {
   code: string;
   nom: string;
   effet: import("@/lib/constantes").EffetEvenement;
-  couleur: import("@/lib/constantes").CouleurRegle | null;
+  /** Couleur du code dans le planning (choisie dans Apparence, sinon selon le type). */
+  teinte: import("@/lib/metier/couleurs-planning").TeinteCase;
 };
 
 export type EvenementDuJour = {

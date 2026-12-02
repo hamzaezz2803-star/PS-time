@@ -3,7 +3,7 @@ import "server-only";
 import { and, eq, gte, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import { PLANNING_EQUIPE_MAX, PLANNING_JOURS_MAX } from "@/lib/constantes";
 import { joursEntre } from "@/lib/metier/compteurs/periodes";
-import { codesColoresAffiches, type CodeColore } from "@/lib/metier/couleurs-planning";
+import { codesColoresAffiches, couleursParDefaut, type CodeColore, type CouleursDefaut } from "@/lib/metier/couleurs-planning";
 import { jourDePlanning, type JourPlanning, type PeriodeEmploi } from "@/lib/metier/planning-consultation";
 import { evenementsEnJourneesDeLEmploye } from "./absences";
 import { obtenirBase } from "./base";
@@ -15,7 +15,7 @@ import { chargerJourneesEquipe } from "./statistiques-presence";
 export type EmployePlanning = { id: string; nomComplet: string; matricule: string; departement: string };
 
 /** `codesColores` : codes à couleur choisie affichés sur la période, repris dans la légende. */
-export type ResultatPlanning = { ok: true; employe: EmployePlanning; jours: JourPlanning[]; codesColores: CodeColore[] } | { ok: false; erreur: "employe" | "dates" };
+export type ResultatPlanning = { ok: true; employe: EmployePlanning; jours: JourPlanning[]; codesColores: CodeColore[]; couleursDefaut: CouleursDefaut } | { ok: false; erreur: "employe" | "dates" };
 
 async function lireEmploye(employeId: string): Promise<(EmployePlanning & PeriodeEmploi) | null> {
   const [ligne] = await obtenirBase()
@@ -69,7 +69,7 @@ export type CibleEquipe = { type: "departements"; ids: string[] } | { type: "gro
 export type LigneEquipe = { employe: EmployePlanning; jours: JourPlanning[] };
 
 /** Planning des employés en poste d'un département ou d'un groupe (une semaine ou un mois). */
-export async function chargerPlanningEquipe(cible: CibleEquipe, debut: string, fin: string): Promise<{ lignes: LigneEquipe[]; estTronque: boolean; codesColores: CodeColore[] }> {
+export async function chargerPlanningEquipe(cible: CibleEquipe, debut: string, fin: string): Promise<{ lignes: LigneEquipe[]; estTronque: boolean; codesColores: CodeColore[]; couleursDefaut: CouleursDefaut }> {
   const dansLaCible = cible.type === "groupe" ? eq(employes.groupeId, cible.id) : inArray(employes.departementId, cible.ids);
   const [equipe, couleurs] = await Promise.all([
     chargerJourneesEquipe(debut, fin, and(dansLaCible, or(isNull(employes.dateFinEmploi), gte(employes.dateFinEmploi, debut)))),
@@ -82,7 +82,7 @@ export async function chargerPlanningEquipe(cible: CibleEquipe, debut: string, f
     employe: { id, nomComplet, matricule, departement },
     jours: jours.map((journee) => jourDePlanning(journee, (evenements ?? []).map((evenement) => ({ ...evenement, code: evenement.code ?? "", nom: evenement.nom ?? "", saisieId: evenement.id })), enHeures.get(id) ?? new Set(), aujourdhui, { debutEmploi, finEmploi }, couleurs)),
   }));
-  return { lignes, estTronque: equipe.employes.length > affiches.length, codesColores: codesColoresAffiches(lignes.flatMap((ligne) => ligne.jours), couleurs) };
+  return { lignes, estTronque: equipe.employes.length > affiches.length, codesColores: codesColoresAffiches(lignes.flatMap((ligne) => ligne.jours), couleurs), couleursDefaut: couleursParDefaut(couleurs) };
 }
 
 /**
@@ -105,5 +105,5 @@ export async function chargerPlanningEmploye(employeId: string, debut: string, f
   const aujourdhui = aujourdhuiLocal();
   const { debutEmploi, finEmploi, ...identite } = employe;
   const jours = chargement.jours.map((journee) => jourDePlanning(journee, evenements, enHeures, aujourdhui, { debutEmploi, finEmploi }, couleurs));
-  return { ok: true, employe: identite, jours, codesColores: codesColoresAffiches(jours, couleurs) };
+  return { ok: true, employe: identite, jours, codesColores: codesColoresAffiches(jours, couleurs), couleursDefaut: couleursParDefaut(couleurs) };
 }
