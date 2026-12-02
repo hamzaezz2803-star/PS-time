@@ -22,7 +22,7 @@ function LienPanneau({ lien, chemin, onChoisir }: { lien: LienNavigation; chemin
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-md border transition-colors duration-150",
           estActif
-            ? "border-primaire bg-primaire text-white"
+            ? "border-primaire bg-primaire text-sur-couleur"
             : "border-bordure bg-surface text-texte-secondaire group-hover:border-primaire group-hover:text-primaire",
         )}
       >

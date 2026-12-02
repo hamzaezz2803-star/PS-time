@@ -60,18 +60,18 @@ export function FormulaireProfil({ profil }: { profil: Profil }) {
   return (
     <form action={action} noValidate className="overflow-hidden rounded-2xl border border-bordure bg-surface shadow-carte">
       {/* Bandeau : le cadran déborde à droite, décor seulement. */}
-      <div className="relative h-28 overflow-hidden bg-marine sm:h-32">
+      <div className="relative h-24 overflow-hidden bg-bandeau sm:h-28">
         <Cadran className="absolute -end-16 -top-24 size-72 opacity-90 sm:-end-8" />
         <Cadran className="absolute -bottom-28 end-40 hidden size-48 opacity-40 md:block" />
       </div>
 
-      {/* Identité : les initiales chevauchent le bandeau. */}
+      {/* Identité : les initiales chevauchent le bandeau (au-dessus de lui : z-10, le bandeau étant positionné). */}
       <div className="flex flex-col gap-4 px-5 pb-6 sm:flex-row sm:items-end sm:justify-between sm:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
-          <span className="-mt-14 flex size-28 shrink-0 items-center justify-center rounded-2xl bg-ciel text-3xl font-bold text-marine ring-4 ring-surface shadow-flottant sm:-mt-16 sm:size-32" aria-hidden="true">
+          <span className="relative z-10 -mt-12 flex size-24 shrink-0 items-center justify-center rounded-2xl bg-ciel text-3xl font-bold text-marine ring-4 ring-surface shadow-flottant sm:-mt-14 sm:size-28 sm:text-4xl" aria-hidden="true">
             {initiales(nomAffiche)}
           </span>
-          <div className="flex min-w-0 flex-col gap-2 sm:pb-1">
+          <div className="flex min-w-0 flex-col gap-2 sm:pb-2">
             <p className="truncate text-2xl font-bold tracking-tight text-marine sm:text-3xl">{nomAffiche}</p>
             <div className="flex flex-wrap items-center gap-2 text-base text-texte-secondaire">
               <span className="font-medium text-texte">{profil.identifiant}</span>

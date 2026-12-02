@@ -75,7 +75,7 @@ async function DocumentEtat({ params, searchParams }: { params: Promise<{ etat: 
         ) : (
           <table className="mt-6 w-full border-collapse text-left text-sm">
             <thead className="[print-color-adjust:exact]">
-              <tr className="bg-primaire text-white">
+              <tr className="bg-primaire text-sur-couleur">
                 {donnees.colonnes.map(({ titre }) => (
                   <th key={titre} scope="col" className="px-2.5 py-2.5 font-semibold first:rounded-s-md last:rounded-e-md print:first:rounded-none print:last:rounded-none">{titre}</th>
                 ))}

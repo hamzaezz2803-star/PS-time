@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from "react";
 import { cn } from "@/lib/utils";
 
 const STYLES_VARIANTES = {
-  principal: "bg-primaire text-white shadow-carte hover:bg-primaire-survol",
+  principal: "bg-primaire text-sur-couleur shadow-carte hover:bg-primaire-survol",
   contour:
     "border border-bordure-champ bg-surface text-texte shadow-carte hover:bg-fond",
   fantome: "text-primaire hover:bg-ciel",

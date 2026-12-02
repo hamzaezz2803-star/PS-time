@@ -41,7 +41,7 @@ export function TiroirNavigation({ menus, chemin, logoEntreprise }: { menus: Men
 
   return (
     <div className={cn("fixed inset-0 z-40", TIROIR_VISIBLE)} role="dialog" aria-modal="true" aria-label={TEXTES_NAVIGATION.menuPrincipal}>
-      <div className="absolute inset-0 bg-marine/50" onClick={fermerMobile} aria-hidden="true" />
+      <div className="absolute inset-0 bg-bandeau/50" onClick={fermerMobile} aria-hidden="true" />
       <nav
         aria-label={TEXTES_NAVIGATION.menuPrincipal}
         className="relative flex h-full w-80 max-w-[88vw] animate-apparition flex-col overflow-y-auto bg-surface p-3 shadow-flottant motion-reduce:animate-none"

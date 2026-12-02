@@ -46,7 +46,7 @@ function Entree({ entree }: { entree: EntreeHistorique }) {
           </span>
           <span className={cn(PASTILLE, "bg-fond text-texte ring-bordure")}>{TEXTES_HISTORIQUE.modules[entree.module]}</span>
           <span className="inline-flex min-w-0 items-center gap-1.5 text-texte-secondaire">
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-marine text-xs font-semibold text-white" aria-hidden="true">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-bandeau text-xs font-semibold text-white" aria-hidden="true">
               {initiales(entree.auteurNom)}
             </span>
             {entree.auteurIdentifiant && <span className="truncate font-mono">{entree.auteurIdentifiant}</span>}

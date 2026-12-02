@@ -68,7 +68,7 @@ async function DocumentRapport({ searchParams }: { searchParams: ParametresReche
         ) : (
           <table className="mt-6 w-full border-collapse text-left text-sm">
             <thead className="[print-color-adjust:exact]">
-              <tr className="bg-primaire text-white">
+              <tr className="bg-primaire text-sur-couleur">
                 {COLONNES_RAPPORT.map(({ titre }) => (
                   <th key={titre} scope="col" className="px-3 py-2.5 font-semibold first:rounded-s-md last:rounded-e-md print:first:rounded-none print:last:rounded-none">{titre}</th>
                 ))}

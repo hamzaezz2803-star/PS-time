@@ -16,7 +16,7 @@ function LogoPsTime({ className, sizes }: { className: string; sizes: string }) 
  */
 export function PanneauMarque({ entreprise }: { entreprise?: ReactNode }) {
   return (
-    <aside className="relative isolate overflow-hidden bg-marine text-white">
+    <aside className="relative isolate overflow-hidden bg-bandeau text-white">
       {/* Téléphone et tablette : bandeau compact. */}
       <div className="flex flex-col gap-4 px-6 py-6 sm:px-10 lg:hidden">
         <div className="flex items-center justify-between gap-4">

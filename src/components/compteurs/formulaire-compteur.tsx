@@ -97,7 +97,7 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
               {PERIODICITES.map((periodicite) => {
                 const estCoche = periodicites.includes(periodicite);
                 return (
-                  <label key={periodicite} className={cn("flex min-h-11 cursor-pointer items-center rounded-lg border px-3.5 text-base font-medium transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primaire lg:min-h-10", estCoche ? "border-primaire bg-primaire text-white" : "border-bordure-champ text-texte hover:bg-fond")}>
+                  <label key={periodicite} className={cn("flex min-h-11 cursor-pointer items-center rounded-lg border px-3.5 text-base font-medium transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primaire lg:min-h-10", estCoche ? "border-primaire bg-primaire text-sur-couleur" : "border-bordure-champ text-texte hover:bg-fond")}>
                     <input type="checkbox" name="periodicites" value={periodicite} checked={estCoche} onChange={() => basculer(periodicite)} className="sr-only" />
                     {TEXTES_PERIODICITES[periodicite]}
                   </label>

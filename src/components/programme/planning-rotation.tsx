@@ -28,7 +28,7 @@ export function ChoixTypeRotation({ type, onChange }: { type: TypeRotation; onCh
               )}
             >
               <input type="radio" name="type" value={valeur} checked={estChoisi} onChange={() => onChange(valeur)} className="sr-only" />
-              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", estChoisi ? "bg-primaire text-white" : "bg-canevas text-texte-secondaire")}>
+              <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", estChoisi ? "bg-primaire text-sur-couleur" : "bg-canevas text-texte-secondaire")}>
                 <Icone className="size-5" aria-hidden="true" />
               </span>
               <span className="flex-1 pe-6 text-base font-semibold text-texte">{textes.types[valeur]}</span>

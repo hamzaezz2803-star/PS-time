@@ -26,7 +26,7 @@ export function MenuUtilisateur({ nom, identifiant }: { nom: string; identifiant
         aria-label={compte.ouvrir}
         className="flex min-h-11 items-center gap-2 rounded-lg p-1 text-start transition-colors duration-150 hover:bg-canevas focus-visible:outline-2 focus-visible:outline-primaire"
       >
-        <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-marine text-sm font-semibold text-white">
+        <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-bandeau text-sm font-semibold text-white">
           {initiales(nom)}
         </span>
         <span className="hidden max-w-36 min-w-0 2xl:block">

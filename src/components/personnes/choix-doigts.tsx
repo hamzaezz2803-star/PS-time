@@ -30,7 +30,7 @@ function Main({ titre, doigts, choisis, onBasculer }: { titre: string; doigts: r
                 "flex w-9 cursor-pointer items-start justify-center rounded-t-lg border-2 pt-2 transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primaire",
                 HAUTEURS[rang],
                 rang === 0 && "self-center",
-                estChoisi ? "border-primaire bg-primaire text-white" : "border-bordure-champ bg-surface text-texte-secondaire hover:border-primaire hover:bg-ciel",
+                estChoisi ? "border-primaire bg-primaire text-sur-couleur" : "border-bordure-champ bg-surface text-texte-secondaire hover:border-primaire hover:bg-ciel",
               )}
             >
               <input type="checkbox" name={CHAMPS_ACCES.doigts} value={doigt} checked={estChoisi} onChange={() => onBasculer(doigt)} className="sr-only" aria-label={nomDoigt(doigt)} />

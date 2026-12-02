@@ -134,7 +134,7 @@ export function Notifications() {
       >
         <Bell className="size-[18px]" aria-hidden="true" />
         {nonLues > 0 && (
-          <span className="absolute end-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-erreur px-1 text-[11px] font-bold leading-none tabular-nums text-white ring-2 ring-surface lg:-end-1 lg:-top-1" aria-hidden="true">
+          <span className="absolute end-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-erreur px-1 text-[11px] font-bold leading-none tabular-nums text-sur-couleur ring-2 ring-surface lg:-end-1 lg:-top-1" aria-hidden="true">
             {nonLues > PASTILLE_MAX ? `${PASTILLE_MAX}+` : nonLues}
           </span>
         )}

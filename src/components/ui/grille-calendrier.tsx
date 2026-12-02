@@ -108,7 +108,7 @@ export function GrilleCalendrier({
                       "flex size-11 items-center justify-center rounded-lg text-sm tabular-nums transition-colors duration-150 lg:size-9",
                       "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primaire",
                       estChoisi
-                        ? "bg-primaire font-semibold text-white hover:bg-primaire-survol"
+                        ? "bg-primaire font-semibold text-sur-couleur hover:bg-primaire-survol"
                         : cn(
                             "hover:bg-ciel hover:text-primaire",
                             estDuMois ? "text-texte" : "text-texte-secondaire/70",

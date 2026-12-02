@@ -29,7 +29,7 @@ export function LegendePlanning({ codesColores }: { codesColores: readonly CodeC
         <Element apercu="border-2 border-dashed border-texte-secondaire" libelle={textes.enHeures} />
         <Element apercu="ring-2 ring-primaire" libelle={textes.aujourdhui} />
         <li className="flex items-center gap-2">
-          <span className="inline-flex size-5 items-center justify-center rounded-full bg-erreur text-white" aria-hidden="true">
+          <span className="inline-flex size-5 items-center justify-center rounded-full bg-erreur text-sur-couleur" aria-hidden="true">
             <Asterisk className="size-3.5" />
           </span>
           <span>{textes.anomalie}</span>

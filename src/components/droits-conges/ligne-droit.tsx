@@ -102,7 +102,7 @@ export function LigneDroit({ droit }: { droit: DroitCongeListe }) {
       </div>
 
       <div className="flex min-w-0 items-center gap-2.5 [grid-area:evt]">
-        <span className="flex h-7 min-w-10 shrink-0 items-center justify-center rounded-md bg-marine px-1.5 font-mono text-sm font-semibold text-white">{droit.evenementCode}</span>
+        <span className="flex h-7 min-w-10 shrink-0 items-center justify-center rounded-md bg-bandeau px-1.5 font-mono text-sm font-semibold text-white">{droit.evenementCode}</span>
         <div className="min-w-0">
           <p className="truncate font-medium text-texte">{droit.evenementNom}</p>
           <p className="truncate text-sm tabular-nums text-texte-secondaire">{periodeLisible(droit.debut, droit.fin)}</p>

@@ -109,7 +109,7 @@ function ContenuRegle({
                 title={textes.joursLongs[jour - 1]}
                 className={cn(
                   "flex size-11 cursor-pointer items-center justify-center rounded-lg border text-base font-semibold transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primaire lg:size-10",
-                  estCoche ? "border-primaire bg-primaire text-white" : "border-bordure-champ bg-surface text-texte-secondaire hover:bg-fond",
+                  estCoche ? "border-primaire bg-primaire text-sur-couleur" : "border-bordure-champ bg-surface text-texte-secondaire hover:bg-fond",
                 )}
               >
                 <input type="checkbox" name="jours" value={jour} checked={estCoche} onChange={() => basculerJour(jour)} className="sr-only" aria-label={textes.joursLongs[jour - 1]} />

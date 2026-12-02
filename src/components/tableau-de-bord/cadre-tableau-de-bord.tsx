@@ -12,6 +12,7 @@ import { TEXTES_NAVIGATION } from "@/lib/textes/navigation";
 import { cn } from "@/lib/utils";
 import { ContexteMenu, type EtatMenu } from "./contexte-menu";
 import { FilAriane } from "./fil-ariane";
+import { BasculeMode } from "./bascule-mode";
 import { Horloge } from "./horloge";
 import { BOUTON_TIROIR_VISIBLE, MENUS_VISIBLES, SOUS_TITRE_LOGO } from "./navigation";
 import { Notifications } from "./notifications";
@@ -76,6 +77,7 @@ export function CadreTableauDeBord({
             <Marque logoEntreprise={logoEntreprise} />
             <span className={cn("h-6 w-px bg-bordure", MENUS_VISIBLES)} aria-hidden="true" />
             <div className="min-w-0 flex-1">{navigation}</div>
+            <BasculeMode />
             <Notifications />
             <span className="hidden xl:block">
               <Horloge />

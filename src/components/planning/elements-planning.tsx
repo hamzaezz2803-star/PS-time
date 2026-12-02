@@ -41,7 +41,7 @@ export function infoBulleDuJour(jour: JourPlanning): string {
 export function MarqueAnomalie({ jour, className }: { jour: JourPlanning; className?: string }) {
   if (jour.anomalies.length === 0) return null;
   return (
-    <span className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-erreur text-white", className)}>
+    <span className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-erreur text-sur-couleur", className)}>
       <Asterisk className="size-3.5" aria-hidden="true" />
       <span className="sr-only">{`${textes.anomalies.titre} : ${jour.anomalies.map((anomalie) => textes.anomalies[anomalie]).join(", ")}`}</span>
     </span>

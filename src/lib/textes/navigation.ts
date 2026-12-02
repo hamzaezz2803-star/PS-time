@@ -50,6 +50,7 @@ export const TEXTES_NAVIGATION = {
   joursFeries: "Jours fériés",
   sauvegarde: "Sauvegarde",
   heureActuelle: "Date et heure actuelles",
+  mode: { passerSombre: "Passer au thème sombre", passerClair: "Passer au thème clair" },
   compte: {
     ouvrir: "Ouvrir le menu du compte",
     monProfil: "Mon profil",

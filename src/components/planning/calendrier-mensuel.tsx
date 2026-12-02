@@ -40,7 +40,7 @@ function CaseJour({ jour, employeId, aujourdhui, peutOuvrir }: { jour: JourPlann
       )}
     >
       <span className="flex items-center justify-between gap-1">
-        <span className={cn("text-sm font-semibold tabular-nums", estAujourdhui && "flex size-6 items-center justify-center rounded-full bg-primaire text-white")}>
+        <span className={cn("text-sm font-semibold tabular-nums", estAujourdhui && "flex size-6 items-center justify-center rounded-full bg-primaire text-sur-couleur")}>
           {Number(jour.jour.slice(8))}
         </span>
         <MarqueAnomalie jour={jour} />

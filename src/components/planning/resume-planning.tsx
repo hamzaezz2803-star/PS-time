@@ -26,7 +26,7 @@ export function ResumePlanning({ titre, sousTitre, totaux }: { titre: string; so
   return (
     <section className="flex flex-col gap-4 rounded-xl border border-bordure bg-surface p-4 shadow-carte sm:p-5 lg:flex-row lg:items-center lg:gap-6">
       <div className="flex items-center gap-3 lg:min-w-60">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-marine text-base font-bold text-white" aria-hidden="true">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-bandeau text-base font-bold text-white" aria-hidden="true">
           {initiales(titre)}
         </span>
         <div className="flex flex-col">

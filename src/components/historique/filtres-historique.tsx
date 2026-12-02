@@ -89,7 +89,7 @@ export function FiltresHistorique({ recherche, auteurs, aujourdhui }: { recherch
                 key={periode.libelle}
                 href={`${CHEMIN_HISTORIQUE}${chaineHistorique({ ...recherche, du: periode.du, au: aujourdhui })}`}
                 aria-current={estActive ? "true" : undefined}
-                className={cn("inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-9", estActive ? "bg-primaire text-white" : "bg-canevas text-texte hover:bg-ciel")}
+                className={cn("inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-9", estActive ? "bg-primaire text-sur-couleur" : "bg-canevas text-texte hover:bg-ciel")}
               >
                 {periode.libelle}
               </Link>

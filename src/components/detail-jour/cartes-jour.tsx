@@ -24,7 +24,7 @@ export function EnTeteEmploye({ detail }: { detail: DetailJour }) {
   const { employe } = detail;
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <span className="flex size-12 items-center justify-center rounded-xl bg-primaire text-lg font-semibold text-white" aria-hidden="true">
+      <span className="flex size-12 items-center justify-center rounded-xl bg-primaire text-lg font-semibold text-sur-couleur" aria-hidden="true">
         {initiales(employe.nomComplet)}
       </span>
       <div className="flex min-w-40 flex-1 flex-col">

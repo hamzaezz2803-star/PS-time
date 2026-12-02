@@ -35,7 +35,7 @@ export function ChoixCouleurRegle({ valeur, onChange, apercu }: { valeur: Couleu
               )}
             >
               <input type="radio" name="couleur" value={couleur} checked={estChoisie} onChange={() => onChange(couleur)} className="sr-only" aria-label={textes.nomsCouleurs[couleur]} />
-              {estChoisie && <Check className="size-5 text-white" strokeWidth={3} aria-hidden="true" />}
+              {estChoisie && <Check className="size-5 text-sur-couleur" strokeWidth={3} aria-hidden="true" />}
             </label>
           );
         })}

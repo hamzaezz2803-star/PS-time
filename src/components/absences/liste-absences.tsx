@@ -16,7 +16,7 @@ export function EvenementAffiche({ code, nom, type }: { code: string; nom: strin
   const estAbsence = type === "absence";
   return (
     <span className="flex items-center gap-2.5">
-      <span className="flex h-8 min-w-10 items-center justify-center rounded-md bg-marine px-2 font-mono text-sm font-semibold text-white">{code}</span>
+      <span className="flex h-8 min-w-10 items-center justify-center rounded-md bg-bandeau px-2 font-mono text-sm font-semibold text-white">{code}</span>
       <span className="flex min-w-0 flex-col items-start gap-1">
         <span className="font-medium text-texte">{nom}</span>
         <Pastille ton={estAbsence ? "attention" : "info"} Icone={estAbsence ? CalendarX2 : Plane}>{textes.types[type]}</Pastille>
