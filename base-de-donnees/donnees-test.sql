@@ -235,23 +235,23 @@ FROM compteurs WHERE id::text LIKE '00000000-0000-4000-8000-%';
 
 -- 12. Événements : motifs d'absence et de présence courants, à la journée, à la demi-journée ou en heures.
 -- La récupération est non active. Congés payés, reportés et récupération sont soumis à la gestion des droits.
-INSERT INTO evenements (id, code, nom, type, unite_saisie, duree_minutes, est_prioritaire_sur_pointages, est_visible_planning, priorite, code_paie, est_soumis_droits) VALUES
-  ('00000000-0000-4000-8000-000000001801', 'CP', 'Congé payé', 'absence', 'journee', NULL, false, true, 10, 'CP', true),
-  ('00000000-0000-4000-8000-000000001802', 'CPR', 'Congés reportés', 'absence', 'journee', NULL, false, true, 10, 'CP-REP', true),
-  ('00000000-0000-4000-8000-000000001803', 'MAL', 'Maladie', 'absence', 'journee', NULL, false, true, 50, 'MAL', false),
-  ('00000000-0000-4000-8000-000000001804', 'AT', 'Accident du travail', 'absence', 'journee', NULL, false, true, 60, 'AT', false),
-  ('00000000-0000-4000-8000-000000001805', 'MAT', 'Congé de maternité', 'absence', 'journee', NULL, false, true, 70, 'MAT', false),
-  ('00000000-0000-4000-8000-000000001806', 'PAT', 'Congé de paternité', 'absence', 'journee', NULL, false, true, 40, 'PAT', false),
-  ('00000000-0000-4000-8000-000000001807', 'CSS', 'Congé sans solde', 'absence', 'demi_journee', NULL, false, true, 10, 'CSS', false),
-  ('00000000-0000-4000-8000-000000001808', 'ABA', 'Absence autorisée', 'absence', 'heures', 120, false, true, 20, NULL, false),
-  ('00000000-0000-4000-8000-000000001809', 'FOR', 'Formation', 'presence', 'heures', 120, true, true, 30, 'FOR', false),
-  ('00000000-0000-4000-8000-000000001810', 'MIS', 'Mission', 'presence', 'journee', NULL, true, true, 30, 'MIS', false),
-  ('00000000-0000-4000-8000-000000001811', 'RCP', 'Récupération', 'absence', 'heures', 120, false, false, 15, NULL, true),
+INSERT INTO evenements (id, code, nom, type, unite_saisie, duree_minutes, est_prioritaire_sur_pointages, est_visible_planning, priorite, code_paie, est_soumis_droits, effet) VALUES
+  ('00000000-0000-4000-8000-000000001801', 'CP', 'Congé payé', 'absence', 'journee', NULL, false, true, 10, 'CP', true, 'absence_justifiee'),
+  ('00000000-0000-4000-8000-000000001802', 'CPR', 'Congés reportés', 'absence', 'journee', NULL, false, true, 10, 'CP-REP', true, 'absence_justifiee'),
+  ('00000000-0000-4000-8000-000000001803', 'MAL', 'Maladie', 'absence', 'journee', NULL, false, true, 50, 'MAL', false, 'absence_justifiee'),
+  ('00000000-0000-4000-8000-000000001804', 'AT', 'Accident du travail', 'absence', 'journee', NULL, false, true, 60, 'AT', false, 'absence_justifiee'),
+  ('00000000-0000-4000-8000-000000001805', 'MAT', 'Congé de maternité', 'absence', 'journee', NULL, false, true, 70, 'MAT', false, 'absence_justifiee'),
+  ('00000000-0000-4000-8000-000000001806', 'PAT', 'Congé de paternité', 'absence', 'journee', NULL, false, true, 40, 'PAT', false, 'absence_justifiee'),
+  ('00000000-0000-4000-8000-000000001807', 'CSS', 'Congé sans solde', 'absence', 'demi_journee', NULL, false, true, 10, 'CSS', false, 'absence_non_payee'),
+  ('00000000-0000-4000-8000-000000001808', 'ABA', 'Absence autorisée', 'absence', 'heures', 120, false, true, 20, NULL, false, 'absence_justifiee'),
+  ('00000000-0000-4000-8000-000000001809', 'FOR', 'Formation', 'presence', 'heures', 120, true, true, 30, 'FOR', false, 'presence'),
+  ('00000000-0000-4000-8000-000000001810', 'MIS', 'Mission', 'presence', 'journee', NULL, true, true, 30, 'MIS', false, 'presence_distance'),
+  ('00000000-0000-4000-8000-000000001811', 'RCP', 'Récupération', 'absence', 'heures', 120, false, false, 15, NULL, true, 'absence_justifiee'),
   -- Codes repris par les formules du pack standard (Gestor) : heures sup. à récupérer (HSR, REC), à payer (HSP), RTT.
-  ('00000000-0000-4000-8000-000000001812', 'HSR', 'Heures sup. à récupérer', 'presence', 'heures', 60, false, true, 25, 'HSR', false),
-  ('00000000-0000-4000-8000-000000001813', 'REC', 'Récupération d''heures sup.', 'absence', 'heures', 60, false, true, 25, NULL, false),
-  ('00000000-0000-4000-8000-000000001814', 'HSP', 'Heures sup. à payer', 'presence', 'heures', 60, false, true, 25, 'HSP', false),
-  ('00000000-0000-4000-8000-000000001815', 'RTT', 'Jour de RTT', 'absence', 'journee', NULL, false, true, 10, 'RTT', true);
+  ('00000000-0000-4000-8000-000000001812', 'HSR', 'Heures sup. à récupérer', 'presence', 'heures', 60, false, true, 25, 'HSR', false, 'presence'),
+  ('00000000-0000-4000-8000-000000001813', 'REC', 'Récupération d''heures sup.', 'absence', 'heures', 60, false, true, 25, NULL, false, 'absence_justifiee'),
+  ('00000000-0000-4000-8000-000000001814', 'HSP', 'Heures sup. à payer', 'presence', 'heures', 60, false, true, 25, 'HSP', false, 'presence'),
+  ('00000000-0000-4000-8000-000000001815', 'RTT', 'Jour de RTT', 'absence', 'journee', NULL, false, true, 10, 'RTT', true, 'absence_justifiee');
 
 -- 13. Absences et événements des employés, autour de la date du jour (en jours : -2 = avant-hier).
 -- Cas couverts : congé en cours, passé et à venir ; maladie ; accident du travail ; paternité ;

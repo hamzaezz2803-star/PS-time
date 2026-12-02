@@ -6,9 +6,11 @@
  */
 import type { ProfilHoraire } from "../../../types/index.ts";
 import { NUIT_DEBUT_MINUTES, NUIT_FIN_MINUTES } from "../../constantes.ts";
+import { effetDe, type EvenementCandidat } from "../evenements.ts";
 import { theoriqueMinutes } from "../profil-horaire.ts";
 import {
   AUCUN_CODE,
+  evenementsDeLaJournee,
   minutesDeNuit,
   variablesDroitsDesCodes,
   variablesEvenementsDuJour,
@@ -38,6 +40,7 @@ export const VARIABLES_COMPTEURS = [
   { nom: "DUREE_ABSENCE_MIN", unite: "minutes", periodicites: TOUTES },
   { nom: "DUREE_EVT_PRESENCE_MIN", unite: "minutes", periodicites: TOUTES },
   { nom: "JOURS_ABSENCE", unite: "jours", periodicites: TOUTES },
+  { nom: "JOURS_NON_PAYES", unite: "jours", periodicites: TOUTES },
   { nom: "A_HORAIRE", unite: "nombre", periodicites: JOUR },
   { nom: "PRESENT", unite: "nombre", periodicites: JOUR },
   { nom: "NB_JOURS", unite: "jours", periodicites: CUMULS },
@@ -100,6 +103,21 @@ export function entreeSortie({ horaire, pointages }: JourService): { entree: num
 }
 
 /**
+ * Journée justifiée par un événement affecté depuis le Planning (réunion du 02/12/2026) : ni
+ * retard ni départ anticipé ; avec un effet de présence (mission, présence à distance), le
+ * théorique compte comme réalisé (présent, sans dépassement) ; avec un effet d'absence,
+ * l'employé n'est pas compté présent. Les pointages restent en base, rien n'est effacé.
+ */
+export function appliquerJustification(valeurs: ValeursVariables, retenu: (Pick<EvenementCandidat, "estJustification" | "effet"> & { type: "absence" | "presence" }) | null): ValeursVariables {
+  if (!retenu?.estJustification) return valeurs;
+  const sansEcart = { ...valeurs, RETARD_MIN: 0, DEPART_ANTICIPE_MIN: 0 };
+  if (effetDe(retenu) === "presence" || effetDe(retenu) === "presence_distance") {
+    return { ...sansEcart, DUREE_TRAVAILLEE_MIN: valeurs.DUREE_PREVUE_MIN, PRESENT: 1, AVANCE_MIN: 0, DEPASSEMENT_MIN: 0 };
+  }
+  return { ...sansEcart, PRESENT: 0 };
+}
+
+/**
  * Variables d'une journée. Une valeur inconnue vaut null, jamais 0. `codes` : codes d'événements
  * qui donnent JOURS_<code> et MIN_<code>.
  */
@@ -108,7 +126,7 @@ export function variablesDuJour(jour: JourService, codes: CodesCompteurs = AUCUN
   const { entree, sortie } = entreeSortie(jour);
   const ecart = (calcul: (h: HorairePrevu, minute: number) => number, minute: number | null) =>
     horaire && minute !== null ? partiePositive(calcul(horaire, minute)) : null;
-  return {
+  const valeurs: ValeursVariables = {
     DUREE_PREVUE_MIN: horaire ? horaire.dureePrevue : null,
     DUREE_TRAVAILLEE_MIN: entree !== null && sortie !== null ? sortie - entree : null,
     RETARD_MIN: ecart((h, minute) => minute - h.debutPrevu, entree),
@@ -124,6 +142,8 @@ export function variablesDuJour(jour: JourService, codes: CodesCompteurs = AUCUN
       codes,
     ),
   };
+  const { retenu } = evenementsDeLaJournee({ jour: jour.jour, dureePrevue: null, aPointe: jour.pointages.length > 0, estRepos: estJourDeRepos(jour), evenements: jour.evenements ?? [] });
+  return appliquerJustification(valeurs, retenu);
 }
 
 /** Variables qui existent pour un jour et pour un cumul : elles s'additionnent jour après jour. */

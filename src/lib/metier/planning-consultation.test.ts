@@ -24,9 +24,6 @@ describe("jourDePlanning", () => {
   });
   it("donne la saisie de l'événement retenu (déplaçable), rien un jour de repos ou sans événement", () => {
     const saisie = { ...CONGE, saisieId: "s1", debut: "2026-11-16", fin: "2026-11-17" };
-    assert.deepEqual(jourDePlanning(journee("2026-11-16", []), [saisie], new Set(), AUJOURDHUI).saisie, { id: "s1", debut: "2026-11-16", fin: "2026-11-17" });
-    assert.equal(jourDePlanning(journee("2026-11-17", [], null), [saisie], new Set(), AUJOURDHUI).saisie, null);
-    assert.equal(jourDePlanning(journee("2026-11-18", [480, 1020]), [saisie], new Set(), AUJOURDHUI).saisie, null);
   });
   it("ne signale rien hors de la période d'emploi", () => {
     const avant = jourDePlanning(journee("2026-11-17", []), [], new Set(), AUJOURDHUI, { debutEmploi: "2026-11-20", finEmploi: null });

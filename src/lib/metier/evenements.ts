@@ -2,8 +2,11 @@
  * Événements : durée d'un événement en heures et saisies des employés. Fonctions pures,
  * testées dans evenements.test.ts.
  */
-import { DUREE_EVENEMENT_MAX_MINUTES, PAS_DUREE_EVENEMENT_MINUTES, PRIORITE_EVENEMENT_MAX } from "../constantes.ts";
+import { DUREE_EVENEMENT_MAX_MINUTES, PAS_DUREE_EVENEMENT_MINUTES, PRIORITE_EVENEMENT_MAX, type EffetEvenement } from "../constantes.ts";
 import { joursEntre } from "./programme.ts";
+
+/** Effet d'un événement sur le calcul ; sans effet connu, celui qui découle de son type. */
+export const effetDe = (evenement: { effet?: EffetEvenement; type: "absence" | "presence" }): EffetEvenement => evenement.effet ?? (evenement.type === "presence" ? "presence" : "absence_justifiee");
 
 /**
  * Nombre d'heures saisi (« 2 », « 1,5 » ou « 1.5 ») en minutes, par demi-heure, de 30 min à 24 h.
@@ -49,7 +52,11 @@ export const couvreLaJournee = (saisie: SaisieEvenement, jour: string) => saisie
 export const nombreDeJours = (saisie: Pick<SaisieEvenement, "debut" | "fin">) => joursEntre(saisie.debut, saisie.fin) + 1;
 
 /** Ce qui départage les événements qui tombent le même jour. */
-export type EvenementCandidat = { priorite: number; neutralisePointage: boolean };
+/**
+ * `estJustification` : affecté à cette journée depuis le Planning par le super administrateur
+ * (réunion du 02/12/2026) ; `effet` : effet du type sur le calcul (absent : selon le type).
+ */
+export type EvenementCandidat = { priorite: number; neutralisePointage: boolean; estJustification?: boolean; effet?: EffetEvenement };
 
 /**
  * Événement retenu (« validé ») un jour donné parmi ceux qui couvrent la journée entière : un
@@ -57,10 +64,14 @@ export type EvenementCandidat = { priorite: number; neutralisePointage: boolean 
  * plus grande priorité l'emporte (à égalité, le premier de la liste). Les autres restent « non
  * validés » : ils ne changent pas le statut du jour et ne consomment pas de droit aux congés.
  * Un jour de repos du planning, aucun n'est retenu : le repos l'emporte (rien n'est décompté).
+ * Un événement affecté depuis le Planning (`estJustification`, un seul par jour) l'emporte sur
+ * les pointages et sur tous les autres événements : il remplace le statut de la journée.
  * Null si aucun n'est retenu.
  */
 export function evenementRetenu<T extends EvenementCandidat>(candidats: readonly T[], aPointe: boolean, estRepos = false): T | null {
   if (estRepos) return null;
+  const justification = candidats.find((candidat) => candidat.estJustification);
+  if (justification) return justification;
   let retenu: T | null = null;
   for (const candidat of candidats) {
     if (aPointe && !candidat.neutralisePointage) continue;

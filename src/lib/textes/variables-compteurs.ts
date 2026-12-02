@@ -24,6 +24,7 @@ export const TEXTES_VARIABLES: Record<NomVariable, { libelle: string; regle: str
     regle: "Événement de présence (mission, formation) retenu en journée entière (durée prévue du jour) plus ceux saisis en heures.",
   },
   JOURS_ABSENCE: { libelle: "Jour d'absence justifiée", regle: "1 si un événement d'absence est retenu en journée entière, sinon 0." },
+  JOURS_NON_PAYES: { libelle: "Jour d'absence non payée", regle: "1 si l'événement retenu en journée entière a l'effet « Absence non payée », sinon 0." },
   A_HORAIRE: { libelle: "A un horaire", regle: "1 si un profil de travail est prévu ce jour-là (horaire dynamique ou rotation), sinon 0." },
   PRESENT: { libelle: "Présent", regle: "1 s'il y a au moins un pointage (ou un profil non badgé), sinon 0." },
   NB_JOURS: { libelle: "Jours écoulés", regle: "Jours de la période jusqu'à aujourd'hui." },

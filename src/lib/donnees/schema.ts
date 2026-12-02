@@ -17,7 +17,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { ACTIONS_HISTORIQUE, COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS } from "../constantes.ts";
+import { ACTIONS_HISTORIQUE, COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS } from "../constantes.ts";
 
 /**
  * Schéma de la base. Toute modification passe par une migration :
@@ -875,6 +875,8 @@ export const evenements = pgTable(
     code: varchar("code", { length: 3 }).notNull(),
     nom: varchar("nom", { length: 60 }).notNull(),
     type: varchar("type", { length: 10 }).notNull(),
+    // Effet sur le calcul (présence, présence à distance, absence justifiée, absence non payée) ; le type s'en déduit.
+    effet: varchar("effet", { length: 20 }).notNull().default("absence_justifiee"),
     uniteSaisie: varchar("unite_saisie", { length: 15 }).notNull().default("journee"),
     dureeMinutes: int("duree_minutes"),
     estPrioritaireSurPointages: boolean("est_prioritaire_sur_pointages").notNull().default(false),
@@ -894,6 +896,8 @@ export const evenements = pgTable(
     check("evenements_code_valide", sql`${table.code} ~ '^[A-Z0-9]{1,3}$'`),
     check("evenements_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
     check("evenements_type_valide", sql`${table.type} IN (${listeSql(TYPES_EVENEMENT)})`),
+    check("evenements_effet_valide", sql`${table.effet} IN (${listeSql(EFFETS_EVENEMENT)})`),
+    check("evenements_effet_selon_type", sql`(${table.type} = 'presence') = (${table.effet} IN ('presence', 'presence_distance'))`),
     check("evenements_couleur_valide", sql`${table.couleur} IS NULL OR ${table.couleur} IN (${listeSql(COULEURS_REGLE)})`),
     check("evenements_priorite_bornee", sql`${table.priorite} BETWEEN 0 AND 255`),
     check("evenements_unite_valide", sql`${table.uniteSaisie} IN (${listeSql(UNITES_SAISIE_EVENEMENT)})`),
@@ -927,11 +931,16 @@ export const evenementsEmployes = pgTable(
     debutMinutes: int("debut_minutes"),
     finMinutes: int("fin_minutes"),
     remarque: varchar("remarque", { length: 255 }),
+    // Vrai : affecté à une journée depuis le Planning par le super administrateur pour en remplacer
+    // le statut (passe devant les pointages et les autres événements ; un seul par employé et par jour).
+    estJustification: boolean("est_justification").notNull().default(false),
     saisiPar: referenceAuteur("saisi_par"),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
   (table) => [
+    uniqueIndex("evenements_employes_justification_idx").on(table.employeId, table.dateDebut).where(sql`${table.estJustification}`),
+    check("evenements_employes_justification_un_jour", sql`NOT ${table.estJustification} OR (${table.dateDebut} = ${table.dateFin} AND ${table.debutMinutes} IS NULL)`),
     index("evenements_employes_employe_idx").on(table.employeId, table.dateDebut),
     index("evenements_employes_evenement_idx").on(table.evenementId),
     index("evenements_employes_dates_idx").on(table.dateDebut, table.dateFin),

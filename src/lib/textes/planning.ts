@@ -91,6 +91,7 @@ export const TEXTES_PLANNING = {
       en_heures: "Un événement saisi en heures ne se déplace pas dans le planning.",
       dates: "Ce déplacement n'est pas possible.",
       chevauchement: "Ce déplacement chevaucherait une autre saisie du même événement pour cet employé.",
+      solde_insuffisant: "Solde de congés insuffisant à la nouvelle date : le droit aux congés de cet employé interdit un solde négatif.",
       echec: "Le déplacement a échoué. Réessayez dans un instant.",
     },
   },

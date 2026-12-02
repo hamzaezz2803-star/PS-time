@@ -206,6 +206,13 @@ export const POINTAGES_PAR_PAGE = 50;
  */
 export const CHEMIN_EVENEMENTS = "/exceptions/evenements";
 export const TYPES_EVENEMENT = ["absence", "presence"] as const;
+/**
+ * Effet d'un type d'événement sur le calcul de la journée (réunion du 02/12/2026). Le type
+ * (absence ou présence) s'en déduit : les deux premiers sont des présences.
+ */
+export const EFFETS_EVENEMENT = ["presence", "presence_distance", "absence_justifiee", "absence_non_payee"] as const;
+export type EffetEvenement = (typeof EFFETS_EVENEMENT)[number];
+export const EFFETS_PRESENCE: readonly EffetEvenement[] = ["presence", "presence_distance"];
 export const LONGUEUR_MAX_CODE_EVENEMENT = 3;
 export const LONGUEUR_MAX_NOM_EVENEMENT = 60;
 export const LONGUEUR_MAX_CODE_PAIE = 20;

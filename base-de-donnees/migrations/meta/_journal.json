@@ -134,6 +134,13 @@
       "when": 1796146371391,
       "tag": "0018_moyen_pointage_gestion_badgeuses",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796223185124,
+      "tag": "0019_evenements_effet_justification",
+      "breakpoints": true
     }
   ]
 }
