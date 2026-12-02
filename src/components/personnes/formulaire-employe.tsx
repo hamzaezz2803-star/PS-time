@@ -9,12 +9,11 @@ import { ChampFormulaire } from "@/components/ui/champ-formulaire";
 import { ChampSelection, type OptionSelection } from "@/components/ui/champ-selection";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { ListeOnglets, PanneauOnglet } from "@/components/ui/onglets";
-import { CHEMIN_PHOTO_EMPLOYE, LONGUEUR_MAX_MATRICULE, LONGUEUR_MAX_NOM_EMPLOYE, LONGUEUR_MAX_NUMERO_BADGE } from "@/lib/constantes";
+import { LONGUEUR_MAX_MATRICULE, LONGUEUR_MAX_NOM_EMPLOYE, LONGUEUR_MAX_NUMERO_BADGE } from "@/lib/constantes";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import { accesVersValeurs, CHAMPS_ACCES } from "@/lib/validation/acces-pointage";
 import type { EmployeDetail, EtatFormulaireEmploye } from "@/types";
 import { CadreVisage } from "./cadre-visage";
-import { ChampPhoto } from "./champ-photo";
 import { ChampsEmploi } from "./champs-emploi";
 import { ChampsIdentiteContact } from "./champs-identite-contact";
 import { ChampsPointageDistance } from "./champs-pointage-distance";
@@ -122,9 +121,8 @@ export function FormulaireEmploye({
     <form action={action} noValidate className="flex min-h-0 flex-1 flex-col">
       {employe && <input type="hidden" name="id" value={employe.id} />}
       <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
-        {/* Hors du bloc recréé après chaque réponse : la photo choisie reste en cas d'erreur. */}
-        <ChampPhoto photoActuelle={employe?.photoModifieeLe ? `${CHEMIN_PHOTO_EMPLOYE(employe.id)}?v=${new Date(employe.photoModifieeLe).getTime()}` : null} erreur={erreurs?.photo} />
-        <div key={etat.numeroReponse} className="mt-6">
+        {/* Photo de profil masquée (réunion du 01/12/2026) : sans champ envoyé, la photo en base est gardée. */}
+        <div key={etat.numeroReponse}>
         <fieldset className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
           <legend className="mb-3 flex w-full items-baseline justify-between gap-4">
             <span className="text-base font-semibold text-marine">{textes.sectionPrincipale}</span>

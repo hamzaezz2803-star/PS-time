@@ -51,7 +51,7 @@ export function FicheEmploye({ employe }: { employe: EmployeDetail }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-4 rounded-xl border border-bordure bg-fond/60 p-4">
-        <AvatarEmploye id={employe.id} nomComplet={`${employe.prenom} ${employe.nom}`} photoModifieeLe={employe.photoModifieeLe} taille="grande" />
+        <AvatarEmploye nomComplet={`${employe.prenom} ${employe.nom}`} taille="grande" />
         <div className="min-w-0">
           <p className="truncate text-lg font-semibold text-marine">{`${employe.prenom} ${employe.nom}`}</p>
           <p className="truncate text-sm text-texte-secondaire">{[employe.poste, employe.departement].filter(Boolean).join(" · ")}</p>

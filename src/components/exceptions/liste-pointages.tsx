@@ -71,7 +71,7 @@ export function ListePointages({
                   <tr key={pointage.id} className="transition-colors duration-150 hover:bg-fond">
                     <td className="px-5 py-2.5">
                       <span className="flex items-center gap-3 font-medium">
-                        <AvatarEmploye id={pointage.employeId} nomComplet={nomComplet} photoModifieeLe={pointage.photoModifieeLe} />
+                        <AvatarEmploye nomComplet={nomComplet} />
                         <span className="truncate">{nomComplet}</span>
                       </span>
                     </td>
