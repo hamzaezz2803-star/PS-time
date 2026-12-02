@@ -2,7 +2,8 @@ import { nomMoisCourt } from "@/lib/formats";
 import { codeDuJour, estWeekEnd, type JourPlanning } from "@/lib/metier/planning-consultation";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
-import { couleursDuJour, LienJour } from "./elements-planning";
+import { CaseDeplacable } from "./deplacement-evenement";
+import { couleursDuJour, evenementDuJour, LienJour } from "./elements-planning";
 
 const textes = TEXTES_PLANNING;
 const MOIS = Array.from({ length: 12 }, (_, rang) => rang);
@@ -60,7 +61,11 @@ export function PlanningAnnuel({ annee, jours, employeId, aujourdhui, peutOuvrir
                 const jour = jours.get(dateDe(annee, rang, numero));
                 return (
                   <td key={rang} className="p-0">
-                    {jour ? <CaseAnnee jour={jour} employeId={employeId} aujourdhui={aujourdhui} peutOuvrir={peutOuvrir} /> : <span className="block h-8 rounded bg-canevas/60" aria-label={textes.horsMois} />}
+                    {jour ? (
+                      <CaseDeplacable employeId={employeId} jour={jour.jour} saisie={jour.saisie} evenement={evenementDuJour(jour)}>
+                        <CaseAnnee jour={jour} employeId={employeId} aujourdhui={aujourdhui} peutOuvrir={peutOuvrir} />
+                      </CaseDeplacable>
+                    ) : <span className="block h-8 rounded bg-canevas/60" aria-label={textes.horsMois} />}
                   </td>
                 );
               })}

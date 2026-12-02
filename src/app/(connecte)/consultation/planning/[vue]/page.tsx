@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { UserRoundSearch } from "lucide-react";
 import { BarrePlanning } from "@/components/planning/barre-planning";
 import { CalendrierSemaines } from "@/components/planning/calendrier-mensuel";
+import { ZoneDeplacement } from "@/components/planning/deplacement-evenement";
 import { LegendePlanning } from "@/components/planning/legende-planning";
 import { NavigationPlanning, ZonePlanning } from "@/components/planning/navigation-planning";
 import { PlanningAnnuel } from "@/components/planning/planning-annuel";
@@ -61,16 +62,19 @@ async function ContenuPlanning({ params, searchParams }: { params: Promise<{ vue
     <NavigationPlanning selection={selection}>
       <BarrePlanning employes={employes} departements={departements} groupes={groupes.map(({ id, nom }) => ({ id, nom }))} aujourdhui={aujourdhui} />
       <ZonePlanning>
-        {selection.par === "employe" && selection.employe && <PlanningEmploye employeId={selection.employe} {...contexte} />}
-        {selection.par === "departement" && selection.departement && (
-          <Equipe
-            nom={departements.find(({ id }) => id === selection.departement)?.nom}
-            cible={{ type: "departements", ids: [selection.departement, ...idsDescendants(departements, selection.departement)] }}
-            {...contexte}
-          />
-        )}
-        {selection.par === "groupe" && selection.groupe && <Equipe nom={groupes.find(({ id }) => id === selection.groupe)?.nom} cible={{ type: "groupe", id: selection.groupe }} {...contexte} />}
-        {!selection[selection.par] && <RienDeChoisi titre={textes.vide[selection.par]} />}
+        {/* Glisser-déposer des événements : super administrateur seulement (revérifié par l'action). */}
+        <ZoneDeplacement actif={utilisateur.estSuperAdmin}>
+          {selection.par === "employe" && selection.employe && <PlanningEmploye employeId={selection.employe} {...contexte} />}
+          {selection.par === "departement" && selection.departement && (
+            <Equipe
+              nom={departements.find(({ id }) => id === selection.departement)?.nom}
+              cible={{ type: "departements", ids: [selection.departement, ...idsDescendants(departements, selection.departement)] }}
+              {...contexte}
+            />
+          )}
+          {selection.par === "groupe" && selection.groupe && <Equipe nom={groupes.find(({ id }) => id === selection.groupe)?.nom} cible={{ type: "groupe", id: selection.groupe }} {...contexte} />}
+          {!selection[selection.par] && <RienDeChoisi titre={textes.vide[selection.par]} />}
+        </ZoneDeplacement>
       </ZonePlanning>
     </NavigationPlanning>
   );

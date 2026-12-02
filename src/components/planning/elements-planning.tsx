@@ -17,6 +17,9 @@ export function couleursDuJour(jour: JourPlanning): string {
   return CLASSES_PALETTE[jour.teinte].teinte;
 }
 
+/** Nom de l'événement retenu (« CA : Congé annuel »), montré à la confirmation d'un déplacement. */
+export const evenementDuJour = (jour: JourPlanning): string | null => (jour.evenement ? `${jour.evenement.code} : ${jour.evenement.nom}` : null);
+
 /** Ce qu'affiche une case sans code : « Férié », « Repos », ou « Aucun horaire » sans affectation. */
 export const libelleSansCode = (jour: JourPlanning): string => (jour.ferie ? textes.ferie : jour.estSansPlanning ? textes.aucunHoraire : textes.repos);
 

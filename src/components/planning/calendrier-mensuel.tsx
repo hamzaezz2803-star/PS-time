@@ -3,7 +3,8 @@ import { codeDuJour, totaliser, type JourPlanning, type SemaineDuMois } from "@/
 import { formaterDuree } from "@/lib/metier/programme";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
-import { couleursDuJour, libelleSansCode, LienJour, MarqueAnomalie } from "./elements-planning";
+import { CaseDeplacable } from "./deplacement-evenement";
+import { couleursDuJour, evenementDuJour, libelleSansCode, LienJour, MarqueAnomalie } from "./elements-planning";
 
 const textes = TEXTES_PLANNING;
 
@@ -78,7 +79,11 @@ function GrilleSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: 
               const jour = date ? jours.get(date) : undefined;
               return (
                 <div key={date ?? `${semaine.debut}-${rang}`} role="cell">
-                  {jour ? <CaseJour jour={jour} employeId={employeId} aujourdhui={aujourdhui} peutOuvrir={peutOuvrir} /> : <div className="h-full min-h-26 rounded-lg bg-canevas/60" aria-label={textes.horsMois} />}
+                  {jour ? (
+                    <CaseDeplacable employeId={employeId} jour={jour.jour} saisie={jour.saisie} evenement={evenementDuJour(jour)} className="h-full">
+                      <CaseJour jour={jour} employeId={employeId} aujourdhui={aujourdhui} peutOuvrir={peutOuvrir} />
+                    </CaseDeplacable>
+                  ) : <div className="h-full min-h-26 rounded-lg bg-canevas/60" aria-label={textes.horsMois} />}
                 </div>
               );
             })}
