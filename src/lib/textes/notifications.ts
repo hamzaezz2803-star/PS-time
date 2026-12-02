@@ -1,5 +1,6 @@
 /** Textes de la cloche de notifications : phrase de chaque action, libellés et états. */
 import type { Notification } from "@/types";
+import { AUTEUR_POINTAGE_MANUEL } from "./exceptions";
 
 /** Nom de chaque élément, avec son article (« le site », « l'employé »...). */
 const OBJETS: Record<Notification["objet"], { avec: string; sans: string }> = {
@@ -53,8 +54,9 @@ export const TEXTES_NOTIFICATIONS = {
     if (notification.objet === "droit_conge" && notification.action === "creation") {
       return `${auteur} a attribué des droits aux congés${notification.libelle ? ` : ${notification.libelle}` : ""}`;
     }
+    // Auteur masqué dans la cloche (réunion du 01/12/2026) ; l'historique garde le vrai nom.
     if (notification.objet === "pointage" && notification.action === "creation") {
-      return `${auteur} a saisi des pointages manuels${notification.libelle ? ` : ${notification.libelle}` : ""}`;
+      return `Pointage manuel par ${AUTEUR_POINTAGE_MANUEL}${notification.libelle ? ` : ${notification.libelle}` : ""}`;
     }
     if (notification.objet === "pointage_distance" && notification.action === "creation") {
       return `${auteur} a pointé à distance${notification.libelle ? ` : ${notification.libelle}` : ""}`;

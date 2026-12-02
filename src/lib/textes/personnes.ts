@@ -153,7 +153,7 @@ export const TEXTES_PERSONNES = {
     presence: "P. Présence",
     nomsDroits: { mission: "P. Mission", heures_sup: "P. Heures supp." },
     resumeDroits: (droits: string) => `pointages : ${droits}`,
-    compte: "Connexion de l'employé",
+    compte: "Compte de pointage",
     compteActif: (identifiant: string) => `Compte actif, identifiant « ${identifiant} »`,
     compteProvisoire: "Mot de passe provisoire pas encore changé",
     compteACreer: "Le compte sera créé à l'enregistrement.",

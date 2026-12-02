@@ -13,12 +13,12 @@ import { formaterDuree, heureLisible, minutesVersHeure } from "@/lib/metier/prog
 import { motifContient } from "@/lib/metier/recherche";
 import { TEXTES_DROITS_CONGES } from "@/lib/textes/droits-conges";
 import { TEXTES_ETATS } from "@/lib/textes/etats";
-import { TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
+import { AUTEUR_POINTAGE_MANUEL, TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
 import type { RechercheEtat } from "@/lib/validation/etats";
 import { obtenirBase } from "./base";
 import { listerDepartements } from "./departements";
 import { calculerSoldes, COLONNES_SOLDE, lireUniteDroit } from "./droits-conges-soldes";
-import { departements, droitsConges, employes, evenements, evenementsEmployes, pointages, utilisateurs } from "./schema";
+import { departements, droitsConges, employes, evenements, evenementsEmployes, pointages } from "./schema";
 import { chargerJourneesEquipe } from "./statistiques-presence";
 
 /** Lignes d'un état, déjà mises en texte (mêmes valeurs à l'écran, en Excel et en PDF). */

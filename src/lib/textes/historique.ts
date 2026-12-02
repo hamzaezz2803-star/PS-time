@@ -92,6 +92,8 @@ export const TEXTES_HISTORIQUE = {
     if (entree.objet === "badgeuse" && entree.action === "suppression") return `${auteur} a retiré l'autorisation d'une badgeuse${precision}`;
     if (entree.objet === "badgeuse") return `${auteur} a synchronisé une badgeuse${precision}`;
     if (entree.objet === "rapport_presences" || entree.objet === "etat" || entree.objet === "session") return `${auteur} : ${entree.libelle ?? ""}`;
+    // Traçabilité : ici le vrai auteur d'un pointage manuel (masqué partout ailleurs).
+    if (entree.objet === "pointage" && entree.action === "creation") return `${auteur} a saisi des pointages manuels${precision}`;
     return TEXTES_NOTIFICATIONS.phrase({ action: entree.action, objet: entree.objet, libelle: entree.libelle }, auteur);
   },
 } as const;

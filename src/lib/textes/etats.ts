@@ -90,7 +90,6 @@ export const TEXTES_ETATS = {
     heures: (jour: string, debut: string, fin: string) => `${jour}, de ${debut} à ${fin}`,
     enHeures: "Saisie en heures",
     aConfirmer: "À confirmer",
-    compteSupprime: "Compte supprimé",
   },
 
   document: {

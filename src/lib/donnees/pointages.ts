@@ -7,7 +7,7 @@ import { motifContient } from "@/lib/metier/recherche";
 import type { DonneesPointages, RecherchePointages } from "@/lib/validation/pointage";
 import type { PointageListe } from "@/types";
 import { obtenirBase } from "./base";
-import { departements, employes, photosEmployes, pointages, utilisateurs } from "./schema";
+import { departements, employes, photosEmployes, pointages } from "./schema";
 
 const MILLISECONDES_PAR_JOUR = 86_400_000;
 
