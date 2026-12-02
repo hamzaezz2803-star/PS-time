@@ -7,7 +7,8 @@ import { entreeSortie, estJourDeRepos, variablesDuJour, type JourService, type V
 import { evenementRetenu, type EvenementCandidat } from "./evenements.ts";
 
 /** Événement en journées entières de l'employé, avec ce qui le départage des autres. */
-export type EvenementPeriode = EvenementCandidat & { code: string; nom: string; type: "absence" | "presence"; debut: string; fin: string };
+/** `saisieId` : ligne d'evenements_employes, pour déplacer la saisie depuis le Planning. */
+export type EvenementPeriode = EvenementCandidat & { code: string; nom: string; type: "absence" | "presence"; debut: string; fin: string; saisieId?: string };
 
 export type EvenementResume = Pick<EvenementPeriode, "code" | "nom" | "type">;
 

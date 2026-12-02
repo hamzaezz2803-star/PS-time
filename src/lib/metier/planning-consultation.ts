@@ -25,7 +25,15 @@ export type JourPlanning = ResumeJour & {
   anomalies: Anomalie[];
   /** Couleur de la case : celle choisie pour le code (Administration > Apparence), sinon selon le type. */
   teinte: TeinteCase;
+  /** Saisie de l'événement retenu (journées entières), déplaçable par glisser-déposer ; null sinon. */
+  saisie: { id: string; debut: string; fin: string } | null;
 };
+
+/** Saisie de l'événement retenu : un même événement ne se chevauche jamais pour un employé, son code suffit. */
+function saisieRetenue(jour: string, evenements: readonly EvenementPeriode[], code: string | undefined): JourPlanning["saisie"] {
+  const saisie = code ? evenements.find((evenement) => evenement.code === code && evenement.debut <= jour && jour <= evenement.fin) : undefined;
+  return saisie?.saisieId ? { id: saisie.saisieId, debut: saisie.debut, fin: saisie.fin } : null;
+}
 
 /** Anomalies d'une journée : seulement pour un jour passé (aujourd'hui n'est pas terminé), sauf le retard. */
 export function anomaliesDuJour(journee: JourService, resume: ResumeJour, aujourdhui: string): Anomalie[] {
@@ -55,6 +63,7 @@ export function jourDePlanning(
     estFutur: journee.jour > aujourdhui,
     anomalies: estEnPoste(emploi, journee.jour) ? anomaliesDuJour(journee, resume, aujourdhui) : [],
     teinte: teinteDuJour(resume, couleurs),
+    saisie: saisieRetenue(journee.jour, evenements, resume.evenement?.code),
   };
 }
 

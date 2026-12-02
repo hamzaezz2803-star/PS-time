@@ -80,7 +80,7 @@ export async function chargerPlanningEquipe(cible: CibleEquipe, debut: string, f
   const aujourdhui = aujourdhuiLocal();
   const lignes = affiches.map(({ id, nomComplet, matricule, departement, debutEmploi, finEmploi, evenements, jours }) => ({
     employe: { id, nomComplet, matricule, departement },
-    jours: jours.map((journee) => jourDePlanning(journee, (evenements ?? []).map((evenement) => ({ ...evenement, code: evenement.code ?? "", nom: evenement.nom ?? "" })), enHeures.get(id) ?? new Set(), aujourdhui, { debutEmploi, finEmploi }, couleurs)),
+    jours: jours.map((journee) => jourDePlanning(journee, (evenements ?? []).map((evenement) => ({ ...evenement, code: evenement.code ?? "", nom: evenement.nom ?? "", saisieId: evenement.id })), enHeures.get(id) ?? new Set(), aujourdhui, { debutEmploi, finEmploi }, couleurs)),
   }));
   return { lignes, estTronque: equipe.employes.length > affiches.length, codesColores: codesColoresAffiches(lignes.flatMap((ligne) => ligne.jours), couleurs) };
 }

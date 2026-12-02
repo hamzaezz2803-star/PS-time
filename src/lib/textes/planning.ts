@@ -74,6 +74,26 @@ export const TEXTES_PLANNING = {
     legendeTableau: (annee: number) => `Planning annuel ${annee} : une ligne par jour du mois, une colonne par mois`,
     jour: "Jour",
   },
+  /** Glisser-déposer d'un événement (super administrateur). */
+  deplacement: {
+    titre: "Déplacer l'événement ?",
+    fermer: "Fermer",
+    question: (evenement: string, avant: string, apres: string) => `Déplacer « ${evenement} » ${avant} vers ${apres} ?`,
+    periode: (du: string, au: string) => (du === au ? `du ${du}` : `du ${du} au ${au}`),
+    deplacer: "Déplacer",
+    enCours: "Déplacement...",
+    annuler: "Annuler",
+    reussi: (evenement: string, periode: string) => `« ${evenement} » déplacé : ${periode}.`,
+    libelleNotification: (code: string, nom: string, periode: string) => `${code} · ${nom} · ${periode}`,
+    erreurs: {
+      droits: "Seul le super administrateur peut déplacer un événement.",
+      introuvable: "Cet événement n'existe plus. Le planning a été actualisé.",
+      en_heures: "Un événement saisi en heures ne se déplace pas dans le planning.",
+      dates: "Ce déplacement n'est pas possible.",
+      chevauchement: "Ce déplacement chevaucherait une autre saisie du même événement pour cet employé.",
+      echec: "Le déplacement a échoué. Réessayez dans un instant.",
+    },
+  },
   legende: {
     titre: "Légende",
     horaire: "Code du profil horaire",

@@ -206,6 +206,7 @@ export async function evenementsEnJourneesDeLaPeriode(debut: string, fin: string
 export async function evenementsEnJourneesDeLEmploye(employeId: string, debut: string, fin: string): Promise<EvenementPeriode[]> {
   const lignes = await obtenirBase()
     .select({
+      saisieId: evenementsEmployes.id,
       code: evenements.code,
       nom: evenements.nom,
       type: evenements.type,
