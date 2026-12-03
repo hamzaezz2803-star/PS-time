@@ -1,7 +1,7 @@
 /**
- * Variables des formules de compteurs, calculées pour une journée de service puis additionnées
- * sur la semaine ou le mois. La journée de service est le jour civil, prolongé le lendemain pour un service de nuit (pointages rattachés par `jourDeService`)
- * (heure de Casablanca). Fonctions pures, testées dans variables.test.ts.
+ * Variables des formules de compteurs, calculées pour une journée de service (la variation du
+ * jour ; le cumul est calculé dans calcul.ts). La journée de service est le jour civil (heure de
+ * Casablanca), prolongé le lendemain pour un service de nuit (pointages rattachés par `jourDeService`). Fonctions pures, testées dans variables.test.ts.
  * Libellés et règles affichés : lib/textes/variables-compteurs.ts.
  */
 import type { ProfilHoraire } from "../../../types/index.ts";
@@ -18,42 +18,41 @@ import {
   type CodesCompteurs,
   type EvenementCompteur,
 } from "./variables-evenements.ts";
-import type { Periodicite } from "./periodes.ts";
 
 export type UniteVariable = "minutes" | "nombre" | "jours";
-type DefinitionVariable = { nom: string; unite: UniteVariable; periodicites: readonly Periodicite[] };
+type DefinitionVariable = { nom: string; unite: UniteVariable };
 
-const TOUTES: readonly Periodicite[] = ["JOUR", "SEMAINE", "MOIS"];
-const JOUR: readonly Periodicite[] = ["JOUR"];
-const CUMULS: readonly Periodicite[] = ["SEMAINE", "MOIS"];
-
-/** Registre des variables : nom, unité, périodicités où elles existent. */
+/**
+ * Registre des variables d'une journée (la formule d'un compteur donne sa variation du jour ;
+ * le cumul l'additionne). Les NB_ valent 1 ou 0 pour le jour. TRAVAILLE_SEMAINE_AVANT_MIN
+ * (travaillé du lundi à la veille) sert aux seuils de la semaine (calcul.ts).
+ */
 export const VARIABLES_COMPTEURS = [
-  { nom: "DUREE_PREVUE_MIN", unite: "minutes", periodicites: TOUTES },
-  { nom: "DUREE_TRAVAILLEE_MIN", unite: "minutes", periodicites: TOUTES },
-  { nom: "RETARD_MIN", unite: "minutes", periodicites: TOUTES },
-  { nom: "AVANCE_MIN", unite: "minutes", periodicites: TOUTES },
-  { nom: "DEPART_ANTICIPE_MIN", unite: "minutes", periodicites: TOUTES },
-  { nom: "DEPASSEMENT_MIN", unite: "minutes", periodicites: TOUTES },
-  { nom: "NB_POINTAGES", unite: "nombre", periodicites: TOUTES },
-  { nom: "DUREE_NUIT_MIN", unite: "minutes", periodicites: TOUTES },
-  { nom: "DUREE_ABSENCE_MIN", unite: "minutes", periodicites: TOUTES },
-  { nom: "DUREE_EVT_PRESENCE_MIN", unite: "minutes", periodicites: TOUTES },
-  { nom: "JOURS_ABSENCE", unite: "jours", periodicites: TOUTES },
-  { nom: "JOURS_NON_PAYES", unite: "jours", periodicites: TOUTES },
-  { nom: "A_HORAIRE", unite: "nombre", periodicites: JOUR },
-  { nom: "PRESENT", unite: "nombre", periodicites: JOUR },
-  { nom: "NB_JOURS", unite: "jours", periodicites: CUMULS },
-  { nom: "NB_JOURS_PLANIFIES", unite: "jours", periodicites: CUMULS },
-  { nom: "NB_JOURS_TRAVAILLES", unite: "jours", periodicites: CUMULS },
-  { nom: "NB_ABSENCES", unite: "jours", periodicites: CUMULS },
-  { nom: "NB_JOURS_INCOMPLETS", unite: "jours", periodicites: CUMULS },
+  { nom: "DUREE_PREVUE_MIN", unite: "minutes" },
+  { nom: "DUREE_TRAVAILLEE_MIN", unite: "minutes" },
+  { nom: "TRAVAILLE_SEMAINE_AVANT_MIN", unite: "minutes" },
+  { nom: "RETARD_MIN", unite: "minutes" },
+  { nom: "AVANCE_MIN", unite: "minutes" },
+  { nom: "DEPART_ANTICIPE_MIN", unite: "minutes" },
+  { nom: "DEPASSEMENT_MIN", unite: "minutes" },
+  { nom: "NB_POINTAGES", unite: "nombre" },
+  { nom: "DUREE_NUIT_MIN", unite: "minutes" },
+  { nom: "DUREE_ABSENCE_MIN", unite: "minutes" },
+  { nom: "DUREE_EVT_PRESENCE_MIN", unite: "minutes" },
+  { nom: "JOURS_ABSENCE", unite: "jours" },
+  { nom: "JOURS_NON_PAYES", unite: "jours" },
+  { nom: "A_HORAIRE", unite: "nombre" },
+  { nom: "PRESENT", unite: "nombre" },
+  { nom: "NB_JOURS", unite: "jours" },
+  { nom: "NB_JOURS_PLANIFIES", unite: "jours" },
+  { nom: "NB_JOURS_TRAVAILLES", unite: "jours" },
+  { nom: "NB_ABSENCES", unite: "jours" },
+  { nom: "NB_JOURS_INCOMPLETS", unite: "jours" },
 ] as const satisfies readonly DefinitionVariable[];
 
-/** Noms des variables utilisables pour une périodicité. */
-export function variablesPour(periodicite: Periodicite, codes: CodesCompteurs = AUCUN_CODE): string[] {
-  const fixes = VARIABLES_COMPTEURS.filter((variable) => (variable.periodicites as readonly Periodicite[]).includes(periodicite)).map((variable) => variable.nom);
-  return [...fixes, ...variablesJourDesCodes(codes), ...variablesDroitsDesCodes(codes)];
+/** Noms des variables utilisables dans une formule, événements de l'installation compris. */
+export function variablesPour(codes: CodesCompteurs = AUCUN_CODE): string[] {
+  return [...VARIABLES_COMPTEURS.map((variable) => variable.nom), ...variablesJourDesCodes(codes), ...variablesDroitsDesCodes(codes)];
 }
 
 export type ValeursVariables = Record<string, number | null>;
@@ -143,26 +142,19 @@ export function variablesDuJour(jour: JourService, codes: CodesCompteurs = AUCUN
     ),
   };
   const { retenu } = evenementsDeLaJournee({ jour: jour.jour, dureePrevue: null, aPointe: jour.pointages.length > 0, estRepos: estJourDeRepos(jour), evenements: jour.evenements ?? [] });
-  return appliquerJustification(valeurs, retenu);
+  return avecComptesDuJour(appliquerJustification(valeurs, retenu));
 }
 
-/** Variables qui existent pour un jour et pour un cumul : elles s'additionnent jour après jour. */
-const VARIABLES_ADDITIONNEES = VARIABLES_COMPTEURS.filter((variable) => (variable.periodicites as readonly Periodicite[]).length === TOUTES.length).map(
-  (variable) => variable.nom,
-);
-
-/** Variables d'une semaine ou d'un mois à partir des variables de ses jours écoulés. */
-export function agregerJours(jours: readonly ValeursVariables[], codes: CodesCompteurs = AUCUN_CODE): ValeursVariables {
-  const resultat: ValeursVariables = {};
-  for (const nom of [...VARIABLES_ADDITIONNEES, ...variablesJourDesCodes(codes)]) {
-    const connues = jours.map((jour) => jour[nom]).filter((valeur): valeur is number => valeur !== null && valeur !== undefined);
-    resultat[nom] = connues.length > 0 ? connues.reduce((total, valeur) => total + valeur, 0) : null;
-  }
-  const compter = (condition: (jour: ValeursVariables) => boolean) => jours.filter(condition).length;
-  resultat.NB_JOURS = jours.length;
-  resultat.NB_JOURS_PLANIFIES = compter((jour) => jour.A_HORAIRE === 1);
-  resultat.NB_JOURS_TRAVAILLES = compter((jour) => jour.PRESENT === 1);
-  resultat.NB_ABSENCES = compter((jour) => jour.A_HORAIRE === 1 && jour.PRESENT === 0);
-  resultat.NB_JOURS_INCOMPLETS = compter((jour) => jour.PRESENT === 1 && jour.DUREE_TRAVAILLEE_MIN === null);
-  return resultat;
+/** NB_ du jour (1 ou 0), après la justification par un événement : le cumul en fait des nombres de jours. */
+function avecComptesDuJour(valeurs: ValeursVariables): ValeursVariables {
+  const aHoraire = valeurs.A_HORAIRE === 1;
+  const present = valeurs.PRESENT === 1;
+  return {
+    ...valeurs,
+    NB_JOURS: 1,
+    NB_JOURS_PLANIFIES: aHoraire ? 1 : 0,
+    NB_JOURS_TRAVAILLES: present ? 1 : 0,
+    NB_ABSENCES: aHoraire && !present ? 1 : 0,
+    NB_JOURS_INCOMPLETS: present && valeurs.DUREE_TRAVAILLEE_MIN === null ? 1 : 0,
+  };
 }

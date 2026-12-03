@@ -296,8 +296,12 @@ export type Compteur = {
   code: string;
   /** Libellé (sert aussi de nom dans la liste commune). */
   nom: string;
+  /** Formule de la variation du jour (V). */
   formule: string;
-  periodicites: ("JOUR" | "SEMAINE" | "MOIS")[];
+  /** Remise à zéro du cumul (C). */
+  remiseCumul: import("@/lib/metier/compteurs/periodes").RemiseCumul;
+  /** Code d'un événement soumis aux droits : le cumul part de son droit aux congés, sur sa période. */
+  departDroit: string | null;
   unite: "minutes" | "heures" | "jours" | "nombre" | "pourcentage";
   description: string | null;
   estActif: boolean;
@@ -324,16 +328,20 @@ export type FichePackCompteur = {
 export type VersionCompteur = {
   version: number;
   formule: string;
-  periodicites: ("JOUR" | "SEMAINE" | "MOIS")[];
+  remiseCumul: import("@/lib/metier/compteurs/periodes").RemiseCumul;
+  departDroit: string | null;
   unite: string;
   auteur: string | null;
   date: string;
 };
 
-/** Valeur d'un compteur prête à afficher : un nombre, ou le message expliquant pourquoi il n'y en a pas. */
-export type ValeurAffichee = { idCompteur: string; valeur: number | null; message: string | null };
+/** Un nombre, ou le message expliquant pourquoi il n'y en a pas. */
+export type NombreAffiche = { valeur: number | null; message: string | null };
 
-/** Un jour du Détail jour : résumé (horaire, entrée, sortie, événement retenu) et compteurs journaliers. */
+/** Variation du jour (V) et cumul (C) d'un compteur, prêts à afficher ; `debutCumul` : premier jour du cumul. */
+export type ValeurAffichee = { idCompteur: string; variation: NombreAffiche; cumul: NombreAffiche; debutCumul: string | null };
+
+/** Un jour du Détail jour : résumé (horaire, entrée, sortie, événement retenu), V et C des compteurs. */
 export type JourDetail = import("@/lib/metier/resume-jour").ResumeJour & { valeurs: ValeurAffichee[] };
 
 /** Tout ce que montre l'écran Détail jour pour un employé et une date. */
@@ -368,13 +376,9 @@ export type DetailJour = {
   /** Absences et événements de l'employé ce jour-là. */
   evenements: EvenementDuJour[];
   compteurs: Compteur[];
-  /** Valeurs par périodicité ; un compteur absent n'a pas cette périodicité. */
-  valeurs: Record<"JOUR" | "SEMAINE" | "MOIS", ValeurAffichee[]>;
-  periodes: Record<"JOUR" | "SEMAINE" | "MOIS", { debut: string; fin: string; finCalcul: string }>;
-  /** Valeurs journalières des jours précédents (le plus ancien d'abord), date comprise. */
-  /** Chaque jour chargé (historique, semaine et mois de la date), du plus ancien au plus récent. */
+  /** Chaque jour de l'historique, du plus ancien à la date affichée (comprise). */
   jours: JourDetail[];
-  /** Premier jour de l'historique journalier (les jours avant servent à la semaine et au mois). */
+  /** Premier jour de l'historique. */
   debutHistorique: string;
 };
 
