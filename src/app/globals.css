@@ -245,6 +245,18 @@ body {
 }
 
 /*
+ * Un cadre qui défile garde ses éléments en position absolue (textes sr-only des tableaux) :
+ * sinon ils se placent par rapport à <body> et élargissent toute la page sur téléphone.
+ * Couche base : une classe relative, sticky ou absolute posée sur le cadre l'emporte.
+ */
+@layer base {
+  .overflow-auto,
+  .overflow-x-auto {
+    position: relative;
+  }
+}
+
+/*
  * Mode sombre (data-mode="sombre" sur <html>, choisi par chaque utilisateur, gardé dans son
  * navigateur). Écran seulement : l'impression reste claire. Couleurs fixes, quel que soit le
  * thème de l'installation (le thème personnalisé pose ses couleurs en style sur <html>, d'où

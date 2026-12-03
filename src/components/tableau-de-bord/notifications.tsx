@@ -142,7 +142,7 @@ export function Notifications() {
       {estOuvert && (
         <div
           id="panneau-notifications"
-          className="absolute end-0 top-full z-40 mt-2 flex max-h-[70vh] w-96 max-w-[calc(100vw-1rem)] animate-apparition flex-col overflow-hidden rounded-xl bg-surface shadow-flottant ring-1 ring-bordure motion-reduce:animate-none"
+          className="absolute end-0 top-full z-40 mt-2 flex max-h-[70vh] w-96 max-w-[calc(100vw-1rem)] animate-apparition max-sm:fixed max-sm:inset-x-2 max-sm:top-16 max-sm:w-auto max-sm:max-w-none flex-col overflow-hidden rounded-xl bg-surface shadow-flottant ring-1 ring-bordure motion-reduce:animate-none"
         >
           <div className="flex items-baseline justify-between gap-3 border-b border-bordure px-4 py-3">
             <p className="text-sm font-semibold text-marine">{textes.titre}</p>
