@@ -1,7 +1,7 @@
 import "server-only";
 
 import { and, asc, eq, gte, lte } from "drizzle-orm";
-import type { ContexteCalcul } from "@/lib/metier/compteurs/calcul";
+import type { ContexteCalcul, DroitDuJour } from "@/lib/metier/compteurs/calcul";
 import type { JourService, ValeursVariables } from "@/lib/metier/compteurs/variables";
 import { lireEffet } from "@/lib/metier/evenements";
 import { codesDesEvenements, variablePris, variableSolde, type CodesCompteurs, type EvenementCompteur } from "@/lib/metier/compteurs/variables-evenements";
@@ -43,11 +43,14 @@ async function evenementsDeLEmploye(employeId: string, debut: string, fin: strin
   return lignes.map((ligne) => ({ ...ligne, type: typeEvenement(ligne.type), effet: lireEffet(ligne.effet) }));
 }
 
+type DroitsEmploye = Pick<ContexteCalcul, "droitsAu" | "droitAu">;
+
 /**
- * État des droits aux congés de l'employé à une date : PRIS_<code> (consommé jusqu'à aujourd'hui)
- * et SOLDE_<code> (droit utilisable moins pris) du droit qui couvre la date ; inconnus sans droit.
+ * Droits aux congés de l'employé : à une date, PRIS_<code> (consommé jusqu'à aujourd'hui) et
+ * SOLDE_<code> (droit utilisable moins pris) du droit qui la couvre, inconnus sans droit ; et ce
+ * droit lui-même (début et utilisable), départ du cumul d'un compteur.
  */
-async function droitsDeLEmploye(employeId: string, codes: CodesCompteurs, debut: string, fin: string, aujourdhui: string): Promise<(jour: string) => ValeursVariables> {
+async function droitsDeLEmploye(employeId: string, codes: CodesCompteurs, debut: string, fin: string, aujourdhui: string): Promise<Required<DroitsEmploye>> {
   const lignes =
     codes.droits.length === 0
       ? []
@@ -58,16 +61,22 @@ async function droitsDeLEmploye(employeId: string, codes: CodesCompteurs, debut:
           .where(and(eq(droitsConges.employeId, employeId), lte(droitsConges.dateDebut, fin), gte(droitsConges.dateFin, debut)));
   const bilans = await calculerSoldes(lignes, aujourdhui);
 
-  return (jour) => {
+  const rangDuDroit = (code: string, jour: string) => lignes.findIndex((droit) => droit.code === code && droit.debut <= jour && jour <= droit.fin);
+  const droitsAu = (jour: string) => {
     const valeurs: ValeursVariables = {};
     for (const code of codes.droits) {
-      const rang = lignes.findIndex((droit) => droit.code === code && droit.debut <= jour && jour <= droit.fin);
+      const rang = rangDuDroit(code, jour);
       const bilan = rang >= 0 ? bilans[rang] : null;
       valeurs[variablePris(code)] = bilan ? bilan.pris : null;
       valeurs[variableSolde(code)] = bilan ? bilan.soldeAujourdhui : null;
     }
     return valeurs;
   };
+  const droitAu = (code: string, jour: string): DroitDuJour | null => {
+    const rang = rangDuDroit(code, jour);
+    return rang >= 0 ? { debut: lignes[rang].debut, acquis: bilans[rang].acquis } : null;
+  };
+  return { droitsAu, droitAu };
 }
 
 /**
@@ -81,9 +90,9 @@ export async function chargerContexteEmploye(
   aujourdhui: string,
 ): Promise<{ contexte: ContexteCalcul; avecEvenements: (jours: JourService[]) => JourService[] }> {
   const codes = codesDesEvenements(await listerCodesCompteurs());
-  const [evenementsPeriode, droitsAu] = await Promise.all([evenementsDeLEmploye(employeId, debut, fin), droitsDeLEmploye(employeId, codes, debut, fin, aujourdhui)]);
+  const [evenementsPeriode, droits] = await Promise.all([evenementsDeLEmploye(employeId, debut, fin), droitsDeLEmploye(employeId, codes, debut, fin, aujourdhui)]);
   return {
-    contexte: { codes, droitsAu },
+    contexte: { codes, ...droits },
     avecEvenements: (jours) => jours.map((jour) => ({ ...jour, evenements: evenementsPeriode.filter((evenement) => evenement.debut <= jour.jour && jour.jour <= evenement.fin) })),
   };
 }
