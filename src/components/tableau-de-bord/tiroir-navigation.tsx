@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { LogoEntreprise } from "@/components/entreprise/logo-entreprise";
 import type { LogoAffiche } from "@/lib/donnees/entreprise";
@@ -39,7 +40,8 @@ export function TiroirNavigation({ menus, chemin, logoEntreprise }: { menus: Men
 
   if (!estOuvertMobile) return null;
 
-  return (
+  // Portail vers <body> : le flou de l'en-tête (backdrop-filter) enfermerait sinon ce calque fixe dans ses 64 px.
+  return createPortal(
     <div className={cn("fixed inset-0 z-40", TIROIR_VISIBLE)} role="dialog" aria-modal="true" aria-label={TEXTES_NAVIGATION.menuPrincipal}>
       <div className="absolute inset-0 bg-bandeau/50" onClick={fermerMobile} aria-hidden="true" />
       <nav
@@ -83,6 +85,7 @@ export function TiroirNavigation({ menus, chemin, logoEntreprise }: { menus: Men
           ))}
         </ul>
       </nav>
-    </div>
+    </div>,
+    document.body,
   );
 }

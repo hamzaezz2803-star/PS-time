@@ -58,7 +58,7 @@ export function StatistiquesPresence({ donnees, periode, derniers }: { donnees: 
 
       <ChiffresCles bilans={bilans} aujourdhui={aujourdhui} cumul={cumul} periode={periode} etiquettes={jours.map(formaterJourCourt)} etiquettesLongues={jours.map(formaterJour)} aCote={derniers} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className={cn(CARTE, "lg:col-span-2")}>
           <GraphiqueColonnes
             id="presence-jours"
