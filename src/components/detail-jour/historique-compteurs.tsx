@@ -6,7 +6,7 @@ import { formaterJour, formaterJourEnDeux } from "@/lib/formats";
 import { formaterValeur } from "@/lib/metier/compteurs/format";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 import { cn } from "@/lib/utils";
-import type { Compteur, DetailJour } from "@/types";
+import type { Compteur, DetailJour, NombreAffiche } from "@/types";
 import { Carte } from "./cartes-jour";
 import { EvenementJour, HoraireJour, PresenceJour, StatutJour } from "./elements-jour";
 import { useNavigationDetail } from "./navigation-detail";
@@ -17,7 +17,7 @@ const CELLULE = "px-3 py-2 align-middle";
 /** Trait vertical qui sépare la journée des compteurs. */
 const SEPARATEUR = "border-s border-bordure";
 
-/** Valeur d'un compteur : « - » si inconnue, atténuée à zéro, sinon en gras avec une barre proportionnelle. */
+/** Variation d'un compteur : « - » si inconnue, atténuée à zéro, sinon en gras avec une barre proportionnelle. */
 function ValeurCompteur({ compteur, nombre, maximum }: { compteur: Compteur; nombre: number | null; maximum: number }) {
   if (nombre === null) {
     return (
@@ -38,6 +38,12 @@ function ValeurCompteur({ compteur, nombre, maximum }: { compteur: Compteur; nom
   );
 }
 
+/** Cumul sous la variation, ou rien s'il est inconnu. */
+function CumulCompteur({ compteur, cumul }: { compteur: Compteur; cumul: NombreAffiche | undefined }) {
+  if (!cumul || cumul.valeur === null) return null;
+  return <span className="mt-1 block whitespace-nowrap text-sm text-texte-secondaire tabular-nums">{textes.cumul(formaterValeur(cumul.valeur, compteur.unite))}</span>;
+}
+
 /** Résumé d'une colonne : somme des valeurs connues (moyenne pour un pourcentage), ou rien. */
 function resume(compteur: Compteur, valeurs: (number | null)[]): string {
   const connues = valeurs.filter((valeur): valeur is number => valeur !== null);
@@ -48,15 +54,15 @@ function resume(compteur: Compteur, valeurs: (number | null)[]): string {
 
 /**
  * Historique jour par jour (le plus récent en haut) : horaire, entrée et sortie, événement retenu
- * (et non validés), puis chaque compteur journalier avec une barre proportionnelle. Les jours de
+ * (et non validés), puis la variation de chaque compteur (barre proportionnelle) et son cumul. Les jours de
  * repos sont grisés ; la colonne du jour reste visible pendant le défilement horizontal.
  */
 export function HistoriqueCompteurs({ detail }: { detail: DetailJour }) {
   const { selection, naviguer } = useNavigationDetail();
-  const journaliers = detail.compteurs.filter((compteur) => compteur.periodicites.includes("JOUR"));
+  const journaliers = detail.compteurs;
   const historique = detail.jours.filter((jour) => jour.jour >= detail.debutHistorique && jour.jour <= detail.date);
   const lignes = [...historique].reverse();
-  const colonne = (id: string) => historique.map((jour) => jour.valeurs.find((valeur) => valeur.idCompteur === id)?.valeur ?? null);
+  const colonne = (id: string) => historique.map((jour) => jour.valeurs.find((valeur) => valeur.idCompteur === id)?.variation.valeur ?? null);
   const maximums = new Map(journaliers.map((compteur) => [compteur.id, Math.max(1, ...colonne(compteur.id).map((valeur) => Math.abs(valeur ?? 0)))]));
 
   const choixDuree = (
@@ -139,8 +145,9 @@ export function HistoriqueCompteurs({ detail }: { detail: DetailJour }) {
                     {journaliers.map((compteur, rang) => {
                       const valeur = jour.valeurs.find((element) => element.idCompteur === compteur.id);
                       return (
-                        <td key={compteur.id} className={cn(CELLULE, rang === 0 && SEPARATEUR)} title={valeur?.message ?? undefined}>
-                          <ValeurCompteur compteur={compteur} nombre={valeur?.valeur ?? null} maximum={maximums.get(compteur.id) ?? 1} />
+                        <td key={compteur.id} className={cn(CELLULE, rang === 0 && SEPARATEUR)} title={valeur?.variation.message ?? valeur?.cumul.message ?? undefined}>
+                          <ValeurCompteur compteur={compteur} nombre={valeur?.variation.valeur ?? null} maximum={maximums.get(compteur.id) ?? 1} />
+                          <CumulCompteur compteur={compteur} cumul={valeur?.cumul} />
                         </td>
                       );
                     })}

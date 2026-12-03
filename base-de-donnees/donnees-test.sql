@@ -217,19 +217,19 @@ INSERT INTO regles_horaires (id, debut_minutes, fin_minutes, jours_semaine, prof
 UPDATE employes SET horaire_dynamique = true
   WHERE id IN ('00000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000303', '00000000-0000-4000-8000-000000000304');
 
--- 11. Compteurs (formules d'exemple) et leur première version. Un compteur inactif pour le filtre.
-INSERT INTO compteurs (id, code, libelle, formule, journalier, hebdomadaire, mensuel, unite, description, est_actif) VALUES
-  ('00000000-0000-4000-8000-000000001601', 'RETARD', 'Retard', 'RETARD_MIN', true, true, true, 'minutes', 'Minutes de retard à l''arrivée.', true),
-  ('00000000-0000-4000-8000-000000001602', 'TEMPS_TRAVAILLE', 'Temps travaillé', 'DUREE_TRAVAILLEE_MIN', true, true, true, 'minutes', 'Du premier au dernier pointage.', true),
-  ('00000000-0000-4000-8000-000000001603', 'HEURES_SUP', 'Heures supplémentaires', 'IF(DEPASSEMENT_MIN > 15, DEPASSEMENT_MIN, 0)', true, true, true, 'minutes', 'Dépassement compté au-delà de 15 minutes.', true),
-  ('00000000-0000-4000-8000-000000001604', 'ABSENCES', 'Absences', 'NB_ABSENCES', false, true, true, 'jours', 'Jours planifiés sans pointage.', true),
-  ('00000000-0000-4000-8000-000000001605', 'TAUX_PRESENCE', 'Taux de présence', 'ROUND(NB_JOURS_TRAVAILLES / NB_JOURS_PLANIFIES * 100, 1)', false, true, true, 'pourcentage', 'Jours travaillés sur jours planifiés.', true),
-  ('00000000-0000-4000-8000-000000001606', 'JOURS_INCOMPLETS', 'Jours incomplets', 'NB_JOURS_INCOMPLETS', false, true, true, 'jours', 'Présent sans sortie pointée.', true),
-  ('00000000-0000-4000-8000-000000001607', 'RETARDS_5MIN', 'Retards de plus de 5 min', 'IF(COALESCE(RETARD_MIN, 0) > 5, 1, 0)', true, false, false, 'nombre', NULL, true),
-  ('00000000-0000-4000-8000-000000001608', 'RETARD_HEURES', 'Retard en heures', 'ROUND(RETARD_MIN / 60, 2)', true, false, false, 'heures', 'Exemple de compteur désactivé.', false);
+-- 11. Compteurs (formule = variation du jour ; cumul remis à zéro chaque semaine, mois ou année) et leur première version. Un compteur inactif pour le filtre.
+INSERT INTO compteurs (id, code, libelle, formule, remise_cumul, unite, description, est_actif) VALUES
+  ('00000000-0000-4000-8000-000000001601', 'RETARD', 'Retard', 'RETARD_MIN', 'MOIS', 'minutes', 'Minutes de retard à l''arrivée.', true),
+  ('00000000-0000-4000-8000-000000001602', 'TEMPS_TRAVAILLE', 'Temps travaillé', 'DUREE_TRAVAILLEE_MIN', 'SEMAINE', 'minutes', 'Du premier au dernier pointage.', true),
+  ('00000000-0000-4000-8000-000000001603', 'HEURES_SUP', 'Heures supplémentaires', 'IF(DEPASSEMENT_MIN > 15, DEPASSEMENT_MIN, 0)', 'MOIS', 'minutes', 'Dépassement compté au-delà de 15 minutes.', true),
+  ('00000000-0000-4000-8000-000000001604', 'ABSENCES', 'Absences', 'NB_ABSENCES', 'ANNEE', 'jours', 'Jours planifiés sans pointage.', true),
+  ('00000000-0000-4000-8000-000000001605', 'JOURS_TRAVAILLES', 'Jours travaillés', 'NB_JOURS_TRAVAILLES', 'MOIS', 'jours', 'Jours planifiés avec au moins un pointage.', true),
+  ('00000000-0000-4000-8000-000000001606', 'JOURS_INCOMPLETS', 'Jours incomplets', 'NB_JOURS_INCOMPLETS', 'MOIS', 'jours', 'Présent sans sortie pointée.', true),
+  ('00000000-0000-4000-8000-000000001607', 'RETARDS_5MIN', 'Retards de plus de 5 min', 'IF(COALESCE(RETARD_MIN, 0) > 5, 1, 0)', 'MOIS', 'nombre', NULL, true),
+  ('00000000-0000-4000-8000-000000001608', 'RETARD_HEURES', 'Retard en heures', 'ROUND(RETARD_MIN / 60, 2)', 'MOIS', 'heures', 'Exemple de compteur désactivé.', false);
 
-INSERT INTO compteurs_versions (id, compteur_id, version, formule, journalier, hebdomadaire, mensuel, unite)
-SELECT ('00000000-0000-4000-8000-0000000017' || right(id::text, 2))::uuid, id, 1, formule, journalier, hebdomadaire, mensuel, unite
+INSERT INTO compteurs_versions (id, compteur_id, version, formule, remise_cumul, depart_droit, unite)
+SELECT ('00000000-0000-4000-8000-0000000017' || right(id::text, 2))::uuid, id, 1, formule, remise_cumul, depart_droit, unite
 FROM compteurs WHERE id::text LIKE '00000000-0000-4000-8000-%';
 
 

@@ -1,5 +1,7 @@
 /** Textes de la page Présence > Compteurs > Gestion des compteurs. */
 
+const REMISES = { SEMAINE: "Chaque semaine", MOIS: "Chaque mois", ANNEE: "Chaque année" } as const;
+
 export const TEXTES_COMPTEURS = {
   titrePage: "Gestion des compteurs",
   chargement: "Chargement des compteurs...",
@@ -44,13 +46,13 @@ export const TEXTES_COMPTEURS = {
   code: "Identifiant",
   libelle: "Libellé",
   remiseCumul: "Remise à zéro du cumul",
-  remises: { SEMAINE: "Chaque semaine", MOIS: "Chaque mois", ANNEE: "Chaque année" },
+  remises: REMISES,
   departDroit: "Départ du cumul",
   departZero: "0",
   departDuDroit: (code: string, nom: string) => `Droit aux congés ${code} (${nom})`,
   /** Cumul d'un compteur : remise à zéro, ou droit aux congés de départ. */
   cumul: (remise: "SEMAINE" | "MOIS" | "ANNEE", departDroit: string | null) =>
-    departDroit ? `Depuis le droit ${departDroit}` : { SEMAINE: "Chaque semaine", MOIS: "Chaque mois", ANNEE: "Chaque année" }[remise],
+    departDroit ? `Depuis le droit ${departDroit}` : REMISES[remise],
   unite: "Unité du résultat",
   unites: { minutes: "Minutes (vues en h et min)", heures: "Heures", jours: "Jours", nombre: "Nombre", pourcentage: "Pourcentage" },
   unitesCourtes: { minutes: "Minutes", heures: "Heures", jours: "Jours", nombre: "Nombre", pourcentage: "%" },
