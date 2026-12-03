@@ -155,6 +155,20 @@
       "when": 1796226761991,
       "tag": "0021_suppression_ancienne_couleur_planning",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796292558676,
+      "tag": "0022_compteurs_variation_cumul",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796292589922,
+      "tag": "0023_compteurs_retrait_periodicites",
+      "breakpoints": true
     }
   ]
 }
