@@ -344,8 +344,12 @@ export const FORMULE_PROFONDEUR_MAX = 40;
 export const FORMULE_NOEUDS_MAX = 500;
 /** ROUND(x, n) : nombre de décimales accepté. */
 export const FORMULE_DECIMALES_MAX = 10;
-/** Compteurs : nombre maximal de jours chargés en une fois (une période d'historique). */
-export const COMPTEURS_JOURS_MAX = 62;
+/**
+ * Compteurs : nombre maximal de jours chargés en une fois. Le cumul remonte jusqu'à sa remise à
+ * zéro (un an, ou la période d'un droit aux congés : 366 jours au plus), pour chaque jour de
+ * l'historique (31 jours au plus), plus le début de leur semaine (6 jours).
+ */
+export const COMPTEURS_JOURS_MAX = 366 + 31 + 6;
 /** Statistiques de présence du tableau de bord : périodes proposées (jours, aujourd'hui compris) et plafond d'employés. */
 export const STATISTIQUES_PERIODES = [7, 14, 30] as const;
 export const STATISTIQUES_PERIODE_DEFAUT = 7;
@@ -364,6 +368,8 @@ export const LONGUEUR_MAX_DESCRIPTION_COMPTEUR = 500;
  * inséré désactivé à l'installation par la migration 0007. Familles pour le regroupement à l'écran.
  */
 export const FAMILLES_COMPTEUR = ["presence", "absences", "heures_sup", "conges", "autres"] as const;
+/** Remise à zéro du cumul (C) d'un compteur : chaque semaine (lundi), chaque mois ou chaque année. */
+export const REMISES_CUMUL = ["SEMAINE", "MOIS", "ANNEE"] as const;
 /** Travail de nuit (Code du travail marocain, art. 172 : de 21 h à 6 h), en minutes depuis minuit. */
 export const NUIT_DEBUT_MINUTES = 21 * 60;
 export const NUIT_FIN_MINUTES = 6 * 60;
