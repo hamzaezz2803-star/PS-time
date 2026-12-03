@@ -169,6 +169,13 @@
       "when": 1796292589922,
       "tag": "0023_compteurs_retrait_periodicites",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796299594278,
+      "tag": "0024_compteurs_nom_court",
+      "breakpoints": true
     }
   ]
 }

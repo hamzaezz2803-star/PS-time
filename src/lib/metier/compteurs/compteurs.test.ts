@@ -165,6 +165,12 @@ describe("variation et cumul", () => {
     assert.deepEqual(resultat.slice(0, 2).map((j) => [valeur(j.valeurs[0].variation), valeur(j.valeurs[0].cumul)]), [[0, 0], [110, 110]]);
   });
 
+  it("donne le débit / crédit de la veille", () => {
+    // Lundi : 590 travaillées pour 480 prévues (+110) ; mardi : 520 (+40).
+    const resultat = calculerJours([compteur("VEILLE", "DEBIT_CREDIT_VEILLE_MIN")], jours, "2026-11-17");
+    assert.deepEqual(resultat.map((j) => valeur(j.valeurs[0].variation)), [110, 40]);
+  });
+
   it("signale une formule fausse sur V et C, et réutilise les formules compilées", () => {
     const cache: CacheFormules = new Map();
     const [jourCalcule] = calculerJours([compteur("FAUX", "INCONNUE + 1")], jours, "2026-11-18", cache);
@@ -174,8 +180,8 @@ describe("variation et cumul", () => {
   });
 
   it("charge depuis le plus ancien début de cumul", () => {
-    assert.equal(debutDuChargement([compteur("A", "1", "SEMAINE")], "2026-12-03", 366), "2026-11-30");
-    assert.equal(debutDuChargement([compteur("A", "1", "ANNEE")], "2026-12-03", 366), "2026-01-01");
-    assert.equal(debutDuChargement([compteur("A", "1", "MOIS", "CP")], "2026-12-03", 366), "2025-12-02");
+    assert.equal(debutDuChargement([compteur("A", "1", "SEMAINE")], "2026-12-03", 366), "2026-11-29");
+    assert.equal(debutDuChargement([compteur("A", "1", "ANNEE")], "2026-12-03", 366), "2025-12-31");
+    assert.equal(debutDuChargement([compteur("A", "1", "MOIS", "CP")], "2026-12-03", 366), "2025-12-01");
   });
 });

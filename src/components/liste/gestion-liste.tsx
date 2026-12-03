@@ -16,9 +16,12 @@ type Succes = NonNullable<EtatFormulaire["succes"]>;
 
 export type ColonneListe<T> = {
   titre: string;
-  rendu: (element: T) => ReactNode;
+  /** `variante` : la ligne affichée quand un élément en a plusieurs (voir `variantes`), sinon null. */
+  rendu: (element: T, variante: string | null) => ReactNode;
   /** Colonne secondaire masquée sur petit écran. */
   estSecondaire?: boolean;
+  /** Avec des variantes : une seule cellule, sur toute la hauteur des lignes de l'élément. */
+  estCommune?: boolean;
 };
 
 export type TextesGestionListe = TextesSuppression & {
@@ -59,6 +62,7 @@ export function GestionListe<T extends { id: string; nom: string }>({
   rendreFormulaire,
   actionSupprimer,
   estEnLectureSeule,
+  variantes,
 }: {
   elements: T[];
   colonnes: ColonneListe<T>[];
@@ -69,6 +73,8 @@ export function GestionListe<T extends { id: string; nom: string }>({
   actionSupprimer?: (etat: EtatFormulaire, formulaire: FormData) => Promise<EtatFormulaire>;
   /** Élément fixe : consulté dans la fenêtre, jamais supprimé. */
   estEnLectureSeule?: (element: T) => boolean;
+  /** Plusieurs lignes par élément (ex. compteur : V01 puis C01). */
+  variantes?: readonly string[];
 }) {
   const [fenetre, setFenetre] = useState<Fenetre | null>(null);
   const [messageSucces, setMessageSucces] = useState<string>();
@@ -139,6 +145,7 @@ export function GestionListe<T extends { id: string; nom: string }>({
             onModifier={(id) => ouvrir({ type: "modification", id })}
             onSupprimer={actionSupprimer && ((id) => ouvrir({ type: "suppression", id }))}
             estEnLectureSeule={estEnLectureSeule}
+            variantes={variantes}
           />
         )}
       </section>

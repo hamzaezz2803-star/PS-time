@@ -55,14 +55,23 @@ function formuleCompilee(compteur: DefinitionCompteur, cache: CacheFormules, cod
   return resultat;
 }
 
+/** Débit / crédit d'une journée : travaillé moins prévu, inconnu si l'un des deux l'est. */
+function debitCredit(valeurs: ValeursVariables): number | null {
+  const travaille = valeurs.DUREE_TRAVAILLEE_MIN;
+  const prevu = valeurs.DUREE_PREVUE_MIN;
+  return typeof travaille === "number" && typeof prevu === "number" ? travaille - prevu : null;
+}
+
 /**
- * Variables de chaque journée chargée (dans l'ordre, sans trou), avec TRAVAILLE_SEMAINE_AVANT_MIN :
- * temps travaillé connu du lundi à la veille ; inconnu si le lundi n'a pas été chargé.
+ * Variables de chaque journée chargée (dans l'ordre, sans trou), avec TRAVAILLE_SEMAINE_AVANT_MIN
+ * (temps travaillé connu du lundi à la veille ; inconnu si le lundi n'a pas été chargé) et
+ * DEBIT_CREDIT_VEILLE_MIN (débit / crédit de la veille ; inconnu pour la première journée).
  */
 export function variablesDesJours(jours: readonly JourService[], contexte: ContexteCalcul = SANS_CONTEXTE): ValeursVariables[] {
   const premier = jours[0]?.jour;
   let lundi = "";
   let travailleAvant = 0;
+  let veille: ValeursVariables | null = null;
   return jours.map((journee) => {
     const valeurs = { ...variablesDuJour(journee, contexte.codes), ...contexte.droitsAu?.(journee.jour) };
     const semaine = semaineDe(journee.jour).debut;
@@ -72,6 +81,8 @@ export function variablesDesJours(jours: readonly JourService[], contexte: Conte
     }
     valeurs.TRAVAILLE_SEMAINE_AVANT_MIN = premier !== undefined && semaine >= premier ? travailleAvant : null;
     travailleAvant += valeurs.DUREE_TRAVAILLEE_MIN ?? 0;
+    valeurs.DEBIT_CREDIT_VEILLE_MIN = veille ? debitCredit(veille) : null;
+    veille = valeurs;
     return valeurs;
   });
 }
@@ -138,14 +149,14 @@ export function calculerJours(
 }
 
 /**
- * Premier jour à charger pour calculer les cumuls de `debut` à la fin : le plus ancien début de
- * cumul (lundi, 1er du mois, 1er janvier) des jours affichés, et leur lundi ; pour un départ sur
- * un droit aux congés, `joursDroit` jours avant (période d'un droit au plus).
+ * Premier jour à charger pour calculer les cumuls de `debut` à la fin : la veille du plus ancien
+ * début de cumul (lundi, 1er du mois, 1er janvier) des jours affichés et de leur lundi (la veille
+ * sert à DEBIT_CREDIT_VEILLE_MIN) ; pour un départ sur un droit aux congés, `joursDroit` jours avant.
  */
 export function debutDuChargement(compteurs: readonly DefinitionCompteur[], debut: string, joursDroit: number): string {
   const candidats = [semaineDe(debut).debut];
   for (const compteur of compteurs) {
     candidats.push(compteur.departDroit ? ajouterJours(debut, -joursDroit) : debutDuCumul(debut, compteur.remiseCumul));
   }
-  return candidats.reduce((plusTot, jour) => (jour < plusTot ? jour : plusTot));
+  return ajouterJours(candidats.reduce((plusTot, jour) => (jour < plusTot ? jour : plusTot)), -1);
 }

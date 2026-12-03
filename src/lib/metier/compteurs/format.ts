@@ -39,6 +39,9 @@ export function resteAAdapter(avant: { estAAdapter: boolean; formule: string }, 
 }
 
 /** Ce qui fait une version d'un compteur : formule, unité et cumul (remise à zéro, départ). */
+/** Nom court affiché : V01 (variation du jour) ou C01 (cumul), deux chiffres au moins. */
+export const nomCourt = (numero: number, sorte: "V" | "C") => `${sorte}${String(numero).padStart(2, "0")}`;
+
 export type ChampsVersion = { formule: string; unite: string; remiseCumul: RemiseCumul; departDroit: string | null };
 
 /** Vrai si un changement oblige à créer une nouvelle version. */

@@ -31,6 +31,7 @@ export const VARIABLES_COMPTEURS = [
   { nom: "DUREE_PREVUE_MIN", unite: "minutes" },
   { nom: "DUREE_TRAVAILLEE_MIN", unite: "minutes" },
   { nom: "TRAVAILLE_SEMAINE_AVANT_MIN", unite: "minutes" },
+  { nom: "DEBIT_CREDIT_VEILLE_MIN", unite: "minutes" },
   { nom: "RETARD_MIN", unite: "minutes" },
   { nom: "AVANCE_MIN", unite: "minutes" },
   { nom: "DEPART_ANTICIPE_MIN", unite: "minutes" },

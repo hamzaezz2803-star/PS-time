@@ -31,7 +31,10 @@ export const TEXTES_COMPTEURS = {
   actions: "Actions",
   fermer: "Fermer",
   annuler: "Annuler",
-  colonnes: { compteur: "Compteur", cumul: "Cumul", unite: "Unité", etat: "État" },
+  colonnes: { numero: "Numéro", libelle: "Libellé", nomCourt: "Nom court", famille: "Famille", cumul: "Cumul", unite: "Unité", etat: "État" },
+  personnalise: "Personnalisé",
+  /** Libellé d'une ligne de la liste : « Temps badgé Jour », « Temps badgé cumul ». */
+  libelleLigne: (libelle: string, sorte: "V" | "C") => `${libelle} ${sorte === "V" ? "Jour" : "cumul"}`,
   filtres: { libelle: "Filtrer les compteurs", type: "Type", types: { tous: "Tous", standards: "Standards", personnalises: "Personnalisés" }, cumul: "Cumul", toutes: "Toutes", etat: "État", tous: "Tous", actifs: "Actifs", inactifs: "Inactifs" },
   actif: "Actif",
   inactif: "Inactif",
@@ -92,7 +95,7 @@ export const TEXTES_COMPTEURS = {
   // Compteurs standards (livrés avec l'application, désactivés à l'installation, fixes)
   standard: {
     badge: "Standard",
-    familles: { presence: "Présence et temps de travail", absences: "Absences", heures_sup: "Heures supplémentaires", conges: "Congés et RTT", autres: "Autres" },
+    familles: { theorique: "Théorique", presence: "Présence et temps de travail", debit_credit: "Débit / crédit", absences: "Absences", heures_sup: "Heures supplémentaires", conges: "Congés et RTT", autres: "Autres" },
     formule: "Formule",
     fonctionnement: "Fonctionnement",
     adaptation: "Calcul dans PS Time",

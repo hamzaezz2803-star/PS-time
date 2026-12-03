@@ -17,7 +17,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, REMISES_CUMUL, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS } from "../constantes.ts";
+import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS } from "../constantes.ts";
 
 /**
  * Schéma de la base. Toute modification passe par une migration :
@@ -798,6 +798,8 @@ export const compteurs = pgTable(
     libelle: varchar("libelle", { length: 100 }).notNull(),
     // Formule de la variation du jour (V) ; le cumul (C) en découle (migration 0022).
     formule: varchar("formule", { length: 2000 }).notNull(),
+    // Nom court, comme dans Gestor : V01 pour la variation du jour, C01 pour le cumul (migration 0024).
+    nomCourt: int("nom_court").notNull(),
     // Remise à zéro du cumul : SEMAINE, MOIS ou ANNEE.
     remiseCumul: varchar("remise_cumul", { length: 8 }).notNull().default("MOIS"),
     // Code d'un événement soumis aux droits : le cumul part de son droit aux congés et court sur sa période.
@@ -835,6 +837,8 @@ export const compteurs = pgTable(
     check("compteurs_unite_valide", sql`${table.unite} IN ('minutes', 'heures', 'jours', 'nombre', 'pourcentage')`),
     check("compteurs_version_positive", sql`${table.version} >= 1`),
     uniqueIndex("compteurs_numero_pack_idx").on(table.numeroPack),
+    uniqueIndex("compteurs_nom_court_idx").on(table.nomCourt),
+    check("compteurs_nom_court_valide", sql`${table.nomCourt} BETWEEN 1 AND ${sql.raw(String(NOM_COURT_MAX))}`),
     check("compteurs_numero_pack_valide", sql`${table.numeroPack} IS NULL OR ${table.numeroPack} BETWEEN 1 AND 99`),
     check("compteurs_famille_valide", sql`${table.famille} IS NULL OR ${table.famille} IN (${listeSql(FAMILLES_COMPTEUR)})`),
     check("compteurs_a_adapter_inactif", sql`NOT (${table.estAAdapter} AND ${table.estActif})`),

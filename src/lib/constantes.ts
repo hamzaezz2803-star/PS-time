@@ -367,16 +367,17 @@ export const LONGUEUR_MAX_DESCRIPTION_COMPTEUR = 500;
  * Pack standard des compteurs (d'après la « Description des compteurs du Pack-Easy » de Gestor) :
  * inséré désactivé à l'installation par la migration 0007. Familles pour le regroupement à l'écran.
  */
-export const FAMILLES_COMPTEUR = ["presence", "absences", "heures_sup", "conges", "autres"] as const;
+export const FAMILLES_COMPTEUR = ["theorique", "presence", "debit_credit", "absences", "heures_sup", "conges", "autres"] as const;
+/** Nom court d'un compteur (V01 pour la variation, C01 pour le cumul, comme dans Gestor) : numéro de 1 à 999. */
+export const NOM_COURT_MAX = 999;
 /** Remise à zéro du cumul (C) d'un compteur : chaque semaine (lundi), chaque mois ou chaque année. */
 export const REMISES_CUMUL = ["SEMAINE", "MOIS", "ANNEE"] as const;
 /** Travail de nuit (Code du travail marocain, art. 172 : de 21 h à 6 h), en minutes depuis minuit. */
 export const NUIT_DEBUT_MINUTES = 21 * 60;
 export const NUIT_FIN_MINUTES = 6 * 60;
 export const CHEMIN_DETAIL_JOUR = "/presence/detail-jour";
-/** Détail jour : pointages affichés au plus, et longueurs d'historique proposées (jours). */
+/** Détail jour : pointages affichés au plus. */
 export const DETAIL_POINTAGES_MAX = 200;
-export const DUREES_HISTORIQUE = [7, 14, 30] as const;
 /** Rapport des présences (horaire dynamique) : chemins, période par défaut et maximale, lignes au plus. */
 export const CHEMIN_RAPPORT_PRESENCES = "/programme/rapport-presences";
 /**

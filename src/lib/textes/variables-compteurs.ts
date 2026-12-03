@@ -13,6 +13,10 @@ export const TEXTES_VARIABLES: Record<NomVariable, { libelle: string; regle: str
     libelle: "Travaillé de la semaine avant ce jour",
     regle: "Durées travaillées connues du lundi à la veille. Sert aux seuils de la semaine (ex. heures au-delà de 44 h).",
   },
+  DEBIT_CREDIT_VEILLE_MIN: {
+    libelle: "Débit / crédit de la veille",
+    regle: "Travaillé moins prévu de la veille ; inconnu si l'un des deux l'est.",
+  },
   RETARD_MIN: { libelle: "Retard", regle: "Premier pointage après le début de la première plage fixe : l'écart, sinon 0." },
   AVANCE_MIN: { libelle: "Avance", regle: "Premier pointage avant le début de la première plage fixe : l'écart, sinon 0." },
   DEPART_ANTICIPE_MIN: { libelle: "Départ anticipé", regle: "Dernier pointage avant la fin de la dernière plage fixe : l'écart, sinon 0." },

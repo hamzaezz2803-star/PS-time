@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, max, sql } from "drizzle-orm";
 import { FAMILLES_COMPTEUR, LIMITE_COMPTEURS, REMISES_CUMUL } from "@/lib/constantes";
 import type { DefinitionCompteur } from "@/lib/metier/compteurs/calcul";
 import { changeLaVersion, resteAAdapter, type UniteCompteur } from "@/lib/metier/compteurs/format";
@@ -15,6 +15,7 @@ const colonnes = {
   id: compteurs.id,
   code: compteurs.code,
   nom: compteurs.libelle,
+  nomCourt: compteurs.nomCourt,
   formule: compteurs.formule,
   remiseCumul: compteurs.remiseCumul,
   departDroit: compteurs.departDroit,
@@ -55,6 +56,7 @@ const versCompteur = (ligne: LigneCompteur): Compteur => ({
   id: ligne.id,
   code: ligne.code,
   nom: ligne.nom,
+  nomCourt: ligne.nomCourt,
   formule: ligne.formule,
   description: ligne.description,
   estActif: ligne.estActif,
@@ -69,7 +71,7 @@ const versCompteur = (ligne: LigneCompteur): Compteur => ({
 
 /** Compteurs triés par libellé. */
 export async function listerCompteurs(): Promise<Compteur[]> {
-  const lignes = await obtenirBase().select(colonnes).from(compteurs).orderBy(asc(compteurs.libelle)).limit(LIMITE_COMPTEURS);
+  const lignes = await obtenirBase().select(colonnes).from(compteurs).orderBy(asc(compteurs.nomCourt)).limit(LIMITE_COMPTEURS);
   return lignes.map(versCompteur);
 }
 
@@ -81,7 +83,7 @@ export async function formuleDuCompteur(id: string): Promise<Pick<Compteur, "for
 
 /** Compteurs actifs, prêts à être calculés. */
 export async function listerCompteursActifs(): Promise<(DefinitionCompteur & Compteur)[]> {
-  const lignes = await obtenirBase().select(colonnes).from(compteurs).where(eq(compteurs.estActif, true)).orderBy(asc(compteurs.libelle)).limit(LIMITE_COMPTEURS);
+  const lignes = await obtenirBase().select(colonnes).from(compteurs).where(eq(compteurs.estActif, true)).orderBy(asc(compteurs.nomCourt)).limit(LIMITE_COMPTEURS);
   return lignes.map(versCompteur);
 }
 
@@ -121,7 +123,10 @@ export async function enregistrerCompteur(id: string | null, donnees: DonneesCom
       const champs = { libelle: donnees.libelle, description: donnees.description, estActif: donnees.estActif, ...champsVersion(donnees), modifiePar: auteurId };
       if (!id) {
         const nouvelId = crypto.randomUUID();
-        await transaction.insert(compteurs).values({ id: nouvelId, code: donnees.code, ...champs, version: 1, creePar: auteurId });
+        // Nom court suivant (V30, C30...) : la table est verrouillée pour que deux créations ne prennent pas le même.
+        await transaction.execute(sql`LOCK TABLE ${compteurs} IN SHARE ROW EXCLUSIVE MODE`);
+        const [{ dernier }] = await transaction.select({ dernier: max(compteurs.nomCourt) }).from(compteurs);
+        await transaction.insert(compteurs).values({ id: nouvelId, code: donnees.code, nomCourt: (dernier ?? 0) + 1, ...champs, version: 1, creePar: auteurId });
         await transaction.insert(compteursVersions).values({ compteurId: nouvelId, version: 1, ...champsVersion(donnees), modifiePar: auteurId });
         return { ok: true, id: nouvelId, version: 1 };
       }

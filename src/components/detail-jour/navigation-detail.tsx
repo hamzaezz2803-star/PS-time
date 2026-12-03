@@ -6,8 +6,8 @@ import { CHEMIN_DETAIL_JOUR } from "@/lib/constantes";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 import { cn } from "@/lib/utils";
 
-/** Sélection affichée : tout l'état de l'écran est dans l'URL (?employe=…&date=…&jours=…). */
-export type SelectionDetail = { employe: string | null; date: string; jours: number };
+/** Sélection affichée : tout l'état de l'écran est dans l'URL (?employe=…&date=…). */
+export type SelectionDetail = { employe: string | null; date: string };
 
 type ContexteNavigation = { selection: SelectionDetail; naviguer: (changements: Partial<SelectionDetail>) => void; enCours: boolean };
 
@@ -29,7 +29,7 @@ export function NavigationDetail({ selection, children }: { selection: Selection
 
   const naviguer = (changements: Partial<SelectionDetail>) => {
     const suivante = { ...selection, ...changements };
-    const parametres = new URLSearchParams({ date: suivante.date, jours: String(suivante.jours) });
+    const parametres = new URLSearchParams({ date: suivante.date });
     if (suivante.employe) parametres.set("employe", suivante.employe);
     demarrer(() => routeur.push(`${CHEMIN_DETAIL_JOUR}?${parametres.toString()}`, { scroll: false }));
   };

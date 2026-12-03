@@ -3,7 +3,6 @@ import "server-only";
 import { and, asc, eq, gte, lt } from "drizzle-orm";
 import { DETAIL_POINTAGES_MAX, FUSEAU_HORAIRE, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
 import { calculerJours, debutDuChargement, type CacheFormules, type Calcul, type ValeurCompteur } from "@/lib/metier/compteurs/calcul";
-import { ajouterJours } from "@/lib/metier/compteurs/periodes";
 import { estJourDeRepos } from "@/lib/metier/compteurs/variables";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
 import { jourDeService } from "@/lib/metier/planning-jour";
@@ -11,8 +10,7 @@ import { messageErreurFormule } from "@/lib/textes/formules";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 import { evenementRetenu } from "@/lib/metier/evenements";
 import type { DetailJour, EvenementDuJour, NombreAffiche, ValeurAffichee } from "@/types";
-import { resumerJour } from "@/lib/metier/resume-jour";
-import { evenementsDuJour, evenementsEnJourneesDeLEmploye } from "./absences";
+import { evenementsDuJour } from "./absences";
 import { obtenirBase } from "./base";
 import { aujourdhuiLocal, chargerJoursService, estJourValide } from "./compteurs-calcul";
 import { chargerContexteEmploye } from "./compteurs-contexte";
@@ -96,24 +94,22 @@ export type ResultatDetailJour = { ok: true; detail: DetailJour } | { ok: false;
 
 /**
  * Détail d'un employé pour une date : identité, horaire prévu et réel, pointages du jour, et pour
- * chaque jour de l'historique (`nombreJours` jours jusqu'à la date) la variation (V) et le
+ * la date la variation (V) et le
  * cumul (C) de chaque compteur actif. Les journées sont lues depuis le plus ancien début de cumul.
  */
-export async function chargerDetailJour(employeId: string, date: string, nombreJours: number): Promise<ResultatDetailJour> {
+export async function chargerDetailJour(employeId: string, date: string): Promise<ResultatDetailJour> {
   if (!estJourValide(date)) return { ok: false, erreur: "date" };
   if (date > aujourdhuiLocal()) return { ok: false, erreur: "futur" };
 
   const [employe, compteurs] = await Promise.all([employeDuDetail(employeId), listerCompteursActifs()]);
   if (!employe) return { ok: false, erreur: "employe" };
 
-  const debutHistorique = ajouterJours(date, -(nombreJours - 1));
-  const debut = debutDuChargement(compteurs, debutHistorique, JOURS_DROIT_MAX);
+  const debut = debutDuChargement(compteurs, date, JOURS_DROIT_MAX);
   const fin = date;
-  const [chargement, pointagesJour, evenementsJour, evenementsPeriode, contexteEmploye] = await Promise.all([
+  const [chargement, pointagesJour, evenementsJour, contexteEmploye] = await Promise.all([
     chargerJoursService(employeId, debut, fin),
     pointagesDuJour(employe, date),
     evenementsDuJour(employeId, date),
-    evenementsEnJourneesDeLEmploye(employeId, debut, fin),
     chargerContexteEmploye(employeId, debut, fin, aujourdhuiLocal()),
   ]);
   if (!chargement.ok) return { ok: false, erreur: chargement.erreur === "employe" ? "employe" : "date" };
@@ -121,12 +117,8 @@ export async function chargerDetailJour(employeId: string, date: string, nombreJ
   // Événements et droits aux congés de l'employé : variables JOURS_, MIN_, PRIS_, SOLDE_ des formules.
   const { contexte } = contexteEmploye;
   const joursCalcul = contexteEmploye.avecEvenements(chargement.jours);
-  // Chaque jour de l'historique : résumé, puis V et C de chaque compteur.
-  const calcules = calculerJours(compteurs, joursCalcul, debutHistorique, cache, contexte);
-  const parJour = new Map(calcules.map((calcule) => [calcule.jour, calcule.valeurs]));
-  const jours = chargement.jours
-    .filter((jour) => jour.jour >= debutHistorique)
-    .map((jour) => ({ ...resumerJour(jour, evenementsPeriode), valeurs: (parJour.get(jour.jour) ?? []).map(versAffichee) }));
+  // V et C de chaque compteur pour la date.
+  const valeurs = (calculerJours(compteurs, joursCalcul, date, cache, contexte).at(-1)?.valeurs ?? []).map(versAffichee);
   const jourDetail = chargement.jours.find((jour) => jour.jour === date);
   const tries = jourDetail ? [...jourDetail.pointages].sort((a, b) => a - b) : [];
 
@@ -149,8 +141,7 @@ export async function chargerDetailJour(employeId: string, date: string, nombreJ
       pointages: pointagesJour,
       evenements: validerEvenements(evenementsJour, tries.length > 0, jourDetail ? estJourDeRepos(jourDetail) : false),
       compteurs,
-      jours,
-      debutHistorique,
+      valeurs,
     },
   };
 }

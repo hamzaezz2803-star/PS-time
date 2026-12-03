@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { changeLaVersion, formaterMinutes, formaterValeur, resteAAdapter, type ChampsVersion } from "./format.ts";
+import { changeLaVersion, formaterMinutes, formaterValeur, nomCourt, resteAAdapter, type ChampsVersion } from "./format.ts";
 
 describe("affichage des valeurs", () => {
   it("écrit les minutes en heures et minutes", () => {
@@ -18,6 +18,14 @@ describe("affichage des valeurs", () => {
     assert.equal(formaterValeur(85.257, "pourcentage"), "85,26 %");
     assert.equal(formaterValeur(12, "nombre"), "12");
     assert.equal(formaterValeur(125, "minutes"), "2h 05");
+  });
+});
+
+describe("nom court", () => {
+  it("écrit V01 pour la variation et C01 pour le cumul", () => {
+    assert.equal(nomCourt(1, "V"), "V01");
+    assert.equal(nomCourt(12, "C"), "C12");
+    assert.equal(nomCourt(105, "V"), "V105");
   });
 });
 

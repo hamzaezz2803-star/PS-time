@@ -296,6 +296,8 @@ export type Compteur = {
   code: string;
   /** Libellé (sert aussi de nom dans la liste commune). */
   nom: string;
+  /** Nom court : V01 (variation du jour) et C01 (cumul) pour 1. */
+  nomCourt: number;
   /** Formule de la variation du jour (V). */
   formule: string;
   /** Remise à zéro du cumul (C). */
@@ -341,9 +343,6 @@ export type NombreAffiche = { valeur: number | null; message: string | null };
 /** Variation du jour (V) et cumul (C) d'un compteur, prêts à afficher ; `debutCumul` : premier jour du cumul. */
 export type ValeurAffichee = { idCompteur: string; variation: NombreAffiche; cumul: NombreAffiche; debutCumul: string | null };
 
-/** Un jour du Détail jour : résumé (horaire, entrée, sortie, événement retenu), V et C des compteurs. */
-export type JourDetail = import("@/lib/metier/resume-jour").ResumeJour & { valeurs: ValeurAffichee[] };
-
 /** Tout ce que montre l'écran Détail jour pour un employé et une date. */
 export type DetailJour = {
   date: string;
@@ -376,10 +375,8 @@ export type DetailJour = {
   /** Absences et événements de l'employé ce jour-là. */
   evenements: EvenementDuJour[];
   compteurs: Compteur[];
-  /** Chaque jour de l'historique, du plus ancien à la date affichée (comprise). */
-  jours: JourDetail[];
-  /** Premier jour de l'historique. */
-  debutHistorique: string;
+  /** Variation (V) et cumul (C) de chaque compteur actif à la date. */
+  valeurs: ValeurAffichee[];
 };
 
 /** Ligne du Rapport des présences : premier pointage d'un employé un jour donné, et horaire reconnu. */
