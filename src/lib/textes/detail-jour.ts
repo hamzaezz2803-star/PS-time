@@ -83,6 +83,7 @@ export const TEXTES_DETAIL_JOUR = {
     jusquA: (date: string) => `jours écoulés jusqu'au ${date}`,
     aucunPourPeriode: "Aucun compteur pour cette période.",
     nonCalculable: "Non calculable",
+    raisons: { sans_droit: "Aucun droit aux congés ce jour-là", sans_donnee: "Aucune donnée" },
     egalVeille: "Comme la veille",
     ecartVeille: (ecart: string, hausse: boolean) => `${hausse ? "+" : "−"}${ecart} par rapport à la veille`,
     tendance: (libelle: string) => `Tendance sur 7 jours de ${libelle}`,

@@ -10,7 +10,7 @@ import { codesDesEvenements } from "@/lib/metier/compteurs/variables-evenements"
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { peutAcceder } from "@/lib/metier/droits";
 import { TEXTES_COMPTEURS as textes } from "@/lib/textes/compteurs";
-import { erreurFormule, validerCompteur } from "@/lib/validation/compteur";
+import { erreurDepart, erreurFormule, validerCompteur } from "@/lib/validation/compteur";
 import type { EtatFormulaire, VersionCompteur } from "@/types";
 
 const identifiant = z.uuid();
@@ -74,7 +74,8 @@ export async function changerEtatCompteur(id: string, estActif: boolean): Promis
     if (estActif) {
       const [compteur, liste] = await Promise.all([formuleDuCompteur(analyse.data), listerCodesCompteurs()]);
       if (!compteur) return { message: textes.introuvable };
-      const erreur = erreurFormule(compteur.formule, compteur.periodicites, codesDesEvenements(liste));
+      const codes = codesDesEvenements(liste);
+      const erreur = erreurFormule(compteur.formule, codes) ?? erreurDepart(compteur.departDroit, codes);
       if (erreur) return { message: textes.standard.formuleIncomplete(erreur) };
     }
     const resultat = await changerEtatEnBase(analyse.data, estActif, auteur.id);
