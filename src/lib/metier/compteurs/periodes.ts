@@ -1,15 +1,12 @@
 /**
- * Périodes des compteurs : le jour, la semaine (lundi → dimanche) et le mois qui contiennent une
- * date, limités aux jours écoulés (jamais au-delà d'aujourd'hui). Jours du calendrier AAAA-MM-JJ,
- * sans effet de fuseau. Fonctions pures, testées dans periodes.test.ts.
+ * Jours du calendrier des compteurs (AAAA-MM-JJ, sans effet de fuseau) : décalage, semaine
+ * (lundi → dimanche), mois, et début du cumul selon sa remise à zéro. Fonctions pures, testées
+ * dans compteurs.test.ts.
  */
+import type { REMISES_CUMUL } from "../../constantes.ts";
 import { jourDeSemaine } from "../programme.ts";
 
-export const PERIODICITES = ["JOUR", "SEMAINE", "MOIS"] as const;
-export type Periodicite = (typeof PERIODICITES)[number];
-
-/** Période complète (`debut`, `fin`) et partie déjà écoulée (`debut` → `finCalcul`). */
-export type Periode = { periodicite: Periodicite; debut: string; fin: string; finCalcul: string };
+export type RemiseCumul = (typeof REMISES_CUMUL)[number];
 
 const versDate = (jour: string) => new Date(`${jour}T12:00:00Z`);
 const versJour = (date: Date) => date.toISOString().slice(0, 10);
@@ -41,18 +38,9 @@ export function moisDe(jour: string): { debut: string; fin: string } {
   return { debut: `${jour.slice(0, 7)}-01`, fin: versJour(dernier) };
 }
 
-/**
- * Jour, semaine et mois contenant `date`, chacun calculé jusqu'à `aujourdhui` au plus.
- * Une date future ne donne aucune période (rien n'est calculé à l'avance).
- */
-export function periodesDeLaDate(date: string, aujourdhui: string): Periode[] {
-  if (date > aujourdhui) return [];
-  const borne = (fin: string) => (fin < aujourdhui ? fin : aujourdhui);
-  const semaine = semaineDe(date);
-  const mois = moisDe(date);
-  return [
-    { periodicite: "JOUR", debut: date, fin: date, finCalcul: date },
-    { periodicite: "SEMAINE", ...semaine, finCalcul: borne(semaine.fin) },
-    { periodicite: "MOIS", ...mois, finCalcul: borne(mois.fin) },
-  ];
+/** Premier jour du cumul qui contient `jour` : lundi, 1er du mois ou 1er janvier. */
+export function debutDuCumul(jour: string, remise: RemiseCumul): string {
+  if (remise === "SEMAINE") return semaineDe(jour).debut;
+  if (remise === "MOIS") return moisDe(jour).debut;
+  return `${jour.slice(0, 4)}-01-01`;
 }
