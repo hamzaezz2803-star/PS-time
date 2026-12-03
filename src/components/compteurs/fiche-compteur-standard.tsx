@@ -4,7 +4,6 @@ import { TriangleAlert } from "lucide-react";
 import { Bouton } from "@/components/ui/bouton";
 import { Pastille } from "@/components/ui/pastille";
 import { TEXTES_COMPTEURS as textes } from "@/lib/textes/compteurs";
-import { TEXTES_PERIODICITES } from "@/lib/textes/variables-compteurs";
 import type { Compteur, FichePackCompteur } from "@/types";
 import { useErreurFormule } from "./etat-compteur";
 import { ExplicationStandard } from "./explication-standard";
@@ -22,9 +21,7 @@ export function FicheCompteurStandard({ compteur, fiche, onFermer }: { compteur:
         {compteur.description && <p className="text-base text-texte">{compteur.description}</p>}
         <div className="flex flex-wrap gap-1.5">
           <Pastille ton="info">{textes.standard.familles[fiche.famille]}</Pastille>
-          {compteur.periodicites.map((periodicite) => (
-            <Pastille key={periodicite} ton="neutre">{TEXTES_PERIODICITES[periodicite]}</Pastille>
-          ))}
+          <Pastille ton="neutre">{textes.cumul(compteur.remiseCumul, compteur.departDroit)}</Pastille>
           <Pastille ton="neutre">{textes.unitesCourtes[compteur.unite]}</Pastille>
         </div>
         <div className="flex flex-col gap-1">

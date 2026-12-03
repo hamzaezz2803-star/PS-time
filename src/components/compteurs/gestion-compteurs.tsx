@@ -5,9 +5,9 @@ import { Gauge, Lock } from "lucide-react";
 import { supprimerCompteur } from "@/app/(connecte)/presence/compteurs/actions";
 import { GestionListe, type ColonneListe } from "@/components/liste/gestion-liste";
 import { Pastille } from "@/components/ui/pastille";
-import { PERIODICITES, type Periodicite } from "@/lib/metier/compteurs/periodes";
+import { REMISES_CUMUL } from "@/lib/constantes";
+import type { RemiseCumul } from "@/lib/metier/compteurs/periodes";
 import { TEXTES_COMPTEURS as textes } from "@/lib/textes/compteurs";
-import { TEXTES_PERIODICITES } from "@/lib/textes/variables-compteurs";
 import type { Compteur } from "@/types";
 import { BoutonFiltre } from "./bouton-filtre";
 import { EtatCompteur } from "./etat-compteur";
@@ -36,14 +36,8 @@ const COLONNES: ColonneListe<Compteur>[] = [
     ),
   },
   {
-    titre: textes.colonnes.periodicites,
-    rendu: (compteur) => (
-      <span className="flex flex-wrap gap-1">
-        {compteur.periodicites.map((periodicite) => (
-          <Pastille key={periodicite} ton="neutre">{TEXTES_PERIODICITES[periodicite]}</Pastille>
-        ))}
-      </span>
-    ),
+    titre: textes.colonnes.cumul,
+    rendu: (compteur) => <Pastille ton="neutre">{textes.cumul(compteur.remiseCumul, compteur.departDroit)}</Pastille>,
   },
   { titre: textes.colonnes.unite, estSecondaire: true, rendu: (compteur) => textes.unitesCourtes[compteur.unite] },
   { titre: textes.colonnes.etat, rendu: (compteur) => <EtatCompteur compteur={compteur} /> },
@@ -51,16 +45,16 @@ const COLONNES: ColonneListe<Compteur>[] = [
 
 /**
  * Tous les compteurs dans une seule liste : les standards (fixes : consultés, activés ou désactivés)
- * et ceux créés par le client (« Nouveau compteur »). Filtres type, périodicité et état.
+ * et ceux créés par le client (« Nouveau compteur »). Filtres type, cumul et état.
  */
 export function GestionCompteurs({ compteurs }: { compteurs: Compteur[] }) {
   const [type, setType] = useState<FiltreType>("tous");
-  const [periodicite, setPeriodicite] = useState<Periodicite | null>(null);
+  const [remise, setRemise] = useState<RemiseCumul | null>(null);
   const [filtreEtat, setFiltreEtat] = useState<FiltreEtat>("tous");
   const visibles = trier(compteurs).filter(
     (compteur) =>
       (type === "tous" || estStandard(compteur) === (type === "standards")) &&
-      (!periodicite || compteur.periodicites.includes(periodicite)) &&
+      (!remise || compteur.remiseCumul === remise) &&
       (filtreEtat === "tous" || compteur.estActif === (filtreEtat === "actifs")),
   );
 
@@ -73,10 +67,10 @@ export function GestionCompteurs({ compteurs }: { compteurs: Compteur[] }) {
               <BoutonFiltre key={valeur} estChoisi={type === valeur} onClick={() => setType(valeur)}>{textes.filtres.types[valeur]}</BoutonFiltre>
             ))}
           </div>
-          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-canevas p-1" role="group" aria-label={textes.filtres.periodicite}>
-            <BoutonFiltre estChoisi={periodicite === null} onClick={() => setPeriodicite(null)}>{textes.filtres.toutes}</BoutonFiltre>
-            {PERIODICITES.map((valeur) => (
-              <BoutonFiltre key={valeur} estChoisi={periodicite === valeur} onClick={() => setPeriodicite(valeur)}>{TEXTES_PERIODICITES[valeur]}</BoutonFiltre>
+          <div className="flex flex-wrap items-center gap-1 rounded-lg bg-canevas p-1" role="group" aria-label={textes.filtres.cumul}>
+            <BoutonFiltre estChoisi={remise === null} onClick={() => setRemise(null)}>{textes.filtres.toutes}</BoutonFiltre>
+            {REMISES_CUMUL.map((valeur) => (
+              <BoutonFiltre key={valeur} estChoisi={remise === valeur} onClick={() => setRemise(valeur)}>{textes.remises[valeur]}</BoutonFiltre>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-1 rounded-lg bg-canevas p-1" role="group" aria-label={textes.filtres.etat}>

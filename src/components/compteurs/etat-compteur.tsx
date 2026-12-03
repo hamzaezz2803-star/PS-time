@@ -5,14 +5,14 @@ import { changerEtatCompteur } from "@/app/(connecte)/presence/compteurs/actions
 import { Interrupteur } from "@/components/ui/interrupteur";
 import { Pastille } from "@/components/ui/pastille";
 import { TEXTES_COMPTEURS as textes } from "@/lib/textes/compteurs";
-import { erreurFormule } from "@/lib/validation/compteur";
+import { erreurDepart, erreurFormule } from "@/lib/validation/compteur";
 import type { Compteur } from "@/types";
 import { useCodesEvenements } from "./contexte-codes";
 
 /** Erreur de la formule avec les événements actuels (ex. JOURS_MAL sans événement MAL), ou null. */
 export function useErreurFormule(compteur: Compteur): string | null {
   const { codes } = useCodesEvenements();
-  return compteur.estAAdapter ? null : erreurFormule(compteur.formule, compteur.periodicites, codes);
+  return compteur.estAAdapter ? null : (erreurFormule(compteur.formule, codes) ?? erreurDepart(compteur.departDroit, codes));
 }
 
 /** État d'un compteur : interrupteur, ou étiquette tant que sa formule ne peut pas être calculée. */
