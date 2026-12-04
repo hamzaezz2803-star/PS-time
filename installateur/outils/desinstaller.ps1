@@ -1,4 +1,4 @@
-# Désinstallation de PS Time, lancée par le désinstalleur Windows avant la suppression des fichiers.
+﻿# Désinstallation de PS Time, lancée par le désinstalleur Windows avant la suppression des fichiers.
 # Retire le démarrage automatique, le service PostgreSQL, le pare-feu et le certificat de confiance.
 # Les DONNÉES sont gardées dans %ProgramData%\PS Time (base, configuration, sauvegardes, journaux) :
 # une réinstallation les retrouve. Pour tout effacer, supprimer ce dossier à la main.

@@ -1,4 +1,4 @@
-# Fonctions partagées par installer.ps1, arreter.ps1 et desinstaller.ps1 (PS Time installé sur Windows).
+﻿# Fonctions partagées par installer.ps1, arreter.ps1 et desinstaller.ps1 (PS Time installé sur Windows).
 # Compatible Windows PowerShell 5.1 (présent sur tout Windows 10 et 11). Aucun secret n'est affiché.
 
 $App = Split-Path -Parent $PSScriptRoot

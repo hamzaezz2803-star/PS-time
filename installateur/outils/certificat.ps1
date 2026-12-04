@@ -1,4 +1,4 @@
-# Certificat HTTPS de l'installation, créé par les outils intégrés à Windows.
+﻿# Certificat HTTPS de l'installation, créé par les outils intégrés à Windows.
 # Une autorité propre à ce PC signe le certificat du serveur, puis sa clé privée est supprimée :
 # elle ne peut plus rien signer. Son certificat public (certificats\autorite.crt) est servi en HTTP
 # sur /certificat-ps-time.crt pour être posé sur les téléphones (plus d'avertissement ensuite).

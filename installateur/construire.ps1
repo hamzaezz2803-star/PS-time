@@ -1,4 +1,4 @@
-# Fabrique PS-Time-Setup-<version>.exe (installateur Windows), sur le PC de développement :
+﻿# Fabrique PS-Time-Setup-<version>.exe (installateur Windows), sur le PC de développement :
 #   .\installateur\construire.ps1
 # Prérequis : npm install, Inno Setup 6 (winget install JRSoftware.InnoSetup), et l'archive officielle
 # PostgreSQL pour Windows dans installateur\telechargements (voir installateur\README.md).
@@ -39,17 +39,42 @@ Etape "Tests de la logique métier"
 & npm.cmd test
 if ($LASTEXITCODE -ne 0) { throw "Les tests échouent : installateur non construit." }
 
-Etape "Construction de l'application (mode autonome)"
-# Base injoignable pendant la construction : aucune donnée du PC de développement (apparence,
-# entreprise...) ne peut être figée dans les pages préconstruites livrées au client.
-$env:PS_TIME_PAQUET = "1"
-$env:DATABASE_URL = "postgres://construction:construction@127.0.0.1:9/construction"
-$env:DATABASE_URL_MIGRATIONS = $env:DATABASE_URL
-$env:BETTER_AUTH_SECRET = "construction-seulement-jamais-utilise-chez-un-client"
-$env:BETTER_AUTH_URL = "https://localhost"
-$env:BETTER_AUTH_TRUSTED_ORIGINS = ""
-& npm.cmd run build
-if ($LASTEXITCODE -ne 0) { throw "Échec de la construction de l'application." }
+Etape "PostgreSQL (programmes seulement, sans pgAdmin ni StackBuilder)"
+$extraction = Join-Path $Telechargements ([IO.Path]::GetFileNameWithoutExtension($ArchivePostgres))
+if (-not (Test-Path (Join-Path $extraction "pgsql\bin\postgres.exe"))) {
+  New-Item -ItemType Directory -Force $extraction | Out-Null
+  & "$env:SystemRoot\System32\tar.exe" -xf $zipPostgres -C $extraction "pgsql/bin" "pgsql/lib" "pgsql/share" "pgsql/server_license.txt" "pgsql/commandlinetools_3rd_party_licenses.txt"
+  if ($LASTEXITCODE -ne 0) { throw "Extraction de PostgreSQL impossible." }
+}
+$binPostgres = Join-Path $extraction "pgsql\bin"
+New-Item -ItemType Directory -Force $Sortie | Out-Null
+
+Etape "Construction de l'application (mode autonome, base vide temporaire)"
+# Les pages préconstruites lisent la base (apparence, entreprise) : une base vide, créée pour
+# l'occasion, garantit qu'aucune donnée du PC de développement n'est livrée au client.
+$baseConstruction = Join-Path $Sortie "base-construction"
+$portConstruction = 55432
+if (Test-Path $baseConstruction) { Remove-Item $baseConstruction -Recurse -Force }
+& (Join-Path $binPostgres "initdb.exe") "--pgdata=$baseConstruction" --username=construction --auth=trust --encoding=UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8 | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Base temporaire impossible à créer." }
+& (Join-Path $binPostgres "pg_ctl.exe") start -D $baseConstruction -o "-p $portConstruction -c listen_addresses=localhost" -w -l (Join-Path $Sortie "base-construction.log") | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Base temporaire impossible à démarrer." }
+try {
+  & (Join-Path $binPostgres "createdb.exe") -h localhost -p $portConstruction -U construction construction
+  $env:PS_TIME_PAQUET = "1"
+  $env:DATABASE_URL = "postgres://construction@localhost:$portConstruction/construction"
+  $env:DATABASE_URL_MIGRATIONS = $env:DATABASE_URL
+  $env:BETTER_AUTH_SECRET = "construction-seulement-jamais-utilise-chez-un-client"
+  $env:BETTER_AUTH_URL = "https://localhost"
+  $env:BETTER_AUTH_TRUSTED_ORIGINS = ""
+  & npm.cmd run db:migrer | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Migrations de la base temporaire en échec." }
+  & npm.cmd run build
+  if ($LASTEXITCODE -ne 0) { throw "Échec de la construction de l'application." }
+} finally {
+  & (Join-Path $binPostgres "pg_ctl.exe") stop -D $baseConstruction -m fast | Out-Null
+  Remove-Item $baseConstruction -Recurse -Force -ErrorAction SilentlyContinue
+}
 
 Etape "Assemblage du paquet"
 if (Test-Path $Paquet) { Remove-Item $Paquet -Recurse -Force }
@@ -86,13 +111,6 @@ Get-ChildItem (Join-Path $Installateur "outils") -File | Where-Object { $_.Name 
   "--outfile=$(Join-Path $outils 'base.mjs')" --log-level=warning
 if ($LASTEXITCODE -ne 0) { throw "Échec de l'empaquetage de base.mjs." }
 
-Etape "PostgreSQL (programmes seulement, sans pgAdmin ni StackBuilder)"
-$extraction = Join-Path $Telechargements ([IO.Path]::GetFileNameWithoutExtension($ArchivePostgres))
-if (-not (Test-Path (Join-Path $extraction "pgsql\bin\postgres.exe"))) {
-  New-Item -ItemType Directory -Force $extraction | Out-Null
-  & "$env:SystemRoot\System32\tar.exe" -xf $zipPostgres -C $extraction "pgsql/bin" "pgsql/lib" "pgsql/share" "pgsql/server_license.txt" "pgsql/commandlinetools_3rd_party_licenses.txt"
-  if ($LASTEXITCODE -ne 0) { throw "Extraction de PostgreSQL impossible." }
-}
 Copier-Dossier (Join-Path $extraction "pgsql") (Join-Path $Paquet "pgsql")
 
 Etape "Installateur PS-Time-Setup-$Version.exe"

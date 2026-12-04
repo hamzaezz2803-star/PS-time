@@ -1,4 +1,4 @@
-# Configuration de PS Time après la copie des fichiers, lancée par PS-Time-Setup.exe (en administrateur).
+﻿# Configuration de PS Time après la copie des fichiers, lancée par PS-Time-Setup.exe (en administrateur).
 #   installer.ps1 -Parametres <fichier.json> -Resultat <fichier.txt>
 # Première installation : base de données, secrets, certificat HTTPS, pare-feu, démarrage automatique.
 # Mise à jour (configuration déjà présente) : sauvegarde de la base, migrations, redémarrage.
@@ -148,6 +148,9 @@ try {
     "Adresse de PS Time : https://$($infos.Adresse)$($infos.Suffixe)",
     "Badgeuses (serveur ADMS) : adresse $($infos.Adresse), port $($infos.PortHttp)",
     "Certificat à poser sur les téléphones : $adresseHttp/certificat-ps-time.crt")
+  # Raccourci du menu Démarrer et du bureau (créé par PS-Time-Setup.exe vers ce fichier).
+  Set-Content -Path (Join-Path $App "PS Time.url") -Encoding ASCII -Value @(
+    "[InternetShortcut]", "URL=https://$($infos.Adresse)$($infos.Suffixe)")
   Noter "PS Time est prêt : https://$($infos.Adresse)$($infos.Suffixe)"
   exit 0
 } catch {

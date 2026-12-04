@@ -1,4 +1,4 @@
-# PostgreSQL installé sur ce PC par PS Time (choix « sur ce PC » de l'installateur).
+﻿# PostgreSQL installé sur ce PC par PS Time (choix « sur ce PC » de l'installateur).
 # Données dans %ProgramData%\PS Time\postgresql, service Windows « PSTimePostgreSQL »
 # (compte NETWORK SERVICE), écoute sur localhost seulement : la base n'est jamais ouverte au réseau.
 # Chargé par installer.ps1 après fonctions.ps1.
