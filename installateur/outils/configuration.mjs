@@ -10,8 +10,8 @@ import { fileURLToPath } from "node:url";
 /** Dossier d'installation (Program Files\PS Time) : ce fichier est dans son sous-dossier « outils ». */
 export const DOSSIER_APPLICATION = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-/** Données de l'installation, gardées à la désinstallation. */
-export const DOSSIER_DONNEES = join(process.env.ProgramData ?? "C:\\ProgramData", "PS Time");
+/** Données de l'installation, gardées à la désinstallation (PS_TIME_DONNEES : autre dossier, pour les essais). */
+export const DOSSIER_DONNEES = process.env.PS_TIME_DONNEES || join(process.env.ProgramData ?? "C:\\ProgramData", "PS Time");
 
 export const FICHIER_CONFIGURATION = join(DOSSIER_DONNEES, "config", "ps-time.env");
 export const DOSSIER_JOURNAUX = join(DOSSIER_DONNEES, "journaux");

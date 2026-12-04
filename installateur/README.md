@@ -1,0 +1,90 @@
+# Installateur Windows de PS Time
+
+`PS-Time-Setup-<version>.exe` installe PS Time sur n'importe quel PC Windows 10 ou 11 (64 bits),
+sans Node.js, npm ni PostgreSQL préinstallés. Le PC devient le serveur : les autres PC, les téléphones
+et les badgeuses l'ouvrent par le réseau local.
+
+## Fabriquer l'installateur (PC de développement)
+
+Une seule fois :
+
+1. `npm install`
+2. Inno Setup 6 : `winget install JRSoftware.InnoSetup`
+3. Archive officielle PostgreSQL pour Windows (binaires, EDB) dans `installateur\telechargements\` :
+   `postgresql-18.7-3-windows-x64-binaries.zip` (https://www.enterprisedb.com/download-postgresql-binaries).
+   Autre version : `.\installateur\construire.ps1 -ArchivePostgres <nom du fichier>`.
+
+Puis, depuis **PowerShell** (pas Git Bash : la construction de Next.js y échoue) :
+
+```powershell
+.\installateur\construire.ps1
+```
+
+Étapes : tests ; construction de Next.js en mode autonome (`output: "standalone"`, seulement avec
+`PS_TIME_PAQUET=1`) contre une **base vide temporaire**, pour qu'aucune donnée du PC de développement
+ne soit figée dans les pages livrées ; assemblage du paquet (application, `node.exe`, migrations,
+outils, PostgreSQL sans pgAdmin ni StackBuilder) ; compilation par Inno Setup.
+Résultat : `installateur\sortie\PS-Time-Setup-<version>.exe` (jamais dans Git). La version est celle de `package.json`.
+
+## Ce que fait l'installateur chez le client
+
+Assistant en français, en administrateur :
+
+1. **Base de données** : PostgreSQL installé sur ce PC (service `PSTimePostgreSQL`, compte NETWORK SERVICE,
+   écoute sur `localhost` seulement, port 5432 ou le suivant libre) **ou** serveur PostgreSQL existant
+   (adresse, port, compte administrateur, SSL). Le compte administrateur sert seulement à créer la base
+   `ps_time` et les comptes `ps_time_proprietaire` et `ps_time_app` (mots de passe aléatoires). Un serveur
+   qui a déjà cette base ou ces comptes est refusé sans rien modifier.
+2. **Adresse** : IP fixe ou nom du PC (vide = adresse actuelle du PC), port HTTPS (443) et HTTP (80).
+   Un port occupé est remplacé par 8443 ou 8080 (ou le suivant libre).
+3. Configuration (`outils\installer.ps1`) : migrations, secrets (`BETTER_AUTH_SECRET` propre au client),
+   **certificat HTTPS** signé par une autorité propre au PC (clé de l'autorité supprimée aussitôt),
+   pare-feu (réseaux privés et d'entreprise seulement), démarrage automatique au démarrage de Windows
+   (tâche planifiée « PS Time », compte LOCAL SERVICE, sans ouverture de session), raccourcis.
+4. Page finale : adresse de PS Time, réglages des badgeuses, lien du certificat pour les téléphones.
+   Premier compte : `pstime` et le mot de passe du jour, comme d'habitude.
+
+| Emplacement | Contenu |
+| --- | --- |
+| `C:\Program Files\PS Time\app` | Application Next.js autonome |
+| `C:\Program Files\PS Time\node`, `pgsql` | Node.js et PostgreSQL |
+| `C:\Program Files\PS Time\outils` | Serveur (`serveur.mjs`, `mandataire.mjs`), base (`base.mjs`), scripts d'installation |
+| `C:\ProgramData\PS Time\config\ps-time.env` | Secrets de l'installation (administrateurs et service seulement) |
+| `C:\ProgramData\PS Time\config\postgres-administrateur.txt` | Superutilisateur PostgreSQL local (administrateurs seulement) |
+| `C:\ProgramData\PS Time\postgresql` | Données PostgreSQL (base sur ce PC) |
+| `C:\ProgramData\PS Time\certificats` | `serveur.pfx` et `autorite.crt` |
+| `C:\ProgramData\PS Time\sauvegardes`, `journaux` | Sauvegardes, `serveur.log` et `installation.log` |
+
+## Réseau
+
+- `serveur.mjs` lance Next.js sur `127.0.0.1:3100` (jamais joignable du réseau), le relance s'il
+  s'arrête, et ouvre deux entrées (`mandataire.mjs`) :
+  - **HTTPS** : toute l'application ;
+  - **HTTP** : seulement `/iclock` (les badgeuses ne font pas de HTTPS) et `/certificat-ps-time.crt` ;
+    le reste est renvoyé vers HTTPS.
+- L'adresse de l'appelant (`x-forwarded-for`) est réécrite par l'entrée : un client ne peut pas la
+  falsifier (contrôle d'adresse privée des badgeuses, limites de tentatives par IP).
+- **Téléphones** : ouvrir `http://<adresse>/certificat-ps-time.crt`, installer le certificat
+  (Android : Paramètres > Sécurité > Installer un certificat > Certificat CA ; iPhone : Réglages >
+  Profil téléchargé, puis Général > Informations > Réglages des certificats > activer la confiance).
+  Ensuite plus d'avertissement, et caméra, position et application installable fonctionnent.
+- Donner au PC une **IP fixe** (réservation dans la box ou le routeur) : le certificat et l'adresse
+  des badgeuses en dépendent.
+
+## Mise à jour et désinstallation
+
+- **Mise à jour** : lancer le nouveau `PS-Time-Setup-<version>.exe`. Il arrête PS Time, remplace
+  l'application, **sauvegarde la base** (`sauvegardes\avant-mise-a-jour-<date>.dump`, `pg_dump`),
+  applique les migrations et relance. Aucune question posée.
+- **Désinstallation** (Paramètres Windows > Applications) : retire le démarrage automatique, le service
+  PostgreSQL, le pare-feu et le certificat de confiance. Les **données sont gardées** dans
+  `C:\ProgramData\PS Time` ; une réinstallation les retrouve. Pour tout effacer, supprimer ce dossier.
+- Restaurer une copie `.dump` : `pg_restore` (dossier `C:\Program Files\PS Time\pgsql\bin`) avec le
+  compte `postgres`, ou Administration > Sauvegarde pour les fichiers `.sql` de PS Time.
+
+## Pas encore fait
+
+- Signature de l'exe (certificat de signature de code) : sans elle, Windows SmartScreen avertit.
+- Renouvellement du certificat HTTPS (valable 820 jours) et changement d'adresse du PC : réinstaller
+  après avoir supprimé `config\ps-time.env` n'est pas une solution (la base existe déjà) ; à outiller.
+- Fabrication automatique par GitHub Actions.

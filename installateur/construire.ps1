@@ -3,7 +3,8 @@
 # Prérequis : npm install, Inno Setup 6 (winget install JRSoftware.InnoSetup), et l'archive officielle
 # PostgreSQL pour Windows dans installateur\telechargements (voir installateur\README.md).
 # Résultat : installateur\sortie\PS-Time-Setup-<version>.exe. Rien de ce dossier ne va dans Git.
-param([string]$ArchivePostgres = "postgresql-18.7-3-windows-x64-binaries.zip")
+#   -SansConstruction : réutilise la dernière construction de Next.js (assemblage seulement).
+param([string]$ArchivePostgres = "postgresql-18.7-3-windows-x64-binaries.zip", [switch]$SansConstruction)
 
 $ErrorActionPreference = "Stop"
 $Projet = Split-Path -Parent $PSScriptRoot
@@ -35,9 +36,11 @@ $iscc = Trouver-Iscc
 $zipPostgres = Join-Path $Telechargements $ArchivePostgres
 if (-not (Test-Path $zipPostgres)) { throw "Archive PostgreSQL manquante : $zipPostgres (voir installateur\README.md)." }
 
-Etape "Tests de la logique métier"
-& npm.cmd test
-if ($LASTEXITCODE -ne 0) { throw "Les tests échouent : installateur non construit." }
+if (-not $SansConstruction) {
+  Etape "Tests de la logique métier"
+  & npm.cmd test
+  if ($LASTEXITCODE -ne 0) { throw "Les tests échouent : installateur non construit." }
+}
 
 Etape "PostgreSQL (programmes seulement, sans pgAdmin ni StackBuilder)"
 $extraction = Join-Path $Telechargements ([IO.Path]::GetFileNameWithoutExtension($ArchivePostgres))
@@ -49,6 +52,7 @@ if (-not (Test-Path (Join-Path $extraction "pgsql\bin\postgres.exe"))) {
 $binPostgres = Join-Path $extraction "pgsql\bin"
 New-Item -ItemType Directory -Force $Sortie | Out-Null
 
+if (-not $SansConstruction) {
 Etape "Construction de l'application (mode autonome, base vide temporaire)"
 # Les pages préconstruites lisent la base (apparence, entreprise) : une base vide, créée pour
 # l'occasion, garantit qu'aucune donnée du PC de développement n'est livrée au client.
@@ -57,7 +61,15 @@ $portConstruction = 55432
 if (Test-Path $baseConstruction) { Remove-Item $baseConstruction -Recurse -Force }
 & (Join-Path $binPostgres "initdb.exe") "--pgdata=$baseConstruction" --username=construction --auth=trust --encoding=UTF8 --locale-provider=builtin --builtin-locale=C.UTF-8 | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Base temporaire impossible à créer." }
-& (Join-Path $binPostgres "pg_ctl.exe") start -D $baseConstruction -o "-p $portConstruction -c listen_addresses=localhost" -w -l (Join-Path $Sortie "base-construction.log") | Out-Null
+# Lancé à part : PostgreSQL garde ouverte la sortie de pg_ctl, qu'on attendrait sans fin.
+Start-Process -FilePath (Join-Path $binPostgres "pg_ctl.exe") -WindowStyle Hidden -ArgumentList @(
+  "start", "-D", "`"$baseConstruction`"", "-o", "`"-p $portConstruction -c listen_addresses=localhost`"",
+  "-l", "`"$(Join-Path $Sortie 'base-construction.log')`"") | Out-Null
+$fin = (Get-Date).AddSeconds(60)
+do {
+  Start-Sleep -Seconds 1
+  & (Join-Path $binPostgres "pg_isready.exe") -h localhost -p $portConstruction -q
+} while ($LASTEXITCODE -ne 0 -and (Get-Date) -lt $fin)
 if ($LASTEXITCODE -ne 0) { throw "Base temporaire impossible à démarrer." }
 try {
   & (Join-Path $binPostgres "createdb.exe") -h localhost -p $portConstruction -U construction construction
@@ -74,6 +86,7 @@ try {
 } finally {
   & (Join-Path $binPostgres "pg_ctl.exe") stop -D $baseConstruction -m fast | Out-Null
   Remove-Item $baseConstruction -Recurse -Force -ErrorAction SilentlyContinue
+}
 }
 
 Etape "Assemblage du paquet"
@@ -98,7 +111,16 @@ Copier-Dossier (Join-Path $Projet "base-de-donnees\migrations") (Join-Path $Paqu
 $node = (Get-Command node.exe).Source
 New-Item -ItemType Directory -Force (Join-Path $Paquet "node") | Out-Null
 Copy-Item $node (Join-Path $Paquet "node\node.exe")
-Copy-Item (Join-Path (Split-Path $node) "LICENSE") (Join-Path $Paquet "node\LICENSE")
+$licenceNode = Join-Path (Split-Path $node) "LICENSE"
+$versionNode = (& $node --version)
+if (Test-Path $licenceNode) {
+  Copy-Item $licenceNode (Join-Path $Paquet "node\LICENSE")
+} else {
+  # L'installateur officiel de Node.js pour Windows ne pose pas ce fichier : renvoi vers le texte de la version.
+  Set-Content -Path (Join-Path $Paquet "node\LICENSE.txt") -Encoding UTF8 -Value @(
+    "Node.js $versionNode : licence MIT (et licences des composants inclus).",
+    "Texte complet : https://github.com/nodejs/node/blob/$versionNode/LICENSE")
+}
 
 $outils = Join-Path $Paquet "outils"
 New-Item -ItemType Directory -Force $outils | Out-Null
