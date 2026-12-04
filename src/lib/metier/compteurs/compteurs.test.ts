@@ -4,7 +4,7 @@ import type { ProfilHoraire } from "../../../types/index.ts";
 import { TEXTES_VARIABLES } from "../../textes/variables-compteurs.ts";
 import { PLAGES_JOURNEE_TYPE } from "../profil-horaire.ts";
 import { calculerJours, debutDuChargement, type CacheFormules, type Calcul, type DefinitionCompteur } from "./calcul.ts";
-import { debutDuCumul, joursEntre, moisDe, semaineDe } from "./periodes.ts";
+import { debutDuCumul, joursEntre, lireJourDuMois, moisDe, semaineDe } from "./periodes.ts";
 import { horaireDuProfil, VARIABLES_COMPTEURS, variablesDuJour, variablesPour, type HorairePrevu, type JourService } from "./variables.ts";
 
 // Données fictives. 08:00-12:00 et 14:00-18:00 fixes (journée type) : 480 minutes prévues.
@@ -29,6 +29,22 @@ describe("périodes", () => {
     assert.equal(debutDuCumul("2026-12-03", "SEMAINE"), "2026-11-30");
     assert.equal(debutDuCumul("2026-12-03", "MOIS"), "2026-12-01");
     assert.equal(debutDuCumul("2026-12-03", "ANNEE"), "2026-01-01");
+  });
+
+  it("début du cumul selon le mois comptable (26 au 25)", () => {
+    assert.equal(debutDuCumul("2026-12-10", "MOIS", 26), "2026-11-26");
+    assert.equal(debutDuCumul("2026-12-25", "MOIS", 26), "2026-11-26");
+    assert.equal(debutDuCumul("2026-12-26", "MOIS", 26), "2026-12-26");
+    assert.equal(debutDuCumul("2027-01-05", "MOIS", 26), "2026-12-26");
+    assert.equal(debutDuCumul("2027-01-20", "ANNEE", 26), "2026-01-26");
+    assert.equal(debutDuCumul("2027-01-26", "ANNEE", 26), "2027-01-26");
+    assert.equal(debutDuCumul("2026-12-03", "SEMAINE", 26), "2026-11-30");
+  });
+
+  it("lit le premier jour du mois comptable saisi", () => {
+    assert.equal(lireJourDuMois("26", 28), 26);
+    assert.equal(lireJourDuMois(" 1 ", 28), 1);
+    assert.deepEqual(["0", "29", "d", "", "2.5", "-3"].map((texte) => lireJourDuMois(texte, 28)), [null, null, null, null, null, null]);
   });
 });
 
@@ -135,6 +151,11 @@ describe("variation et cumul", () => {
     assert.equal(resultat[0].valeurs[0].debutCumul, "2026-11-01");
   });
 
+  it("remet le cumul du mois à zéro au premier jour du mois comptable", () => {
+    const resultat = calculerJours([compteur("PRESENTS", "PRESENT")], jours, "2026-11-16", new Map(), { codes: { evenements: [], droits: [] }, premierJourMois: 17 });
+    assert.deepEqual(resultat.map((j) => [j.valeurs[0].debutCumul, valeur(j.valeurs[0].cumul)]), [["2026-10-17", "sans_donnee"], ["2026-11-17", 1], ["2026-11-17", 2]]);
+  });
+
   it("remet le cumul à zéro au début de la semaine", () => {
     const resultat = calculerJours([compteur("PRESENTS", "PRESENT", "SEMAINE")], jours, "2026-11-15");
     assert.deepEqual(resultat.map((j) => valeur(j.valeurs[0].cumul)), [0, 1, 2, 3]);
@@ -183,5 +204,6 @@ describe("variation et cumul", () => {
     assert.equal(debutDuChargement([compteur("A", "1", "SEMAINE")], "2026-12-03", 366), "2026-11-29");
     assert.equal(debutDuChargement([compteur("A", "1", "ANNEE")], "2026-12-03", 366), "2025-12-31");
     assert.equal(debutDuChargement([compteur("A", "1", "MOIS", "CP")], "2026-12-03", 366), "2025-12-01");
+    assert.equal(debutDuChargement([compteur("A", "1", "MOIS")], "2026-12-03", 366, 26), "2026-11-25");
   });
 });

@@ -69,6 +69,9 @@ export const LONGUEUR_MAX_RC = 40;
 export const LONGUEUR_ICE = 15;
 export const LONGUEUR_MAX_IDENTIFIANT_FISCAL = 15;
 export const LONGUEUR_MAX_NUMERO_CNSS = 15;
+/** Premier jour du mois comptable (1 = mois civil) : 28 au plus, pour exister chaque mois (même contrainte en base). */
+export const PREMIER_JOUR_MOIS_DEFAUT = 1;
+export const PREMIER_JOUR_MOIS_MAX = 28;
 /** Apparence de l'application, choisie par le super administrateur (même liste que la base). */
 export const THEMES = ["bleu", "emeraude", "ocean", "ardoise", "personnalise"] as const;
 export const POLICES = ["hanken", "inter", "source_sans", "atkinson"] as const;

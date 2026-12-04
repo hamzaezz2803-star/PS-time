@@ -17,7 +17,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS } from "../constantes.ts";
+import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS, PREMIER_JOUR_MOIS_MAX } from "../constantes.ts";
 
 /**
  * Schéma de la base. Toute modification passe par une migration :
@@ -1061,7 +1061,8 @@ export const droitsCongesPiecesJointes = pgTable(
 
 /**
  * Informations de l'entreprise cliente (une seule ligne, `est_unique`) : nom, coordonnées,
- * identifiants légaux et logo facultatif. Le logo est le seul élément servi sans session
+ * identifiants légaux, logo facultatif et premier jour du mois comptable (remise à zéro des cumuls
+ * des compteurs du mois et de l'année ; 1 = mois civil). Le logo est le seul élément servi sans session
  * (écran de connexion) ; le reste n'est lu que dans l'application.
  */
 export const entreprise = pgTable(
@@ -1077,6 +1078,7 @@ export const entreprise = pgTable(
     registreCommerce: varchar("registre_commerce", { length: 40 }),
     identifiantFiscal: varchar("identifiant_fiscal", { length: 15 }),
     numeroCnss: varchar("numero_cnss", { length: 15 }),
+    premierJourMois: int("premier_jour_mois").notNull().default(1),
     logoTypeMime: varchar("logo_type_mime", { length: 20 }),
     logoContenu: binaire("logo_contenu"),
     logoTailleOctets: int("logo_taille_octets"),
@@ -1095,6 +1097,7 @@ export const entreprise = pgTable(
     check("entreprise_ice", sql`${table.ice} IS NULL OR ${table.ice} ~ '^[0-9]{15}$'`),
     check("entreprise_identifiant_fiscal", sql`${table.identifiantFiscal} IS NULL OR ${table.identifiantFiscal} ~ '^[0-9]+$'`),
     check("entreprise_numero_cnss", sql`${table.numeroCnss} IS NULL OR ${table.numeroCnss} ~ '^[0-9]+$'`),
+    check("entreprise_premier_jour_mois", sql`${table.premierJourMois} BETWEEN 1 AND ${sql.raw(String(PREMIER_JOUR_MOIS_MAX))}`),
     // Logo : ses quatre colonnes vides ensemble, ou toutes renseignées (format et taille vérifiés).
     check(
       "entreprise_logo",

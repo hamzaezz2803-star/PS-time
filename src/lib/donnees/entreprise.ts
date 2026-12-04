@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cacheLife, cacheTag } from "next/cache";
-import { CHEMIN_LOGO_ENTREPRISE } from "@/lib/constantes";
+import { CHEMIN_LOGO_ENTREPRISE, PREMIER_JOUR_MOIS_DEFAUT } from "@/lib/constantes";
 import { TEXTES_ENTREPRISE } from "@/lib/textes/entreprise";
 import type { DonneesEntreprise } from "@/lib/validation/entreprise";
 import { obtenirBase } from "./base";
@@ -35,6 +35,7 @@ export async function lireEntreprise(): Promise<FicheEntreprise | null> {
       registreCommerce: entreprise.registreCommerce,
       identifiantFiscal: entreprise.identifiantFiscal,
       numeroCnss: entreprise.numeroCnss,
+      premierJourMois: entreprise.premierJourMois,
       logoModifieLe: entreprise.logoModifieLe,
     })
     .from(entreprise)
@@ -42,6 +43,11 @@ export async function lireEntreprise(): Promise<FicheEntreprise | null> {
   if (!ligne) return null;
   const { logoModifieLe, ...donnees } = ligne;
   return { ...donnees, logoVersion: logoModifieLe ? logoModifieLe.getTime() : null };
+}
+
+/** Premier jour du mois comptable (remise à zéro des cumuls des compteurs) ; 1 sans fiche. */
+export async function lirePremierJourMois(): Promise<number> {
+  return (await lireEntreprise())?.premierJourMois ?? PREMIER_JOUR_MOIS_DEFAUT;
 }
 
 /** Logo à afficher (connexion, barre de navigation), ou null s'il n'y en a pas. Base injoignable : pas de logo. */

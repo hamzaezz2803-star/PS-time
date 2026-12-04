@@ -12,6 +12,7 @@ export const TEXTES_ENTREPRISE = {
     logo: "Logo",
     identite: "Identité et coordonnées",
     legal: "Identifiants légaux",
+    moisComptable: "Mois comptable",
   },
   champs: {
     nom: "Nom de l'entreprise",
@@ -22,7 +23,10 @@ export const TEXTES_ENTREPRISE = {
     registreCommerce: "Registre de commerce (RC)",
     identifiantFiscal: "Identifiant fiscal (IF)",
     numeroCnss: "N° d'affiliation CNSS",
+    premierJourMois: "Premier jour du mois comptable",
   },
+  /** Choix du premier jour : la période qu'il donne (1 = mois civil). */
+  periodeMois: (jour: number) => (jour === 1 ? "1 (du 1er à la fin du mois)" : `${jour} (du ${jour} au ${jour - 1})`),
   logo: {
     libelle: "Logo de l'entreprise",
     aucun: "Aucun logo",
@@ -46,6 +50,7 @@ export const TEXTES_ENTREPRISE = {
     registreCommerceTropLong: "Ce numéro de registre de commerce est trop long.",
     identifiantFiscalInvalide: "L'identifiant fiscal ne contient que des chiffres (15 au plus).",
     numeroCnssInvalide: "Le numéro CNSS ne contient que des chiffres (15 au plus).",
+    premierJourMoisInvalide: "Choisissez un jour entre 1 et 28.",
     logoFormat: "Le logo doit être une image JPEG, PNG ou WebP.",
     logoTaille: "Le logo est trop lourd, même après réduction. Choisissez une image plus simple.",
     logoLecture: "Impossible de lire cette image. Choisissez un fichier JPEG, PNG ou WebP.",

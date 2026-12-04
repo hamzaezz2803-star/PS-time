@@ -15,6 +15,7 @@ import { obtenirBase } from "./base";
 import { aujourdhuiLocal, chargerJoursService, estJourValide } from "./compteurs-calcul";
 import { chargerContexteEmploye } from "./compteurs-contexte";
 import { listerCompteursActifs } from "./compteurs";
+import { lirePremierJourMois } from "./entreprise";
 import { chargerPlanning, evaluerPointages } from "./planning";
 import { departements, employes, photosPointages, pointages } from "./schema";
 
@@ -101,10 +102,10 @@ export async function chargerDetailJour(employeId: string, date: string): Promis
   if (!estJourValide(date)) return { ok: false, erreur: "date" };
   if (date > aujourdhuiLocal()) return { ok: false, erreur: "futur" };
 
-  const [employe, compteurs] = await Promise.all([employeDuDetail(employeId), listerCompteursActifs()]);
+  const [employe, compteurs, premierJourMois] = await Promise.all([employeDuDetail(employeId), listerCompteursActifs(), lirePremierJourMois()]);
   if (!employe) return { ok: false, erreur: "employe" };
 
-  const debut = debutDuChargement(compteurs, date, JOURS_DROIT_MAX);
+  const debut = debutDuChargement(compteurs, date, JOURS_DROIT_MAX, premierJourMois);
   const fin = date;
   const [chargement, pointagesJour, evenementsJour, contexteEmploye] = await Promise.all([
     chargerJoursService(employeId, debut, fin),
@@ -115,7 +116,7 @@ export async function chargerDetailJour(employeId: string, date: string): Promis
   if (!chargement.ok) return { ok: false, erreur: chargement.erreur === "employe" ? "employe" : "date" };
 
   // Événements et droits aux congés de l'employé : variables JOURS_, MIN_, PRIS_, SOLDE_ des formules.
-  const { contexte } = contexteEmploye;
+  const contexte = { ...contexteEmploye.contexte, premierJourMois };
   const joursCalcul = contexteEmploye.avecEvenements(chargement.jours);
   // V et C de chaque compteur pour la date.
   const valeurs = (calculerJours(compteurs, joursCalcul, date, cache, contexte).at(-1)?.valeurs ?? []).map(versAffichee);

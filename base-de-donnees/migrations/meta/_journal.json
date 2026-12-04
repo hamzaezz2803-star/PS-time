@@ -176,6 +176,13 @@
       "when": 1796299594278,
       "tag": "0024_compteurs_nom_court",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796307310109,
+      "tag": "0025_entreprise_premier_jour_mois",
+      "breakpoints": true
     }
   ]
 }

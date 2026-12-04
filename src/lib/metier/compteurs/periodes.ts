@@ -1,6 +1,7 @@
 /**
  * Jours du calendrier des compteurs (AAAA-MM-JJ, sans effet de fuseau) : décalage, semaine
- * (lundi → dimanche), mois, et début du cumul selon sa remise à zéro. Fonctions pures, testées
+ * (lundi → dimanche), mois, et début du cumul selon sa remise à zéro (mois et année comptables
+ * qui commencent au premier jour du mois comptable de l'entreprise). Fonctions pures, testées
  * dans compteurs.test.ts.
  */
 import type { REMISES_CUMUL } from "../../constantes.ts";
@@ -38,9 +39,30 @@ export function moisDe(jour: string): { debut: string; fin: string } {
   return { debut: `${jour.slice(0, 7)}-01`, fin: versJour(dernier) };
 }
 
-/** Premier jour du cumul qui contient `jour` : lundi, 1er du mois ou 1er janvier. */
-export function debutDuCumul(jour: string, remise: RemiseCumul): string {
+/** Premier jour du mois comptable saisi (« 26 ») : un entier de 1 à `maximum`, sinon null. */
+export function lireJourDuMois(texte: string, maximum: number): number | null {
+  if (!/^[0-9]{1,2}$/.test(texte.trim())) return null;
+  const jour = Number(texte.trim());
+  return jour >= 1 && jour <= maximum ? jour : null;
+}
+
+const deuxChiffres = (nombre: number) => String(nombre).padStart(2, "0");
+
+/**
+ * Premier jour du cumul qui contient `jour` : lundi ; pour le mois, le `premierJourMois` du mois
+ * (ou du mois précédent s'il n'est pas encore atteint) ; pour l'année, le `premierJourMois` de
+ * janvier (ou de janvier précédent). Avec 1 : 1er du mois et 1er janvier.
+ */
+export function debutDuCumul(jour: string, remise: RemiseCumul, premierJourMois = 1): string {
   if (remise === "SEMAINE") return semaineDe(jour).debut;
-  if (remise === "MOIS") return moisDe(jour).debut;
-  return `${jour.slice(0, 4)}-01-01`;
+  const annee = Number(jour.slice(0, 4));
+  const quantieme = deuxChiffres(premierJourMois);
+  if (remise === "ANNEE") {
+    const debut = `${annee}-01-${quantieme}`;
+    return jour >= debut ? debut : `${annee - 1}-01-${quantieme}`;
+  }
+  const debut = `${jour.slice(0, 7)}-${quantieme}`;
+  if (jour >= debut) return debut;
+  const mois = Number(jour.slice(5, 7));
+  return mois === 1 ? `${annee - 1}-12-${quantieme}` : `${annee}-${deuxChiffres(mois - 1)}-${quantieme}`;
 }

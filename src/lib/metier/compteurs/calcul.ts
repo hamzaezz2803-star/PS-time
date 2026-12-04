@@ -15,12 +15,14 @@ export type DroitDuJour = { debut: string; acquis: number };
 /**
  * Ce que le calcul doit connaître en plus des journées : les codes d'événements (variables
  * JOURS_, MIN_, PRIS_, SOLDE_), l'état des droits aux congés à une date (PRIS_ et SOLDE_) et le
- * droit d'un événement qui couvre une date (départ du cumul).
+ * droit d'un événement qui couvre une date (départ du cumul), et le premier jour du mois
+ * comptable (remise à zéro des cumuls du mois et de l'année ; 1 par défaut).
  */
 export type ContexteCalcul = {
   codes: CodesCompteurs;
   droitsAu?: (jour: string) => ValeursVariables;
   droitAu?: (code: string, jour: string) => DroitDuJour | null;
+  premierJourMois?: number;
 };
 const SANS_CONTEXTE: ContexteCalcul = { codes: AUCUN_CODE };
 
@@ -89,7 +91,7 @@ export function variablesDesJours(jours: readonly JourService[], contexte: Conte
 
 /** Début du cumul d'un compteur pour un jour et ce qu'il vaut au départ ; null sans droit aux congés. */
 function departDuCumul(compteur: DefinitionCompteur, jour: string, contexte: ContexteCalcul): { debut: string; valeur: number } | null {
-  if (!compteur.departDroit) return { debut: debutDuCumul(jour, compteur.remiseCumul), valeur: 0 };
+  if (!compteur.departDroit) return { debut: debutDuCumul(jour, compteur.remiseCumul, contexte.premierJourMois), valeur: 0 };
   const droit = contexte.droitAu?.(compteur.departDroit, jour) ?? null;
   return droit ? { debut: droit.debut, valeur: droit.acquis } : null;
 }
@@ -150,13 +152,13 @@ export function calculerJours(
 
 /**
  * Premier jour à charger pour calculer les cumuls de `debut` à la fin : la veille du plus ancien
- * début de cumul (lundi, 1er du mois, 1er janvier) des jours affichés et de leur lundi (la veille
+ * début de cumul (lundi, début du mois ou de l'année comptable) des jours affichés et de leur lundi (la veille
  * sert à DEBIT_CREDIT_VEILLE_MIN) ; pour un départ sur un droit aux congés, `joursDroit` jours avant.
  */
-export function debutDuChargement(compteurs: readonly DefinitionCompteur[], debut: string, joursDroit: number): string {
+export function debutDuChargement(compteurs: readonly DefinitionCompteur[], debut: string, joursDroit: number, premierJourMois = 1): string {
   const candidats = [semaineDe(debut).debut];
   for (const compteur of compteurs) {
-    candidats.push(compteur.departDroit ? ajouterJours(debut, -joursDroit) : debutDuCumul(debut, compteur.remiseCumul));
+    candidats.push(compteur.departDroit ? ajouterJours(debut, -joursDroit) : debutDuCumul(debut, compteur.remiseCumul, premierJourMois));
   }
   return ajouterJours(candidats.reduce((plusTot, jour) => (jour < plusTot ? jour : plusTot)), -1);
 }
