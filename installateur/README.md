@@ -60,12 +60,46 @@ Assistant en français, en administrateur :
 | --- | --- |
 | `C:\Program Files\PS Time\app` | Application Next.js autonome |
 | `C:\Program Files\PS Time\node`, `pgsql` | Node.js et PostgreSQL |
-| `C:\Program Files\PS Time\outils` | Serveur (`serveur.mjs`, `mandataire.mjs`), base (`base.mjs`), scripts d'installation |
+| `C:\Program Files\PS Time\outils` | Serveur (`serveur.mjs`, `mandataire.mjs`), service des pointages (`pointages.mjs`, `service-pointages.mjs`), base (`base.mjs`), scripts d'installation |
+| `C:\ProgramData\PS Time\pointages` | Fichiers texte des pointages, un par jour (`AAAA\MM\pointages_AAAA-MM-JJ.txt`) : administrateurs seulement, le service ne peut qu'y ajouter des lignes |
+| `C:\ProgramData\PS Time\service-pointages` | État du service (curseurs) et copie locale des badgeuses et des employés (administrateurs et service) |
 | `C:\ProgramData\PS Time\config\ps-time.env` | Secrets de l'installation (administrateurs et service seulement) |
 | `C:\ProgramData\PS Time\config\postgres-administrateur.txt` | Superutilisateur PostgreSQL local (administrateurs seulement) |
 | `C:\ProgramData\PS Time\postgresql` | Données PostgreSQL (base sur ce PC) |
 | `C:\ProgramData\PS Time\certificats` | `serveur.pfx` et `autorite.crt` |
-| `C:\ProgramData\PS Time\sauvegardes`, `journaux` | Sauvegardes, `serveur.log` et `installation.log` |
+| `C:\ProgramData\PS Time\sauvegardes`, `journaux` | Sauvegardes, `serveur.log`, `pointages.log` et `installation.log` |
+
+## Service des pointages
+
+Tâche planifiée **« PS Time Pointages »** (démarre avec Windows, compte LOCAL SERVICE, relancée en cas
+d'arrêt), séparée de « PS Time » : si le site ou la base s'arrête, elle continue de relire les badgeuses et
+d'écrire les fichiers. Toutes les 30 secondes, elle relit la mémoire de chaque badgeuse autorisée (port
+4370, protocole C3), enregistre les nouveaux pointages en base et les ajoute au fichier du jour :
+
+```text
+date;heure;matricule;nom_prenom;type;mode;id_pointeuse;statut_sync_bdd
+2026-12-04;08:02:15;EMP042;Zine Alaoui;ENTREE;EMPREINTE;CKJ1262000399;OK
+```
+
+- `type` : ENTREE, SORTIE (PAUSE_DEBUT et PAUSE_FIN si un jour la badgeuse les donne) ; `mode` : BADGE,
+  EMPREINTE, MOT_DE_PASSE, VISAGE ou INCONNU ; `id_pointeuse` : numéro de série de la badgeuse.
+- `statut_sync_bdd` : **OK** (en base), **ECHEC** (base injoignable : le pointage reste dans la mémoire de la
+  badgeuse et sera repris), **RATTRAPE** (ligne ajoutée quand un pointage écrit ECHEC arrive en base ; la
+  ligne ECHEC n'est jamais modifiée), **BADGE_INCONNU** (aucun employé n'a ce badge : `nom_prenom` porte
+  « Badge <numéro> »).
+- Base injoignable : matricule et nom viennent de la copie locale des employés, et l'entrée ou la sortie
+  est déduite du dernier pointage connu du service ce jour-là (la ligne RATTRAPE donne le type retenu par la base).
+- Pas de doublon : le service retient la dernière transaction écrite et la dernière arrivée en base, par
+  badgeuse ; la base reconnaît un passage déjà reçu. Badgeuse injoignable : nouvel essai au cycle suivant.
+- Réglages dans `config\ps-time.env` (ajoutés à l'installation et à la mise à jour s'ils manquent), puis
+  redémarrer la tâche : `PS_TIME_INTERVALLE_SYNCHRO_SECONDES` (5 à 3600, 30 par défaut),
+  `PS_TIME_DOSSIER_POINTAGES`, `PS_TIME_DOSSIER_ETAT_POINTAGES`. Un autre dossier de pointages reçoit ses
+  droits à la mise à jour suivante (ou à la main, comme `Proteger-DossierPointages` dans `installer.ps1`).
+- Avec `PS_TIME_SERVICE_POINTAGES=1`, le site ne relève plus lui-même les passages (une seule connexion à la
+  badgeuse à la fois) ; il garde la lecture des badges et empreintes.
+- Les fichiers ne sont jamais supprimés : ils contiennent des matricules et des noms (exception écrite dans
+  `README-projet.md`, à déclarer à la CNDP).
+- Arrêter ou relancer : `Stop-ScheduledTask "PS Time Pointages"`, `Start-ScheduledTask "PS Time Pointages"` (en administrateur).
 
 ## Réseau
 
@@ -100,3 +134,5 @@ Assistant en français, en administrateur :
 - Renouvellement du certificat HTTPS (valable 820 jours) et changement d'adresse du PC : réinstaller
   après avoir supprimé `config\ps-time.env` n'est pas une solution (la base existe déjà) ; à outiller.
 - Fabrication automatique par GitHub Actions.
+- Service des pointages : badgeuses en mode pointage (protocole ZK, sans C3) non relevées ; un état du
+  service perdu (dossier `service-pointages` effacé) fait réécrire la mémoire des badgeuses dans les fichiers.

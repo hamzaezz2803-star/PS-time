@@ -20,6 +20,7 @@ $NomBaseParDefaut = "ps_time"
 $PortPostgresParDefaut = 5432
 $PortInterne = 3100
 $AttenteServeurSecondes = 120
+$IntervalleSynchroParDefaut = 30
 
 function Adresse-Base([string]$Hote, [int]$Port, [string]$Compte, [string]$MotDePasse, [string]$Base, [bool]$Ssl) {
   $adresse = "postgres://{0}:{1}@{2}:{3}/{4}" -f $Compte, [Uri]::EscapeDataString($MotDePasse), $Hote, $Port, $Base
@@ -27,14 +28,53 @@ function Adresse-Base([string]$Hote, [int]$Port, [string]$Compte, [string]$MotDe
   return $adresse
 }
 
-function Enregistrer-Tache {
-  $action = New-ScheduledTaskAction -Execute $Node -Argument "`"$(Join-Path $App 'outils\serveur.mjs')`"" -WorkingDirectory $App
+# Démarrage avec le PC, compte LOCAL SERVICE, relancée par Windows si elle s'arrête (le programme
+# relance aussi lui-même ce qu'il lance : processus.mjs).
+function Enregistrer-Tache([string]$Nom, [string]$Script) {
+  $action = New-ScheduledTaskAction -Execute $Node -Argument "`"$(Join-Path $App "outils\$Script")`"" -WorkingDirectory $App
   $declencheur = New-ScheduledTaskTrigger -AtStartup
   $compte = New-ScheduledTaskPrincipal -UserId (Nom-Compte $SidServiceLocal) -LogonType ServiceAccount -RunLevel Limited
   $reglages = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
-  Register-ScheduledTask -TaskName $NomTache -Action $action -Trigger $declencheur -Principal $compte -Settings $reglages -Force | Out-Null
-  Start-ScheduledTask -TaskName $NomTache
+  Register-ScheduledTask -TaskName $Nom -Action $action -Trigger $declencheur -Principal $compte -Settings $reglages -Force | Out-Null
+  Start-ScheduledTask -TaskName $Nom
+}
+
+# Fichiers des pointages (matricules et noms) : administrateurs seulement. Le service crée dossiers et
+# fichiers et y AJOUTE des lignes, sans pouvoir ni réécrire ni supprimer. WA et WEA : Node les demande
+# à l'ouverture en ajout. OWNER RIGHTS : le service, propriétaire des fichiers qu'il crée, ne peut pas
+# changer leurs droits.
+function Proteger-DossierPointages([string]$Dossier) {
+  New-Item -ItemType Directory -Force $Dossier | Out-Null
+  & icacls.exe $Dossier /inheritance:r /grant:r "${SidAdministrateurs}:(OI)(CI)F" /grant:r "${SidSysteme}:(OI)(CI)F" `
+    /grant:r "${SidServiceLocal}:(CI)(RX,WD,AD)" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Impossible de protéger $Dossier." }
+  & icacls.exe $Dossier /grant "${SidServiceLocal}:(OI)(IO)(R,AD,WA,WEA)" /grant "${SidDroitsProprietaire}:(OI)(CI)(RX)" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Impossible de protéger $Dossier." }
+}
+
+# Service des pointages : réglages manquants ajoutés à la configuration (première installation comme
+# mise à jour, valeurs déjà présentes gardées), dossiers créés et protégés.
+function Preparer-Pointages {
+  $configuration = Lire-Configuration
+  $parDefaut = [ordered]@{
+    "PS_TIME_SERVICE_POINTAGES"           = "1"
+    "PS_TIME_INTERVALLE_SYNCHRO_SECONDES" = "$IntervalleSynchroParDefaut"
+    "PS_TIME_DOSSIER_POINTAGES"           = $DossierPointagesParDefaut
+    "PS_TIME_DOSSIER_ETAT_POINTAGES"      = $DossierEtatPointages
+  }
+  $ajouts = @(foreach ($cle in $parDefaut.Keys) {
+      if (-not $configuration.ContainsKey($cle)) { $configuration[$cle] = $parDefaut[$cle]; "$cle=$($parDefaut[$cle])" }
+    })
+  if ($ajouts.Count -gt 0) { Add-Content -Path $FichierConfig -Encoding UTF8 -Value $ajouts }
+  Proteger-DossierPointages $configuration["PS_TIME_DOSSIER_POINTAGES"]
+  # État du service et copie locale des employés : administrateurs et service seulement.
+  $etat = $configuration["PS_TIME_DOSSIER_ETAT_POINTAGES"]
+  New-Item -ItemType Directory -Force $etat | Out-Null
+  & icacls.exe $etat /inheritance:r /grant:r "${SidAdministrateurs}:(OI)(CI)F" /grant:r "${SidSysteme}:(OI)(CI)F" `
+    /grant:r "${SidServiceLocal}:(OI)(CI)M" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Impossible de protéger $etat." }
+  Noter "Pointages sauvegardés dans $($configuration['PS_TIME_DOSSIER_POINTAGES'])."
 }
 
 function Attendre-Serveur {
@@ -147,7 +187,9 @@ try {
   Noter ("===== PS Time : {0} =====" -f $(if ($estMiseAJour) { "mise à jour" } else { "installation" }))
   Arreter-Serveur
   $infos = if ($estMiseAJour) { Mettre-AJour } else { Installer-Nouveau $p }
-  Enregistrer-Tache
+  Preparer-Pointages
+  Enregistrer-Tache $NomTache "serveur.mjs"
+  Enregistrer-Tache $NomTachePointages "pointages.mjs"
   Noter "Démarrage de PS Time..."
   Attendre-Serveur
 
@@ -169,6 +211,7 @@ try {
     try {
       Arreter-Serveur
       Unregister-ScheduledTask -TaskName $NomTache -Confirm:$false -ErrorAction SilentlyContinue
+      Unregister-ScheduledTask -TaskName $NomTachePointages -Confirm:$false -ErrorAction SilentlyContinue
       Annuler-PostgresLocal
       Remove-Item -Path $FichierConfig -Force -ErrorAction SilentlyContinue
     } catch {

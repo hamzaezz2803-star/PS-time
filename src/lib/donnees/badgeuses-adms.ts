@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHmac } from "node:crypto";
 import { and, count, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
-import { BADGEUSES_A_AUTORISER_MAX, DELAI_DOUBLE_PASSAGE_MS, ECRITURE_CONTACT_BADGEUSE_MS, type MoyenPointage } from "@/lib/constantes";
+import { BADGEUSES_A_AUTORISER_MAX, DELAI_DOUBLE_PASSAGE_MS, ECRITURE_CONTACT_BADGEUSE_MS, ETATS_POINTAGE, type MoyenPointage } from "@/lib/constantes";
 import { instantDuPassage, moyenDuPassage, type Passage } from "@/lib/metier/badgeuses/adms";
 import { etatDetecte } from "@/lib/metier/pointage-distance";
 import type { EtatPointage } from "@/lib/validation/pointage";
@@ -102,7 +102,8 @@ async function enregistrerPassage(passage: Passage, horodatage: Date): Promise<P
     if (voisin.length > 0) {
       // Déjà reçu sans son moyen (pointage plus ancien) : complété, jamais remplacé.
       if (moyen) await transaction.update(pointages).set({ moyen }).where(and(eq(pointages.id, voisin[0].id), eq(pointages.horodatage, horodatage), isNull(pointages.moyen)));
-      return { double: voisin[0].etat };
+      // Colonne en texte en base : relue comme état connu, sinon inconnue.
+      return { double: ETATS_POINTAGE.find((etat) => etat === voisin[0].etat) ?? null };
     }
 
     const precedents = (await listerPointagesDuJour(employe.id, horodatage)).filter((pointage) => new Date(pointage.horodatage) < horodatage);

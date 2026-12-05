@@ -25,6 +25,8 @@ $SidAdministrateurs = "*S-1-5-32-544"
 $SidSysteme = "*S-1-5-18"
 $SidServiceLocal = "*S-1-5-19"
 $SidServiceReseau = "*S-1-5-20"
+# OWNER RIGHTS : remplace les droits implicites du propriétaire d'un fichier (changer ses droits).
+$SidDroitsProprietaire = "*S-1-3-4"
 
 # Nom du compte dans la langue de Windows (« AUTORITE NTService réseau » en français).
 function Nom-Compte([string]$Sid) {

@@ -107,7 +107,7 @@ export type Curseurs = { fichier: number; base: number };
  * Transactions à reprendre : celles qui ne sont pas encore en base (les plus récentes n'étant pas
  * encore dans le fichier non plus), dans l'ordre. Si la mémoire de la badgeuse a été vidée, tout repart de zéro.
  */
-export function transactionsAReprendre<T extends { index: string }>(lignes: readonly T[], curseurs: Curseurs): { aReprendre: T[]; curseurs: Curseurs } {
+export function transactionsAReprendre<T extends Readonly<Record<string, string>>>(lignes: readonly T[], curseurs: Curseurs): { aReprendre: T[]; curseurs: Curseurs } {
   const maximum = lignes.reduce((plusGrand, ligne) => Math.max(plusGrand, Number(ligne.index)), -1);
   const depart = maximum < curseurs.fichier ? { fichier: -1, base: -1 } : curseurs;
   const aReprendre = lignes.filter((ligne) => Number(ligne.index) > depart.base).sort((a, b) => Number(a.index) - Number(b.index));

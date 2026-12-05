@@ -132,6 +132,13 @@ Get-ChildItem (Join-Path $Installateur "outils") -File | Where-Object { $_.Name 
   "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" `
   "--outfile=$(Join-Path $outils 'base.mjs')" --log-level=warning
 if ($LASTEXITCODE -ne 0) { throw "Échec de l'empaquetage de base.mjs." }
+# Service des pointages : même code que l'application (src/lib), sans Next.js ; react-server rend
+# « server-only » inerte hors de Next.js.
+& (Join-Path $Projet "node_modules\.bin\esbuild.cmd") (Join-Path $Projet "scripts\service-pointages.mts") --bundle `
+  --platform=node --format=esm --target=node22 --conditions=react-server --external:pg-native --external:cloudflare:sockets `
+  "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" `
+  "--outfile=$(Join-Path $outils 'service-pointages.mjs')" --log-level=warning
+if ($LASTEXITCODE -ne 0) { throw "Échec de l'empaquetage du service des pointages." }
 
 Copier-Dossier (Join-Path $extraction "pgsql") (Join-Path $Paquet "pgsql")
 
