@@ -3,23 +3,63 @@
 # (compte NETWORK SERVICE), écoute sur localhost seulement : la base n'est jamais ouverte au réseau.
 # Chargé par installer.ps1 après fonctions.ps1.
 
-$ServeurPostgresParDefaut = 5432
-$ServeurPostgresRepli = 5433
 $AttentePostgresSecondes = 60
+# Nom canonique exigé par le gestionnaire de services, quelle que soit la langue de Windows : le nom traduit
+# (« AUTORITE NT\SERVICE RÉSEAU ») est accepté à la création du service, mais son démarrage échoue.
+$CompteServicePostgres = "NT AUTHORITY\NetworkService"
+$AttenteRetraitServiceSecondes = 30
+# Vrai dès que cette installation a créé le service : à défaire si elle échoue.
+$script:PostgresCreeIci = $false
 
-# Initialise la base de données de PostgreSQL et la lance en service ; renvoie le port et le mot de passe
-# du superutilisateur « postgres » (gardé dans config\postgres-administrateur.txt, administrateurs seulement).
-function Installer-PostgresLocal {
-  if (Test-Path (Join-Path $DossierPostgres "PG_VERSION")) {
-    throw "Une base PostgreSQL de PS Time existe déjà dans $DossierPostgres sans configuration : la déplacer avant de réinstaller."
+# Retire le service de PS Time (même si ses fichiers ont été supprimés) et attend qu'il ait disparu.
+function Retirer-ServicePostgres {
+  if (-not (Get-Service -Name $NomServicePostgres -ErrorAction SilentlyContinue)) { return }
+  Arreter-Postgres
+  & sc.exe delete $NomServicePostgres | Out-Null
+  $fin = (Get-Date).AddSeconds($AttenteRetraitServiceSecondes)
+  while ((Get-Service -Name $NomServicePostgres -ErrorAction SilentlyContinue) -and (Get-Date) -lt $fin) { Start-Sleep -Seconds 1 }
+  if (Get-Service -Name $NomServicePostgres -ErrorAction SilentlyContinue) {
+    throw "Le service $NomServicePostgres n'a pas pu être retiré : fermer la fenêtre Services de Windows (ou redémarrer le PC), puis relancer l'installation."
   }
-  $port = Choisir-Port $ServeurPostgresParDefaut $ServeurPostgresRepli
-  $motDePasse = Nouveau-Secret
+}
+
+# Restes d'une installation qui a échoué (aucune configuration, donc aucune base utilisable) : le service
+# est retiré et les données sont mises de côté, jamais effacées.
+function Nettoyer-PostgresInacheve {
+  if (Get-Service -Name $NomServicePostgres -ErrorAction SilentlyContinue) {
+    Noter "Service $NomServicePostgres laissé par une installation inachevée : retiré."
+    Retirer-ServicePostgres
+  }
+  if (Test-Path (Join-Path $DossierPostgres "PG_VERSION")) {
+    $deCote = "$DossierPostgres-inacheve-$(Get-Date -Format 'yyyy-MM-dd-HHmmss')"
+    Move-Item -Path $DossierPostgres -Destination $deCote
+    Noter "Données d'une installation inachevée mises de côté dans $deCote."
+  }
+}
+
+# Installation qui échoue : on défait ce qu'elle a créé, pour qu'un nouvel essai reparte de zéro.
+function Annuler-PostgresLocal {
+  if (-not $script:PostgresCreeIci) { return }
+  Retirer-ServicePostgres
+  Remove-Item -Path $DossierPostgres -Recurse -Force -ErrorAction SilentlyContinue
+  Remove-Item -Path (Join-Path $DossierConfig "postgres-administrateur.txt") -Force -ErrorAction SilentlyContinue
+  Noter "PostgreSQL installé par cet essai retiré."
+}
+
+# Initialise la base de données de PostgreSQL et la lance en service sur le port choisi dans l'assistant ;
+# mot de passe du superutilisateur « postgres » : celui saisi, sinon aléatoire. Renvoie le port et le mot
+# de passe, gardés dans config\postgres-administrateur.txt (administrateurs seulement).
+function Installer-PostgresLocal([int]$Port, [string]$MotDePasseChoisi) {
+  if (-not (Port-EstLibre $Port)) { throw "Le port $Port est déjà utilisé sur ce PC : relancer l'installation avec un autre port." }
+  $script:PostgresCreeIci = $true
+  $port = $Port
+  $motDePasse = if ($MotDePasseChoisi) { $MotDePasseChoisi } else { Nouveau-Secret }
   New-Item -ItemType Directory -Force $DossierPostgres | Out-Null
 
   # Mot de passe passé par un fichier temporaire protégé, jamais sur la ligne de commande.
   $fichierMotDePasse = Join-Path $DossierConfig "postgres-initialisation.tmp"
-  Set-Content -Path $fichierMotDePasse -Value $motDePasse -Encoding ASCII -NoNewline
+  # UTF-8 sans BOM : un mot de passe choisi peut contenir des accents.
+  [System.IO.File]::WriteAllText($fichierMotDePasse, $motDePasse, (New-Object System.Text.UTF8Encoding $false))
   Proteger-Fichier $fichierMotDePasse -SansService
   try {
     Noter "Initialisation de PostgreSQL (port $port)..."
@@ -37,7 +77,7 @@ function Installer-PostgresLocal {
   # Le service tourne avec NETWORK SERVICE, qui doit pouvoir écrire dans ses données.
   & icacls.exe $DossierPostgres /grant "${SidServiceReseau}:(OI)(CI)M" /T /Q | Out-Null
   Executer (Join-Path $BinPostgres "pg_ctl.exe") @(
-    "register", "-N", $NomServicePostgres, "-U", "NT AUTHORITY\NetworkService", "-D", $DossierPostgres, "-S", "auto")
+    "register", "-N", $NomServicePostgres, "-U", $CompteServicePostgres, "-D", $DossierPostgres, "-S", "auto")
   Start-Service -Name $NomServicePostgres
 
   $fin = (Get-Date).AddSeconds($AttentePostgresSecondes)
@@ -60,13 +100,11 @@ function Installer-PostgresLocal {
 function Demarrer-PostgresLocal {
   if (-not (Get-Service -Name $NomServicePostgres -ErrorAction SilentlyContinue)) {
     Executer (Join-Path $BinPostgres "pg_ctl.exe") @(
-      "register", "-N", $NomServicePostgres, "-U", (Nom-Compte $SidServiceReseau), "-D", $DossierPostgres, "-S", "auto")
+      "register", "-N", $NomServicePostgres, "-U", $CompteServicePostgres, "-D", $DossierPostgres, "-S", "auto")
   }
   Start-Service -Name $NomServicePostgres
 }
 
 function Desinstaller-PostgresLocal {
-  if (-not (Get-Service -Name $NomServicePostgres -ErrorAction SilentlyContinue)) { return }
-  Arreter-Postgres
-  & (Join-Path $BinPostgres "pg_ctl.exe") unregister -N $NomServicePostgres | Out-Null
+  Retirer-ServicePostgres
 }

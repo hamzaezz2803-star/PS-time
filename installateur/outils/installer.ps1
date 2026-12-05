@@ -3,7 +3,8 @@
 # Première installation : base de données, secrets, certificat HTTPS, pare-feu, démarrage automatique.
 # Mise à jour (configuration déjà présente) : sauvegarde de la base, migrations, redémarrage.
 # Paramètres (écrits par l'assistant) : modeBase (local | distant), hote, port, administrateur,
-# motDePasseAdministrateur, ssl, adresse, portHttps, portHttp. Journal : journaux\installation.log.
+# motDePasseAdministrateur, ssl, nomBase, portLocal et motDePassePostgres (base sur ce PC), adresse,
+# portHttps, portHttp. Journal : journaux\installation.log.
 param(
   [Parameter(Mandatory = $true)][string]$Parametres,
   [Parameter(Mandatory = $true)][string]$Resultat
@@ -15,7 +16,8 @@ $OutputEncoding = New-Object System.Text.UTF8Encoding $false
 . (Join-Path $PSScriptRoot "postgres-local.ps1")
 . (Join-Path $PSScriptRoot "certificat.ps1")
 
-$NomBase = "ps_time"
+$NomBaseParDefaut = "ps_time"
+$PortPostgresParDefaut = 5432
 $PortInterne = 3100
 $AttenteServeurSecondes = 120
 
@@ -28,7 +30,7 @@ function Adresse-Base([string]$Hote, [int]$Port, [string]$Compte, [string]$MotDe
 function Enregistrer-Tache {
   $action = New-ScheduledTaskAction -Execute $Node -Argument "`"$(Join-Path $App 'outils\serveur.mjs')`"" -WorkingDirectory $App
   $declencheur = New-ScheduledTaskTrigger -AtStartup
-  $compte = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\LOCALSERVICE" -LogonType ServiceAccount -RunLevel Limited
+  $compte = New-ScheduledTaskPrincipal -UserId (Nom-Compte $SidServiceLocal) -LogonType ServiceAccount -RunLevel Limited
   $reglages = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
   Register-ScheduledTask -TaskName $NomTache -Action $action -Trigger $declencheur -Principal $compte -Settings $reglages -Force | Out-Null
@@ -65,9 +67,15 @@ function Installer-Nouveau($p) {
   # Le service écrit son journal ; les sauvegardes sont pour les administrateurs.
   & icacls.exe $DossierJournaux /grant "${SidServiceLocal}:(OI)(CI)M" | Out-Null
   & icacls.exe $DossierSauvegardes /grant "${SidServiceLocal}:(OI)(CI)M" | Out-Null
+  Nettoyer-PostgresInacheve
 
+  $NomBase = if ($p.nomBase) { [string]$p.nomBase } else { $NomBaseParDefaut }
+  if ($NomBase -cnotmatch '^[a-z_][a-z0-9_]{0,62}$' -or $NomBase -in @("postgres", "template0", "template1")) {
+    throw "Nom de base refusé : $NomBase."
+  }
   if ($p.modeBase -eq "local") {
-    $postgres = Installer-PostgresLocal
+    $portLocal = if ([int]$p.portLocal -gt 0) { [int]$p.portLocal } else { $PortPostgresParDefaut }
+    $postgres = Installer-PostgresLocal $portLocal ([string]$p.motDePassePostgres)
     $hote = "localhost"; $portBase = $postgres.Port; $compte = "postgres"; $motDePasseAdmin = $postgres.MotDePasse; $ssl = $false
   } else {
     $hote = $p.hote; $portBase = [int]$p.port; $compte = $p.administrateur; $motDePasseAdmin = $p.motDePasseAdministrateur
@@ -155,6 +163,18 @@ try {
   exit 0
 } catch {
   Noter "ERREUR : $($_.Exception.Message)"
+  # Première installation avec la base sur ce PC : tout ce que cet essai a créé est retiré (service, base,
+  # configuration, démarrage automatique), pour qu'un nouvel essai ne bute sur aucun reste.
+  if (-not $estMiseAJour -and $script:PostgresCreeIci) {
+    try {
+      Arreter-Serveur
+      Unregister-ScheduledTask -TaskName $NomTache -Confirm:$false -ErrorAction SilentlyContinue
+      Annuler-PostgresLocal
+      Remove-Item -Path $FichierConfig -Force -ErrorAction SilentlyContinue
+    } catch {
+      Noter "Retrait incomplet : $($_.Exception.Message)"
+    }
+  }
   Set-Content -Path $Resultat -Encoding UTF8 -Value @("ERREUR : $($_.Exception.Message)", "Journal : $DossierJournaux\installation.log")
   exit 1
 }

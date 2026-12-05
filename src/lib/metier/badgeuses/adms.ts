@@ -4,7 +4,8 @@
  * l'appareil et ses passages. Fonctions pures, testées dans adms.test.ts.
  * Aucune empreinte n'est demandée ni lue (décision du 24/11/2026).
  */
-import type { MoyenPointage } from "../../constantes.ts";
+import { ANCIENNETE_PASSAGE_MAX_JOURS, FUSEAU_HORAIRE, type MoyenPointage, UN_JOUR_MILLISECONDES } from "../../constantes.ts";
+import { estDansLeFutur, heureLocaleVersUtc } from "../pointages.ts";
 import { decoderHeure } from "./protocole-zk.ts";
 
 const FORMAT_NUMERO_SERIE = /^[A-Za-z0-9]{6,30}$/;
@@ -82,6 +83,19 @@ function passagesDe(lignes: readonly ReadonlyMap<string, string>[]): Passage[] {
 const EVENEMENTS_REUSSIS: ReadonlySet<number> = new Set([0, 1, 2, 3, 14, 15, 16, 17, 18, 19]);
 
 export const estPassageReussi = (evenement: number): boolean => EVENEMENTS_REUSSIS.has(evenement);
+
+/**
+ * Instant d'un passage réussi (heure de Casablanca affichée par la badgeuse), null s'il n'est pas
+ * à enregistrer : ouverture refusée, heure illisible, dans le futur ou trop ancienne.
+ */
+export function instantDuPassage(passage: Passage, maintenant: Date): Date | null {
+  if (!estPassageReussi(passage.evenement)) return null;
+  const minute = heureLocaleVersUtc(passage.jour, passage.heure, FUSEAU_HORAIRE);
+  if (!minute) return null;
+  const horodatage = new Date(minute.getTime() + passage.secondes * 1000);
+  const tropAncien = maintenant.getTime() - horodatage.getTime() > ANCIENNETE_PASSAGE_MAX_JOURS * UN_JOUR_MILLISECONDES;
+  return tropAncien || estDansLeFutur(horodatage, maintenant) ? null : horodatage;
+}
 
 /** Codes de vérification ZKTeco qui désignent un seul moyen ; les modes combinés n'en désignent aucun. */
 const MOYENS_VERIFICATION: ReadonlyMap<number, MoyenPointage> = new Map([

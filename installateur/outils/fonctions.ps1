@@ -85,11 +85,23 @@ function Executer([string]$Programme, [string[]]$Arguments = @(), [string]$Entre
   if ($Entree) { $sortie = $Entree | & $Programme @Arguments 2>&1 } else { $sortie = & $Programme @Arguments 2>&1 }
   $code = $LASTEXITCODE
   foreach ($ligne in $sortie) { Noter "  $ligne" }
-  if ($code -ne 0) { throw "Échec de $(Split-Path -Leaf $Programme) (code $code). Détail dans $DossierJournaux\installation.log." }
+  if ($code -ne 0) {
+    # La cause donnée par les outils de PS Time (« Échec : ... ») est montrée telle quelle à l'installateur.
+    $cause = $sortie | ForEach-Object { "$_" } | Where-Object { $_ -like "Échec : *" } | Select-Object -Last 1
+    if ($cause) { throw $cause }
+    throw "Échec de $(Split-Path -Leaf $Programme) (code $code). Détail dans $DossierJournaux\installation.log."
+  }
 }
 
 function Executer-Node([string]$Script, [string[]]$Arguments = @(), [string]$Entree = $null) {
-  Executer $Node (@((Join-Path $App "outils\$Script")) + $Arguments) $Entree
+  # Node écrit en UTF-8 : sans ce réglage, les accents de ses messages sont illisibles.
+  $encodage = [Console]::OutputEncoding
+  [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+  try {
+    Executer $Node (@((Join-Path $App "outils\$Script")) + $Arguments) $Entree
+  } finally {
+    [Console]::OutputEncoding = $encodage
+  }
 }
 
 function Arreter-Serveur {

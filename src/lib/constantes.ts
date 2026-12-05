@@ -455,6 +455,12 @@ export const BADGEUSES_A_AUTORISER_MAX = 20;
 export const DELAI_DOUBLE_PASSAGE_MS = 60_000;
 /** Un passage plus ancien n'est pas enregistré (heure de la badgeuse déréglée). */
 export const ANCIENNETE_PASSAGE_MAX_JOURS = 366;
+/** Service de synchronisation des pointages : intervalle entre deux relevés (PS_TIME_INTERVALLE_SYNCHRO_SECONDES). */
+export const INTERVALLE_SYNCHRO_POINTAGES_DEFAUT_S = 30;
+export const INTERVALLE_SYNCHRO_POINTAGES_MIN_S = 5;
+export const INTERVALLE_SYNCHRO_POINTAGES_MAX_S = 3600;
+/** Base injoignable : le service n'attend pas plus pour une connexion, puis écrit le fichier quand même. */
+export const DELAI_CONNEXION_BASE_SERVICE_S = 5;
 /** Au-delà de cet écart, l'heure de la badgeuse est signalée comme à régler. */
 export const ECART_HEURE_TOLERE_SECONDES = 60;
 /** Sauvegarde (Administration > Sauvegarde) : fichier SQL signé, produit et relu par l'application. */

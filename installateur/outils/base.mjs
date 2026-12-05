@@ -61,7 +61,7 @@ async function migrer(urlProprietaire) {
 async function initialiser() {
   const parametres = JSON.parse(readFileSync(0, "utf8"));
   const { urlAdministrateur, motDePasseApplication, motDePasseProprietaire, base } = parametres;
-  if (!urlAdministrateur || !motDePasseApplication || !motDePasseProprietaire || !/^[a-z_][a-z0-9_]*$/.test(base ?? "")) {
+  if (!urlAdministrateur || !motDePasseApplication || !motDePasseProprietaire || !/^[a-z_][a-z0-9_]{0,62}$/.test(base ?? "") || ["postgres", "template0", "template1"].includes(base)) {
     quitter("Paramètres d'installation incomplets.");
   }
 
@@ -120,6 +120,19 @@ function sauvegarder(fichier) {
   console.log("Base sauvegardée.");
 }
 
+/** Cause compréhensible par l'installateur (une connexion refusée a un message vide : AggregateError). */
+function messageErreur(erreur) {
+  const premiere = erreur instanceof AggregateError && erreur.errors.length > 0 ? erreur.errors[0] : erreur;
+  const code = premiere?.code;
+  const texte = premiere instanceof Error ? premiere.message : String(premiere);
+  if (code === "ECONNREFUSED") return "aucun serveur PostgreSQL ne répond à cette adresse et ce port (serveur arrêté ou mauvais port).";
+  if (code === "ENOTFOUND") return "adresse du serveur PostgreSQL introuvable.";
+  if (code === "ETIMEDOUT") return "le serveur PostgreSQL ne répond pas (pare-feu ou mauvaise adresse).";
+  if (code === "28P01") return "compte administrateur ou mot de passe refusé par PostgreSQL.";
+  if (/does not support SSL/i.test(texte)) return "ce serveur PostgreSQL n'accepte pas SSL : décocher « Connexion chiffrée (SSL) ».";
+  return texte || "erreur inconnue.";
+}
+
 const [commande, argument] = process.argv.slice(2);
 try {
   if (commande === "initialiser") await initialiser();
@@ -128,5 +141,5 @@ try {
   else quitter("Commande inconnue : initialiser, migrer ou sauvegarder.");
 } catch (erreur) {
   // Message lisible seulement (jamais l'adresse complète, qui contient un mot de passe).
-  quitter(`Échec : ${erreur instanceof Error ? erreur.message : String(erreur)}`);
+  quitter(`Échec : ${messageErreur(erreur)}`);
 }

@@ -30,19 +30,31 @@ Résultat : `installateur\sortie\PS-Time-Setup-<version>.exe` (jamais dans Git).
 
 Assistant en français, en administrateur :
 
-1. **Base de données** : PostgreSQL installé sur ce PC (service `PSTimePostgreSQL`, compte NETWORK SERVICE,
-   écoute sur `localhost` seulement, port 5432 ou le suivant libre) **ou** serveur PostgreSQL existant
-   (adresse, port, compte administrateur, SSL). Le compte administrateur sert seulement à créer la base
-   `ps_time` et les comptes `ps_time_proprietaire` et `ps_time_app` (mots de passe aléatoires). Un serveur
-   qui a déjà cette base ou ces comptes est refusé sans rien modifier.
+1. **Base de données** :
+   - **Sur ce PC** : PostgreSQL installé avec PS Time (service `PSTimePostgreSQL`, compte NETWORK SERVICE,
+     écoute sur `localhost` seulement). Page « Base de données sur ce PC » : **nom de la base** (`ps_time`
+     par défaut ; minuscules, chiffres et `_`, 63 au plus, ni `postgres` ni `template0`/`template1`),
+     **port** (5432 par défaut, refusé s'il est déjà utilisé sur le PC) et **mot de passe de `postgres`**
+     (12 caractères au moins, avec confirmation ; vide = aléatoire). Tout est noté dans
+     `config\postgres-administrateur.txt`.
+   - **Serveur PostgreSQL existant** : adresse, port, compte administrateur, mot de passe, nom de la base
+     à créer, SSL. Le compte administrateur sert seulement à créer la base et les comptes.
+
+   Les comptes de l'application `ps_time_proprietaire` et `ps_time_app` reçoivent toujours des mots de passe
+   aléatoires. Un serveur qui a déjà cette base ou ces comptes est refusé sans rien modifier.
 2. **Adresse** : IP fixe ou nom du PC (vide = adresse actuelle du PC), port HTTPS (443) et HTTP (80).
    Un port occupé est remplacé par 8443 ou 8080 (ou le suivant libre).
 3. Configuration (`outils\installer.ps1`) : migrations, secrets (`BETTER_AUTH_SECRET` propre au client),
    **certificat HTTPS** signé par une autorité propre au PC (clé de l'autorité supprimée aussitôt),
    pare-feu (réseaux privés et d'entreprise seulement), démarrage automatique au démarrage de Windows
-   (tâche planifiée « PS Time », compte LOCAL SERVICE, sans ouverture de session), raccourcis.
+   (tâche planifiée « PS Time », compte LOCAL SERVICE, sans ouverture de session), raccourci du menu
+   Démarrer et, si la case « Créer un raccourci PS Time sur le Bureau » est cochée (par défaut), du Bureau.
 4. Page finale : adresse de PS Time, réglages des badgeuses, lien du certificat pour les téléphones.
-   Premier compte : `pstime` et le mot de passe du jour, comme d'habitude.
+   Case « Ouvrir PS Time » (cochée, absente si la configuration a échoué) : « Terminer » ouvre PS Time
+   dans le navigateur. Si la configuration échoue, la cause est affichée, les raccourcis sont retirés et,
+   pour une base sur ce PC, le service et la base créés par cet essai aussi : relancer le même Setup suffit.
+   Les restes d'un ancien essai (service `PSTimePostgreSQL`, données sans `ps-time.env`) sont retirés ou mis
+   de côté (`postgresql-inacheve-<date>`) au début de l'installation. Premier compte : `pstime` et le mot de passe du jour, comme d'habitude.
 
 | Emplacement | Contenu |
 | --- | --- |
