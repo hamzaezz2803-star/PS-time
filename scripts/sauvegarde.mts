@@ -2,9 +2,10 @@
  * Sauvegarde en ligne de commande, sur le serveur (accès réservé à qui administre la machine).
  *
  *   npm run sauvegarde:exporter -- [--sans-comptes] [--fichier chemin.sql]
- *   npm run sauvegarde:importer -- --fichier chemin.sql --confirmer IMPORTER [--externe]
+ *   npm run sauvegarde:importer -- --fichier chemin.sql --confirmer IMPORTER [--autre-installation | --externe]
  *
- * Import : une sauvegarde PS Time signée est relue et vérifiée comme dans la page.
+ * Import : une sauvegarde PS Time signée est relue et vérifiée comme dans la page ;
+ * --autre-installation accepte l'export d'une autre installation (signature non vérifiée, même version).
  * --externe exécute tel quel un fichier SQL d'une autre origine (pg_dump en texte, DBeaver) :
  * à n'utiliser qu'avec un fichier de confiance. Dans les deux cas, la base actuelle est
  * d'abord sauvegardée dans le dossier « sauvegardes ».
@@ -19,7 +20,7 @@ import { importerSauvegarde } from "../src/lib/donnees/sauvegarde-import.ts";
 
 const USAGE = [
   "npm run sauvegarde:exporter -- [--sans-comptes] [--fichier chemin.sql]",
-  `npm run sauvegarde:importer -- --fichier chemin.sql --confirmer ${MOT_CONFIRMATION_IMPORT} [--externe]`,
+  `npm run sauvegarde:importer -- --fichier chemin.sql --confirmer ${MOT_CONFIRMATION_IMPORT} [--autre-installation | --externe]`,
 ].join("\n  ");
 
 function quitter(message: string): never {
@@ -45,7 +46,7 @@ async function importerExterne(url: string, texte: string) {
   }
 }
 
-async function importer(pool: pg.Pool, url: string, secret: string, fichier: string, externe: boolean) {
+async function importer(pool: pg.Pool, url: string, secret: string, fichier: string, externe: boolean, autreInstallation: boolean) {
   const texte = await readFile(fichier, "utf8");
   if (externe) {
     console.info(`Base actuelle sauvegardée : ${await ecrireSauvegardeSurDisque(pool, secret, "avant-import")}`);
@@ -53,7 +54,7 @@ async function importer(pool: pg.Pool, url: string, secret: string, fichier: str
     console.info("Fichier externe exécuté. Si des comptes ont changé, faites reconnecter les utilisateurs.");
     return;
   }
-  const resultat = await importerSauvegarde(pool, secret, texte);
+  const resultat = await importerSauvegarde(pool, secret, texte, autreInstallation);
   if (!resultat.ok) quitter(`Import refusé (${resultat.erreur}). Rien n'a été changé.`);
   console.info(`Import terminé : ${resultat.lignes} lignes dans ${resultat.tables} tables. Ancienne base : ${resultat.sauvegardeAvant}`);
 }
@@ -62,7 +63,7 @@ async function lancer() {
   nextEnv.loadEnvConfig(process.cwd());
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { fichier: { type: "string" }, "sans-comptes": { type: "boolean" }, confirmer: { type: "string" }, externe: { type: "boolean" } },
+    options: { fichier: { type: "string" }, "sans-comptes": { type: "boolean" }, confirmer: { type: "string" }, externe: { type: "boolean" }, "autre-installation": { type: "boolean" } },
   });
   const commande = positionals[0];
   const url = process.env.DATABASE_URL;
@@ -74,7 +75,7 @@ async function lancer() {
   const pool = creerPool(url);
   try {
     if (commande === "exporter") await exporter(pool, secret, !values["sans-comptes"], values.fichier);
-    else await importer(pool, url, secret, values.fichier ?? "", values.externe ?? false);
+    else await importer(pool, url, secret, values.fichier ?? "", values.externe ?? false, values["autre-installation"] ?? false);
   } finally {
     await pool.end();
   }
