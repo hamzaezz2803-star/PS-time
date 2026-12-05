@@ -1,5 +1,5 @@
 import { after, type NextRequest } from "next/server";
-import { notifierPointagesBadgeuse } from "@/lib/actions/notifier";
+import { notifierPointagesBadgeuse } from "@/lib/actions/notifier-badgeuse";
 import { APPELS_BADGEUSE_PAR_MINUTE, ENVOI_BADGEUSE_MAX_OCTETS } from "@/lib/constantes";
 import { codeEnregistrement, enregistrerIdentite, enregistrerPassages, signalerAppel } from "@/lib/donnees/badgeuses-adms";
 import { commandesEnrolementAEnvoyer, noterEnrolements } from "@/lib/donnees/badgeuses-enrolements";

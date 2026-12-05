@@ -1,6 +1,6 @@
 import "server-only";
 
-import { notifierPointagesBadgeuse } from "@/lib/actions/notifier";
+import { notifierPointagesBadgeuse } from "@/lib/actions/notifier-badgeuse";
 import { passagesDeTransactions, transactionsNouvelles } from "@/lib/metier/badgeuses/adms";
 import { identifiantsDeTables } from "@/lib/metier/badgeuses/identifiants";
 import { enregistrerPassages } from "./badgeuses-adms";
@@ -44,7 +44,8 @@ export async function releverBadgeuse(badgeuse: Badgeuse, adresse: string): Prom
   if (enCours.has(badgeuse.id)) return;
   enCours.add(badgeuse.id);
   try {
-    await releverPassages(badgeuse, adresse);
+    // Le service de synchronisation (installateur Windows) relève déjà les passages : une seule connexion à la fois.
+    if (process.env.PS_TIME_SERVICE_POINTAGES !== "1") await releverPassages(badgeuse, adresse);
     await lireIdentifiants(badgeuse, adresse);
     enEchec.delete(badgeuse.id);
   } catch (erreur) {

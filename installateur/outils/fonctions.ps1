@@ -12,6 +12,10 @@ $FichierConfig = Join-Path $DossierConfig "ps-time.env"
 $Node = Join-Path $App "node\node.exe"
 $BinPostgres = Join-Path $App "pgsql\bin"
 $NomTache = "PS Time"
+# Service de synchronisation des pointages : tâche séparée du site, qui continue si le site s'arrête.
+$NomTachePointages = "PS Time Pointages"
+$DossierPointagesParDefaut = Join-Path $Donnees "pointages"
+$DossierEtatPointages = Join-Path $Donnees "service-pointages"
 $NomServicePostgres = "PSTimePostgreSQL"
 $GroupePareFeu = "PS Time"
 $SujetAutorite = "PS Time - autorite locale"
@@ -106,6 +110,7 @@ function Executer-Node([string]$Script, [string[]]$Arguments = @(), [string]$Ent
 
 function Arreter-Serveur {
   Stop-ScheduledTask -TaskName $NomTache -ErrorAction SilentlyContinue
+  Stop-ScheduledTask -TaskName $NomTachePointages -ErrorAction SilentlyContinue
   # La tâche arrêtée, ses processus Node peuvent rester : on arrête ceux de ce dossier.
   Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($App, [StringComparison]::OrdinalIgnoreCase) } |

@@ -54,6 +54,35 @@ const champ = (texte: string): string => texte.replace(/[;\r\n]+/g, " ").trim();
 export const ligneFichier = (ligne: LignePointage): string =>
   [ligne.jour, ligne.heure, champ(ligne.matricule), champ(ligne.nomPrenom), ligne.etat ? TYPES[ligne.etat] : "", ligne.mode, champ(ligne.idPointeuse), ligne.statut].join(";");
 
+/**
+ * Ligne d'un passage. Sans employé reconnu, le nom porte le numéro lu par la badgeuse : la
+ * sauvegarde garde ainsi la trace d'un badge qui sera attribué plus tard.
+ */
+export function ligneDuPassage(
+  passage: Pick<Passage, "jour" | "heure" | "secondes" | "numeroBadge" | "verification" | "evenement">,
+  employe: { matricule: string; nomPrenom: string } | null,
+  etat: EtatPointage | null,
+  idPointeuse: string,
+  statut: StatutSynchro,
+): LignePointage {
+  return {
+    jour: passage.jour,
+    heure: heureDuPassage(passage),
+    matricule: employe?.matricule ?? "",
+    nomPrenom: employe?.nomPrenom ?? `Badge ${passage.numeroBadge}`,
+    etat,
+    mode: modeDuPassage(passage),
+    idPointeuse,
+    statut,
+  };
+}
+
+/** Intervalle entre deux relevés, en secondes : la valeur réglée si elle est dans les bornes, sinon celle par défaut. */
+export function intervalleSynchro(texte: string | undefined, parDefaut: number, minimum: number, maximum: number): number {
+  const valeur = Number(texte);
+  return Number.isInteger(valeur) && valeur >= minimum && valeur <= maximum ? valeur : parDefaut;
+}
+
 /** Dossiers et nom du fichier d'un jour « AAAA-MM-JJ » : AAAA/MM/pointages_AAAA-MM-JJ.txt. */
 export const cheminDuJour = (jour: string): [string, string, string] => [jour.slice(0, 4), jour.slice(5, 7), `pointages_${jour}.txt`];
 

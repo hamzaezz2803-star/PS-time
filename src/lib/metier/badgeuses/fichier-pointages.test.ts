@@ -5,6 +5,8 @@ import {
   employeDuNumeroLocal,
   ENTETE_FICHIER_POINTAGES,
   heureDuPassage,
+  intervalleSynchro,
+  ligneDuPassage,
   ligneFichier,
   modeDuPassage,
   statutAEcrire,
@@ -26,6 +28,30 @@ describe("ligneFichier", () => {
   it("laisse le type vide quand il n'est pas connu", () => {
     const ligne = ligneFichier({ jour: "2026-12-04", heure: "09:00:00", matricule: "", nomPrenom: "Badge 77", etat: null, mode: "INCONNU", idPointeuse: "X", statut: "BADGE_INCONNU" });
     assert.equal(ligne, "2026-12-04;09:00:00;;Badge 77;;INCONNU;X;BADGE_INCONNU");
+  });
+});
+
+describe("ligneDuPassage", () => {
+  const passage = { jour: "2026-12-04", heure: "13:05", secondes: 2, numeroBadge: "17", verification: 3, evenement: 0 };
+
+  it("reprend l'employé reconnu et le moyen", () => {
+    const ligne = ligneFichier(ligneDuPassage(passage, { matricule: "EMP017", nomPrenom: "Sara Bennani" }, "entree", "CKJ0001", "ECHEC"));
+    assert.equal(ligne, "2026-12-04;13:05:02;EMP017;Sara Bennani;ENTREE;MOT_DE_PASSE;CKJ0001;ECHEC");
+  });
+
+  it("garde le numéro lu quand aucun employé n'a ce badge", () => {
+    const ligne = ligneFichier(ligneDuPassage(passage, null, null, "CKJ0001", "BADGE_INCONNU"));
+    assert.equal(ligne, "2026-12-04;13:05:02;;Badge 17;;MOT_DE_PASSE;CKJ0001;BADGE_INCONNU");
+  });
+});
+
+describe("intervalleSynchro", () => {
+  it("garde une valeur dans les bornes, sinon la valeur par défaut", () => {
+    assert.equal(intervalleSynchro("60", 30, 5, 3600), 60);
+    assert.equal(intervalleSynchro(undefined, 30, 5, 3600), 30);
+    assert.equal(intervalleSynchro("2", 30, 5, 3600), 30);
+    assert.equal(intervalleSynchro("abc", 30, 5, 3600), 30);
+    assert.equal(intervalleSynchro("12.5", 30, 5, 3600), 30);
   });
 });
 
