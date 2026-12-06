@@ -5,7 +5,7 @@
  * d'accès (protocole C3), pour suivre exactement le même chemin (fichier du jour, base, notifications).
  * Fonctions pures, testées dans journal-zk.test.ts. Aucune donnée biométrique n'est lue.
  */
-import { encoderHeure, decoderHeure } from "./protocole-zk.ts";
+import { decoderHeure } from "./protocole-zk.ts";
 
 export const COMMANDES_TAMPON_ZK = {
   journalPointages: 13,
@@ -64,6 +64,8 @@ const VERIFICATIONS_ZK: ReadonlyMap<number, string> = new Map([
 /** « Ouverture normale » du contrôle d'accès : tout pointage enregistré par la badgeuse est accepté. */
 const EVENEMENT_REUSSI = "0";
 
+/** Au-delà, l'heure est illisible (mémoire abîmée) : le format ne compte que les années 2000 à 2099. */
+const ANNEE_MAX = 2099;
 const TEXTE_IDENTIFIANT = /^[A-Za-z0-9]{1,30}$/;
 
 function texteNul(octets: Uint8Array): string {
@@ -81,24 +83,35 @@ function lireEnregistrement(vue: DataView, octets: Uint8Array, debut: number, ta
   return { pin: identifiant || String(vue.getUint16(debut, true)), verification: vue.getUint8(debut + 26), heure: vue.getUint32(debut + 27, true) };
 }
 
-const TAILLES_CONNUES: readonly number[] = [8, 16, 40];
+const TAILLES_CONNUES: readonly number[] = [40, 16, 8];
+/** Pointages faits entre la lecture du nombre et celle du tampon : le nombre peut avoir un peu bougé. */
+const ECART_NOMBRE_TOLERE = 20;
+
+/** Taille d'un enregistrement : celle qui découpe exactement le tampon au plus près de « nombre » pointages. */
+function tailleEnregistrement(total: number, nombre: number): number | null {
+  const ecart = (taille: number) => Math.abs(total / taille - nombre);
+  const possibles = TAILLES_CONNUES.filter((taille) => total % taille === 0 && ecart(taille) <= ECART_NOMBRE_TOLERE);
+  return possibles.sort((a, b) => ecart(a) - ecart(b))[0] ?? null;
+}
 
 /**
  * Pointages du tampon lu (4 octets de taille, puis les enregistrements), dans l'ordre de la mémoire :
  * « index » est leur rang, qui ne fait que croître tant que la mémoire n'est pas vidée.
- * Un enregistrement illisible (identifiant ou heure) est sauté ; une taille inconnue ne donne rien.
+ * Un enregistrement illisible (identifiant ou heure) est sauté ; null si le tampon est illisible
+ * (taille d'enregistrement inconnue) : à ne pas confondre avec une mémoire vide.
  */
-export function pointagesDuTampon(tampon: Uint8Array, nombre: number): Record<string, string>[] {
-  if (tampon.length < 4 || nombre <= 0) return [];
+export function pointagesDuTampon(tampon: Uint8Array, nombreAnnonce: number): Record<string, string>[] | null {
+  if (nombreAnnonce <= 0) return [];
+  if (tampon.length < 4) return null;
   const vue = new DataView(tampon.buffer, tampon.byteOffset, tampon.byteLength);
   const total = Math.min(vue.getUint32(0, true), tampon.length - 4);
-  const taille = Math.floor(total / nombre);
-  if (!TAILLES_CONNUES.includes(taille)) return [];
+  const taille = tailleEnregistrement(total, nombreAnnonce);
+  if (taille === null) return null;
+  const nombre = total / taille;
   const lignes: Record<string, string>[] = [];
   for (let rang = 0; rang < nombre; rang += 1) {
     const { pin, verification, heure } = lireEnregistrement(vue, tampon, 4 + rang * taille, taille);
-    const date = decoderHeure(heure);
-    if (!TEXTE_IDENTIFIANT.test(pin) || date.annee > 2099 || encoderHeure(date) !== heure) continue;
+    if (!TEXTE_IDENTIFIANT.test(pin) || decoderHeure(heure).annee > ANNEE_MAX) continue;
     lignes.push({
       index: String(rang + 1),
       pin,

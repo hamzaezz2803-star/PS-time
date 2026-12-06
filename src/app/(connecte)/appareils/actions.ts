@@ -5,6 +5,7 @@ import { z } from "zod";
 import { tracer } from "@/lib/actions/notifier";
 import { ACTIONS_BADGEUSE_PAR_MINUTE, CHEMIN_APPAREILS, RECHERCHES_BADGEUSES_PAR_MINUTE } from "@/lib/constantes";
 import { lireEtatBadgeuse, rechercherBadgeuses, synchroniserBadgeuse } from "@/lib/donnees/badgeuses";
+import { enregistrerBadgeusesTrouvees } from "@/lib/donnees/badgeuses-decouverte";
 import { demanderEnvoiEmployes } from "@/lib/donnees/badgeuses-envois";
 import { changerAutorisationBadgeuse, demanderAdresse, supprimerBadgeusesParId, viderCommandes } from "@/lib/donnees/badgeuses-gestion";
 import { demanderLecture } from "@/lib/donnees/badgeuses-identifiants";
@@ -36,7 +37,10 @@ export async function rechercherBadgeusesDuReseau(): Promise<Resultat<{ reseaux:
   if (!limiteRecherches.autoriser("installation", Date.now())) return { ok: false, erreur: recherche.tropRapide };
   try {
     const resultat = await rechercherBadgeuses();
-    console.info("Recherche de badgeuses", { identifiant: utilisateur.identifiant, reseaux: resultat.reseaux.length, trouvees: resultat.badgeuses.length });
+    // Badgeuses trouvées ajoutées « À autoriser » au tableau (adresse IP jamais saisie à la main).
+    const { ajoutees, deplacees } = await enregistrerBadgeusesTrouvees(resultat.badgeuses);
+    if (ajoutees + deplacees > 0) refresh();
+    console.info("Recherche de badgeuses", { identifiant: utilisateur.identifiant, reseaux: resultat.reseaux.length, trouvees: resultat.badgeuses.length, ajoutees, deplacees });
     return { ok: true, donnees: resultat };
   } catch (erreur) {
     console.error("Échec de la recherche de badgeuses", { type: erreur instanceof Error ? erreur.name : "inconnu" });

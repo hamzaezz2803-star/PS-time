@@ -2,6 +2,7 @@ import "server-only";
 
 import { eq } from "drizzle-orm";
 import { notifierPointagesBadgeuse } from "@/lib/actions/notifier-badgeuse";
+import { PERIODE_RECHERCHE_BADGEUSES_MS } from "@/lib/constantes";
 import { instantDuPassage, type Passage, passagesDeTransactions } from "@/lib/metier/badgeuses/adms";
 import {
   employeDuNumeroLocal,
@@ -15,15 +16,17 @@ import { etatDetecte } from "@/lib/metier/pointage-distance";
 import type { EtatPointage } from "@/lib/validation/pointage";
 import type { CopieLocale, EtatService } from "@/lib/validation/service-pointages";
 import { enregistrerPassageBadgeuse, type IssuePassage, type PointageBadgeuse } from "./badgeuses-adms";
-import { lireTablesC3 } from "./badgeuses-c3";
+import { rechercherBadgeuses } from "./badgeuses";
+import { enregistrerBadgeusesTrouvees, noterContactBadgeuse } from "./badgeuses-decouverte";
 import { ErreurBadgeuse } from "./badgeuses-liaison";
+import { lireMemoireBadgeuse, type ProtocoleBadgeuse } from "./badgeuses-memoire";
 import { obtenirBase } from "./base";
 import { ajouterAuxFichiersDuJour, enregistrerCopieLocale, enregistrerEtatService, lireCopieLocale, lireEtatService } from "./fichiers-pointages";
 import { badgeuses, employes } from "./schema";
 
 /**
  * Service de synchronisation des pointages (scripts/service-pointages.mts) : à chaque cycle, relit
- * la mémoire de chaque badgeuse autorisée, enregistre les nouveaux passages en base et les ajoute
+ * la mémoire de chaque badgeuse autorisée (contrôle d'accès ou pointage, voir badgeuses-memoire.ts), enregistre les nouveaux passages en base et les ajoute
  * au fichier texte du jour. Le fichier est écrit même si la base est injoignable ; les passages
  * restent alors dans la mémoire de la badgeuse et sont repris au cycle suivant.
  */
@@ -112,6 +115,9 @@ export async function ouvrirService(reglages: ReglagesSynchro): Promise<Service>
   let copie = await lireCopieLocale(reglages.dossierEtat);
   // Badgeuses injoignables : signalées une fois, pas à chaque cycle.
   const injoignables = new Set<string>();
+  // Protocole qui a répondu, par badgeuse : essayé seul aux cycles suivants.
+  const protocoles = new Map<string, ProtocoleBadgeuse>();
+  let derniereRecherche = 0;
   let baseSignalee = false;
 
   async function rafraichirCopie(): Promise<boolean> {
@@ -131,22 +137,47 @@ export async function ouvrirService(reglages: ReglagesSynchro): Promise<Service>
 
   async function lireMemoire(badgeuse: Badgeuse): Promise<Record<string, string>[] | null> {
     try {
-      const [lignes] = await lireTablesC3(badgeuse.adresse, [{ table: "transaction", champs: ["index", "pin", "verified", "eventtype", "time_second"] }]);
+      const { lignes, protocole } = await lireMemoireBadgeuse(badgeuse.adresse, protocoles.get(badgeuse.id) ?? null);
+      protocoles.set(badgeuse.id, protocole);
       if (injoignables.delete(badgeuse.id)) console.info("Badgeuse de nouveau joignable", { badgeuse: badgeuse.id });
       return lignes;
     } catch (erreur) {
+      // Réponse inattendue : les deux protocoles seront réessayés au prochain cycle.
+      if (!(erreur instanceof ErreurBadgeuse && erreur.raison === "injoignable")) protocoles.delete(badgeuse.id);
       if (!injoignables.has(badgeuse.id)) console.error("Badgeuse injoignable, nouvel essai au prochain cycle", { badgeuse: badgeuse.id, type: typeErreur(erreur) });
       injoignables.add(badgeuse.id);
       return null;
     }
   }
 
+  /**
+   * Recherche des badgeuses sur le réseau, au démarrage puis régulièrement : une nouvelle badgeuse
+   * apparaît « À autoriser », une badgeuse dont l'adresse a changé est retrouvée par son numéro de série.
+   * Vrai si la liste des badgeuses a changé.
+   */
+  async function rechercherSurLeReseau(): Promise<boolean> {
+    if (Date.now() - derniereRecherche < PERIODE_RECHERCHE_BADGEUSES_MS) return false;
+    derniereRecherche = Date.now();
+    try {
+      const { badgeuses: trouvees } = await rechercherBadgeuses();
+      const { ajoutees, deplacees } = await enregistrerBadgeusesTrouvees(trouvees);
+      if (ajoutees + deplacees === 0) return false;
+      console.info("Badgeuses trouvées sur le réseau", { ajoutees, deplacees });
+      return true;
+    } catch (erreur) {
+      console.error("Échec de la recherche des badgeuses sur le réseau", { type: typeErreur(erreur) });
+      return false;
+    }
+  }
+
   return {
     async cycle() {
       let baseEnEchec = !(await rafraichirCopie());
+      if (!baseEnEchec && (await rechercherSurLeReseau())) baseEnEchec = !(await rafraichirCopie());
       for (const badgeuse of copie.badgeuses) {
         const lignesMemoire = await lireMemoire(badgeuse);
         if (!lignesMemoire) continue;
+        if (!baseEnEchec) await noterContactBadgeuse(badgeuse.id).catch(() => undefined);
         const bilan = await traiterPassages(badgeuse, lignesMemoire, { etat, copie, baseEnEchec });
         // Le fichier d'abord : si son écriture échoue, les curseurs ne bougent pas et tout est repris.
         await ajouterAuxFichiersDuJour(reglages.dossierPointages, bilan.lignes);
