@@ -69,12 +69,39 @@ var
   PageServeur: TInputQueryWizardPage;
   CaseSsl: TNewCheckBox;
   PageAdresse: TInputQueryWizardPage;
+  PageDossierPointages: TInputDirWizardPage;
   TexteResultat: String;
   EstConfigure: Boolean;
 
 function EstMiseAJour: Boolean;
 begin
   Result := FileExists(ExpandConstant('{#FichierConfiguration}'));
+end;
+
+// Dossier déjà configuré (mise à jour), sinon C:\PS Time\Pointages, facile à retrouver.
+function DossierPointagesActuel: String;
+var
+  Lignes: TArrayOfString;
+  I: Integer;
+begin
+  Result := ExpandConstant('{sd}\PS Time\Pointages');
+  if LoadStringsFromFile(ExpandConstant('{#FichierConfiguration}'), Lignes) then
+    for I := 0 to GetArrayLength(Lignes) - 1 do
+      if Pos('PS_TIME_DOSSIER_POINTAGES=', Lignes[I]) = 1 then
+        Result := Copy(Lignes[I], Length('PS_TIME_DOSSIER_POINTAGES=') + 1, MaxInt);
+end;
+
+// Ni racine d'un disque, ni dans le dossier de l'application, de Windows ou des programmes.
+function EstDossierPointagesPermis(Dossier: String): Boolean;
+var
+  Complet: String;
+begin
+  Complet := RemoveBackslashUnlessRoot(ExpandFileName(Dossier));
+  Result := (Length(Complet) > 3) and (Copy(Complet, 2, 2) = ':\') and
+    (Pos(Lowercase(AddBackslash(ExpandConstant('{app}'))), Lowercase(AddBackslash(Complet))) <> 1) and
+    (Pos(Lowercase(AddBackslash(ExpandConstant('{win}'))), Lowercase(AddBackslash(Complet))) <> 1) and
+    (Pos(Lowercase(AddBackslash(ExpandConstant('{commonpf64}'))), Lowercase(AddBackslash(Complet))) <> 1) and
+    (Pos(Lowercase(AddBackslash(ExpandConstant('{commonpf32}'))), Lowercase(AddBackslash(Complet))) <> 1);
 end;
 
 procedure InitializeWizard;
@@ -120,6 +147,13 @@ begin
   PageAdresse.Add('Port HTTP (badgeuses) :', False);
   PageAdresse.Values[1] := '443';
   PageAdresse.Values[2] := '80';
+
+  PageDossierPointages := CreateInputDirPage(PageAdresse.ID, 'Fichiers des pointages',
+    'Dossier où chaque passage sur une badgeuse est écrit dans un fichier texte par jour.',
+    'Ces fichiers ne sont jamais modifiés ni supprimés, même si la base de données est arrêtée. ' +
+    'Le dossier est réservé aux administrateurs de ce PC.', False, '');
+  PageDossierPointages.Add('Dossier :');
+  PageDossierPointages.Values[0] := DossierPointagesActuel;
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -229,6 +263,15 @@ begin
       MsgBox('Les ports doivent être des nombres de 1 à 65535.', mbError, MB_OK);
       Result := False;
     end;
+  end
+  else if CurPageID = PageDossierPointages.ID then
+  begin
+    if not EstDossierPointagesPermis(PageDossierPointages.Values[0]) then
+    begin
+      MsgBox('Choisissez un dossier complet, par exemple C:\PS Time\Pointages : ni la racine d''un disque, ' +
+        'ni un dossier de Windows, de PS Time ou des programmes.', mbError, MB_OK);
+      Result := False;
+    end;
   end;
 end;
 
@@ -278,7 +321,8 @@ begin
     ',"motDePassePostgres":' + TexteJson(PageLocale.Values[2]) +
     ',"adresse":' + TexteJson(Trim(PageAdresse.Values[0])) +
     ',"portHttps":' + IntToStr(StrToIntDef(PageAdresse.Values[1], 443)) +
-    ',"portHttp":' + IntToStr(StrToIntDef(PageAdresse.Values[2], 80)) + '}';
+    ',"portHttp":' + IntToStr(StrToIntDef(PageAdresse.Values[2], 80)) +
+    ',"dossierPointages":' + TexteJson(RemoveBackslashUnlessRoot(Trim(PageDossierPointages.Values[0]))) + '}';
 end;
 
 procedure Configurer;

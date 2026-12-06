@@ -11,6 +11,7 @@ Noter "===== PS Time : désinstallation ====="
 Arreter-Serveur
 Unregister-ScheduledTask -TaskName $NomTache -Confirm:$false -ErrorAction SilentlyContinue
 Unregister-ScheduledTask -TaskName $NomTachePointages -Confirm:$false -ErrorAction SilentlyContinue
+Unregister-ScheduledTask -TaskName $NomTacheAdresse -Confirm:$false -ErrorAction SilentlyContinue
 Desinstaller-PostgresLocal
 Remove-NetFirewallRule -Group $GroupePareFeu -ErrorAction SilentlyContinue
 Retirer-Autorite

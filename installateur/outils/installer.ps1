@@ -4,7 +4,7 @@
 # Mise à jour (configuration déjà présente) : sauvegarde de la base, migrations, redémarrage.
 # Paramètres (écrits par l'assistant) : modeBase (local | distant), hote, port, administrateur,
 # motDePasseAdministrateur, ssl, nomBase, portLocal et motDePassePostgres (base sur ce PC), adresse,
-# portHttps, portHttp. Journal : journaux\installation.log.
+# portHttps, portHttp, dossierPointages. Journal : journaux\installation.log.
 param(
   [Parameter(Mandatory = $true)][string]$Parametres,
   [Parameter(Mandatory = $true)][string]$Resultat
@@ -40,6 +40,26 @@ function Enregistrer-Tache([string]$Nom, [string]$Script) {
   Start-ScheduledTask -TaskName $Nom
 }
 
+# Adresse IP du PC suivie : au démarrage et à chaque connexion à un réseau (journal NetworkProfile,
+# événement 10000, après 20 s pour laisser la box donner l'adresse). Compte SYSTEM : il faut la clé
+# de l'autorité et le droit de relancer le site.
+function Enregistrer-TacheAdresse {
+  $powershell = Join-Path $env:SystemRoot "System32\WindowsPowerShell\v1.0\powershell.exe"
+  $action = New-ScheduledTaskAction -Execute $powershell -WorkingDirectory $App `
+    -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$(Join-Path $App 'outils\adresse.ps1')`""
+  $classe = Get-CimClass -ClassName MSFT_TaskEventTrigger -Namespace Root/Microsoft/Windows/TaskScheduler
+  $reseau = New-CimInstance -CimClass $classe -ClientOnly
+  $reseau.Enabled = $true
+  $reseau.Delay = "PT20S"
+  $reseau.Subscription = '<QueryList><Query Id="0" Path="Microsoft-Windows-NetworkProfile/Operational">' +
+    '<Select Path="Microsoft-Windows-NetworkProfile/Operational">*[System[EventID=10000]]</Select></Query></QueryList>'
+  $declencheurs = @((New-ScheduledTaskTrigger -AtStartup), $reseau)
+  $compte = New-ScheduledTaskPrincipal -UserId (Nom-Compte $SidSysteme) -LogonType ServiceAccount -RunLevel Highest
+  $reglages = New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 10) -MultipleInstances IgnoreNew `
+    -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+  Register-ScheduledTask -TaskName $NomTacheAdresse -Action $action -Trigger $declencheurs -Principal $compte -Settings $reglages -Force | Out-Null
+}
+
 # Fichiers des pointages (matricules et noms) : administrateurs seulement. Le service crée dossiers et
 # fichiers et y AJOUTE des lignes, sans pouvoir ni réécrire ni supprimer. WA et WEA : Node les demande
 # à l'ouverture en ajout. OWNER RIGHTS : le service, propriétaire des fichiers qu'il crée, ne peut pas
@@ -53,10 +73,35 @@ function Proteger-DossierPointages([string]$Dossier) {
   if ($LASTEXITCODE -ne 0) { throw "Impossible de protéger $Dossier." }
 }
 
+# Dossier choisi dans l'assistant : chemin complet, ni racine d'un disque, ni dans le dossier de
+# l'application (remplacé à chaque mise à jour), ni dans Windows ou Program Files (droits redéfinis).
+function Verifier-DossierPointages([string]$Dossier) {
+  if ($Dossier -notmatch '^[A-Za-z]:\\') { throw "Dossier des pointages refusé : $Dossier." }
+  $complet = [IO.Path]::GetFullPath($Dossier).TrimEnd("\")
+  $interdits = @($App, $env:SystemRoot, $env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ } |
+    ForEach-Object { $_.TrimEnd("\") }
+  $estInterdit = $interdits | Where-Object { $complet -ieq $_ -or $complet.StartsWith("$_\", [StringComparison]::OrdinalIgnoreCase) }
+  if ($complet.Length -le 3 -or $estInterdit) { throw "Dossier des pointages refusé : $Dossier." }
+  return $complet
+}
+
 # Service des pointages : réglages manquants ajoutés à la configuration (première installation comme
-# mise à jour, valeurs déjà présentes gardées), dossiers créés et protégés.
-function Preparer-Pointages {
+# mise à jour, valeurs déjà présentes gardées), dossiers créés et protégés. Le dossier des fichiers
+# texte vient de l'assistant ; changé lors d'une mise à jour, les anciens fichiers restent où ils sont.
+function Preparer-Pointages([string]$DossierChoisi) {
   $configuration = Lire-Configuration
+  if ($DossierChoisi) {
+    $dossier = Verifier-DossierPointages $DossierChoisi
+    if ($configuration["PS_TIME_DOSSIER_POINTAGES"] -and $configuration["PS_TIME_DOSSIER_POINTAGES"] -ne $dossier) {
+      $lignes = Get-Content -Path $FichierConfig -Encoding UTF8 | Where-Object { $_ -notmatch '^PS_TIME_DOSSIER_POINTAGES=' }
+      Set-Content -Path $FichierConfig -Encoding UTF8 -Value $lignes
+      $configuration.Remove("PS_TIME_DOSSIER_POINTAGES")
+    }
+    if (-not $configuration.ContainsKey("PS_TIME_DOSSIER_POINTAGES")) {
+      Add-Content -Path $FichierConfig -Encoding UTF8 -Value "PS_TIME_DOSSIER_POINTAGES=$dossier"
+      $configuration["PS_TIME_DOSSIER_POINTAGES"] = $dossier
+    }
+  }
   $parDefaut = [ordered]@{
     "PS_TIME_SERVICE_POINTAGES"           = "1"
     "PS_TIME_INTERVALLE_SYNCHRO_SECONDES" = "$IntervalleSynchroParDefaut"
@@ -92,11 +137,27 @@ function Attendre-Serveur {
 
 function Ouvrir-PareFeu([int]$PortHttps, [int]$PortHttp) {
   Remove-NetFirewallRule -Group $GroupePareFeu -ErrorAction SilentlyContinue
-  # Réseaux privés et d'entreprise seulement : jamais sur un réseau public (Wi-Fi de café...).
+  # Réseaux privés et d'entreprise : ouverts.
   New-NetFirewallRule -DisplayName "PS Time (HTTPS)" -Group $GroupePareFeu -Direction Inbound -Protocol TCP `
     -LocalPort $PortHttps -Action Allow -Profile Domain, Private | Out-Null
   New-NetFirewallRule -DisplayName "PS Time (HTTP, badgeuses)" -Group $GroupePareFeu -Direction Inbound -Protocol TCP `
     -LocalPort $PortHttp -Action Allow -Profile Domain, Private | Out-Null
+  # Réseau classé « Public » (un câble branché directement sur une badgeuse l'est souvent) : seulement
+  # les appareils du même réseau local, jamais le reste d'un réseau public.
+  New-NetFirewallRule -DisplayName "PS Time (HTTPS, réseau local)" -Group $GroupePareFeu -Direction Inbound -Protocol TCP `
+    -LocalPort $PortHttps -Action Allow -Profile Public -RemoteAddress LocalSubnet | Out-Null
+  New-NetFirewallRule -DisplayName "PS Time (HTTP, badgeuses, réseau local)" -Group $GroupePareFeu -Direction Inbound `
+    -Protocol TCP -LocalPort $PortHttp -Action Allow -Profile Public -RemoteAddress LocalSubnet | Out-Null
+}
+
+# Cache des pages et des images de Next.js : seul endroit de l'application où le service (LOCAL SERVICE)
+# peut écrire. Sans lui, chaque page et chaque image est recalculée à chaque ouverture.
+function Preparer-Cache {
+  foreach ($dossier in @((Join-Path $App "app\.next\cache"), (Join-Path $App "app\.next\server\route-cache"))) {
+    New-Item -ItemType Directory -Force $dossier | Out-Null
+    & icacls.exe $dossier /grant "${SidServiceLocal}:(OI)(CI)M" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Impossible de préparer le cache $dossier." }
+  }
 }
 
 function Installer-Nouveau($p) {
@@ -187,21 +248,30 @@ try {
   Noter ("===== PS Time : {0} =====" -f $(if ($estMiseAJour) { "mise à jour" } else { "installation" }))
   Arreter-Serveur
   $infos = if ($estMiseAJour) { Mettre-AJour } else { Installer-Nouveau $p }
-  Preparer-Pointages
+  Preparer-Pointages ([string]$p.dossierPointages)
+  Preparer-Cache
   Enregistrer-Tache $NomTache "serveur.mjs"
   Enregistrer-Tache $NomTachePointages "pointages.mjs"
+  Enregistrer-TacheAdresse
   Noter "Démarrage de PS Time..."
   Attendre-Serveur
+  # Mise à jour d'une installation dont le certificat ne couvre pas toutes les adresses actuelles.
+  Start-ScheduledTask -TaskName $NomTacheAdresse
 
-  $adresseHttp = if ($infos.PortHttp -eq 80) { "http://$($infos.Adresse)" } else { "http://$($infos.Adresse):$($infos.PortHttp)" }
+  $adresses = @(Adresses-DuPC)
+  if ($adresses.Count -eq 0) { $adresses = @($infos.Adresse) }
+  $principale = $adresses[0]
+  $adresseHttp = if ($infos.PortHttp -eq 80) { "http://$principale" } else { "http://${principale}:$($infos.PortHttp)" }
   Set-Content -Path $Resultat -Encoding UTF8 -Value @(
-    "Adresse de PS Time : https://$($infos.Adresse)$($infos.Suffixe)",
-    "Badgeuses (serveur ADMS) : adresse $($infos.Adresse), port $($infos.PortHttp)",
-    "Certificat à poser sur les téléphones : $adresseHttp/certificat-ps-time.crt")
-  # Raccourci du menu Démarrer et du bureau (créé par PS-Time-Setup.exe vers ce fichier).
+    "Adresse de PS Time : $(($adresses | ForEach-Object { "https://$_$($infos.Suffixe)" }) -join ' ou ')",
+    "Badgeuses (serveur ADMS) : adresse $($adresses -join ' ou '), port $($infos.PortHttp)",
+    "Certificat à poser sur les téléphones : $adresseHttp/certificat-ps-time.crt",
+    "Si l'adresse du PC change, PS Time la suit tout seul.")
+  # Raccourci du menu Démarrer et du bureau (créé par PS-Time-Setup.exe vers ce fichier) : localhost,
+  # toujours valable sur ce PC quelle que soit son adresse sur le réseau.
   Set-Content -Path (Join-Path $App "PS Time.url") -Encoding ASCII -Value @(
-    "[InternetShortcut]", "URL=https://$($infos.Adresse)$($infos.Suffixe)")
-  Noter "PS Time est prêt : https://$($infos.Adresse)$($infos.Suffixe)"
+    "[InternetShortcut]", "URL=https://localhost$($infos.Suffixe)")
+  Noter "PS Time est prêt : https://localhost$($infos.Suffixe) et $($adresses -join ', ')"
   exit 0
 } catch {
   Noter "ERREUR : $($_.Exception.Message)"
@@ -212,6 +282,7 @@ try {
       Arreter-Serveur
       Unregister-ScheduledTask -TaskName $NomTache -Confirm:$false -ErrorAction SilentlyContinue
       Unregister-ScheduledTask -TaskName $NomTachePointages -Confirm:$false -ErrorAction SilentlyContinue
+      Unregister-ScheduledTask -TaskName $NomTacheAdresse -Confirm:$false -ErrorAction SilentlyContinue
       Annuler-PostgresLocal
       Remove-Item -Path $FichierConfig -Force -ErrorAction SilentlyContinue
     } catch {

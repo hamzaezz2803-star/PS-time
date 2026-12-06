@@ -14,6 +14,8 @@ $BinPostgres = Join-Path $App "pgsql\bin"
 $NomTache = "PS Time"
 # Service de synchronisation des pointages : tâche séparée du site, qui continue si le site s'arrête.
 $NomTachePointages = "PS Time Pointages"
+# Suivi de l'adresse IP du PC (certificat HTTPS refait quand elle change) : compte SYSTEM.
+$NomTacheAdresse = "PS Time Adresse"
 $DossierPointagesParDefaut = Join-Path $Donnees "pointages"
 $DossierEtatPointages = Join-Path $Donnees "service-pointages"
 $NomServicePostgres = "PSTimePostgreSQL"

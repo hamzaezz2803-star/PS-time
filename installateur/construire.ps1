@@ -107,6 +107,12 @@ if ($interdits) { throw "Fichiers interdits dans le paquet : $($interdits.FullNa
 Copier-Dossier (Join-Path $Projet "public") (Join-Path $app "public")
 Copier-Dossier (Join-Path $Projet ".next\static") (Join-Path $app ".next\static")
 Copier-Dossier (Join-Path $Projet "base-de-donnees\migrations") (Join-Path $Paquet "migrations")
+# Code source jamais livré : le code de l'application est déjà minifié par Next.js ; les cartes de
+# correspondance (.map), qui mènent au code d'origine, sont retirées (celles des bibliothèques comprises).
+Get-ChildItem $app -Recurse -Force -Filter "*.map" | Remove-Item -Force
+$sources = Get-ChildItem $app -Recurse -Force -Include "*.ts", "*.tsx", "*.mts" -ErrorAction SilentlyContinue |
+  Where-Object { $_.FullName -notmatch '\\node_modules\\' -and $_.Name -notmatch '\.d\.ts$' }
+if ($sources) { throw "Code source dans le paquet : $($sources.FullName -join ', ')" }
 
 $node = (Get-Command node.exe).Source
 New-Item -ItemType Directory -Force (Join-Path $Paquet "node") | Out-Null
@@ -128,14 +134,14 @@ Get-ChildItem (Join-Path $Installateur "outils") -File | Where-Object { $_.Name 
   ForEach-Object { Copy-Item $_.FullName $outils }
 # base.mjs emporte pg et le migrateur de Drizzle (pas de node_modules à côté).
 & (Join-Path $Projet "node_modules\.bin\esbuild.cmd") (Join-Path $Installateur "outils\base.mjs") --bundle `
-  --platform=node --format=esm --target=node22 --external:pg-native --external:cloudflare:sockets `
+  --platform=node --format=esm --target=node22 --minify --external:pg-native --external:cloudflare:sockets `
   "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" `
   "--outfile=$(Join-Path $outils 'base.mjs')" --log-level=warning
 if ($LASTEXITCODE -ne 0) { throw "Échec de l'empaquetage de base.mjs." }
 # Service des pointages : même code que l'application (src/lib), sans Next.js ; react-server rend
 # « server-only » inerte hors de Next.js.
 & (Join-Path $Projet "node_modules\.bin\esbuild.cmd") (Join-Path $Projet "scripts\service-pointages.mts") --bundle `
-  --platform=node --format=esm --target=node22 --conditions=react-server --external:pg-native --external:cloudflare:sockets `
+  --platform=node --format=esm --target=node22 --minify --conditions=react-server --external:pg-native --external:cloudflare:sockets `
   "--banner:js=import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" `
   "--outfile=$(Join-Path $outils 'service-pointages.mjs')" --log-level=warning
 if ($LASTEXITCODE -ne 0) { throw "Échec de l'empaquetage du service des pointages." }
