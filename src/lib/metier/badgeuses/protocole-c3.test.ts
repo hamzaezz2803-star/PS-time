@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { COMMANDES_C3, construireTrame, demanderLignes, lireConfiguration, lireLignes, lireSession, lireTrame, REPONSE_C3_OK } from "./protocole-c3.ts";
+import { COMMANDES_C3, construireTrame, demanderLignes, demanderParametres, lireConfiguration, lireLignes, lireParametres, lireSession, lireTrame, REPONSE_C3_OK } from "./protocole-c3.ts";
 
 const octets = (texte: string) => [...texte].map((caractere) => caractere.charCodeAt(0));
 const hexa = (texte: string) => Uint8Array.from(texte.match(/../g) ?? [], (paire) => parseInt(paire, 16));
@@ -41,4 +41,10 @@ test("lit les lignes d'une vraie réponse de la F22", () => {
   assert.deepEqual(lireLignes(hexa("050b0000"), table, champs), []);
   assert.equal(lireLignes(hexa("050b02001b04030406080130"), table, champs), null);
   assert.equal(lireLignes(hexa("050b020099040304060801"), table, champs), null);
+});
+
+test("lit l'identité donnée par la F22 (numéro de série, nom, version)", () => {
+  assert.deepEqual(demanderParametres(["~SerialNumber", "FirmVer"]), octets("~SerialNumber,FirmVer"));
+  const reponse = Uint8Array.from([0, 0, 0, 0, ...octets("~SerialNumber=JJA1262000399,~DeviceName=F22,FirmVer=Ver 8.0.4.3-20240116,IPAddress=")]);
+  assert.deepEqual(Object.fromEntries(lireParametres(reponse)), { serialnumber: "JJA1262000399", devicename: "F22", firmver: "Ver 8.0.4.3-20240116" });
 });

@@ -6,8 +6,10 @@ import {
   COMMANDES_C3,
   construireTrame,
   demanderLignes,
+  demanderParametres,
   lireConfiguration,
   lireLignes,
+  lireParametres,
   lireSession,
   lireTrame,
   REPONSE_C3_OK,
@@ -51,6 +53,20 @@ function echanger(socket: Socket, commande: number, donnees: readonly number[], 
     socket.write(construireTrame(commande, donnees, session));
     if (session) session.requete = (session.requete + 1) & 0xffff;
   });
+}
+
+/** Identité d'une badgeuse en contrôle d'accès (numéro de série, nom, version), lue par le protocole C3. */
+export async function lireParametresC3(adresse: string, noms: readonly string[]): Promise<Map<string, string>> {
+  const socket = await ouvrir(adresse);
+  try {
+    const session = lireSession(await echanger(socket, COMMANDES_C3.connecter, [], null));
+    if (!session) throw new ErreurBadgeuse("non_reconnue");
+    const parametres = lireParametres(await echanger(socket, COMMANDES_C3.parametres, demanderParametres(noms), session));
+    await echanger(socket, COMMANDES_C3.deconnecter, [], session).catch(() => undefined);
+    return parametres;
+  } finally {
+    socket.destroy();
+  }
 }
 
 type Lecture = { table: string; champs: readonly string[] };

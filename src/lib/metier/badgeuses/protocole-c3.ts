@@ -14,7 +14,7 @@ const TAILLE_SESSION = 4;
 /** Numéro attendu pour la première requête : un autre reçoit une réponse vide. */
 const PREMIERE_REQUETE = 0xfefe;
 
-export const COMMANDES_C3 = { connecter: 0x76, deconnecter: 0x02, configuration: 0x06, lire: 0x08 } as const;
+export const COMMANDES_C3 = { connecter: 0x76, deconnecter: 0x02, parametres: 0x04, configuration: 0x06, lire: 0x08 } as const;
 export const REPONSE_C3_OK = 0xc8;
 
 export type ReponseC3 = { commande: number; contenu: Uint8Array };
@@ -66,6 +66,20 @@ export function lireConfiguration(contenu: Uint8Array): Map<string, TableC3> {
     tables.set(table[1].toLowerCase(), { numero: Number(table[3]), champs: new Map(champs) });
   }
   return tables;
+}
+
+/** Demande de paramètres de l'appareil (« ~SerialNumber,~DeviceName,FirmVer »). */
+export const demanderParametres = (noms: readonly string[]): number[] => Array.from(new TextEncoder().encode(noms.join(",")));
+
+/** « ~SerialNumber=ABC,~DeviceName=F22 » : valeurs par nom (sans « ~ », en minuscules), texte imprimable seulement. */
+export function lireParametres(contenu: Uint8Array): Map<string, string> {
+  const parametres = new Map<string, string>();
+  for (const morceau of texteDe(contenu.subarray(TAILLE_SESSION)).split(",")) {
+    const position = morceau.indexOf("=");
+    const valeur = morceau.slice(position + 1).replace(/[^\x20-\x7e]/g, "").trim().slice(0, 60);
+    if (position > 0 && valeur) parametres.set(morceau.slice(0, position).trim().replace(/^~/, "").toLowerCase(), valeur);
+  }
+  return parametres;
 }
 
 /** Demande de toutes les lignes d'une table, champs choisis seulement ; null si un champ manque. */

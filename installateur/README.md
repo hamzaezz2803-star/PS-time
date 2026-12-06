@@ -44,12 +44,19 @@ Assistant en français, en administrateur :
    aléatoires. Un serveur qui a déjà cette base ou ces comptes est refusé sans rien modifier.
 2. **Adresse** : IP fixe ou nom du PC (vide = adresse actuelle du PC), port HTTPS (443) et HTTP (80).
    Un port occupé est remplacé par 8443 ou 8080 (ou le suivant libre).
-3. Configuration (`outils\installer.ps1`) : migrations, secrets (`BETTER_AUTH_SECRET` propre au client),
-   **certificat HTTPS** signé par une autorité propre au PC (clé de l'autorité supprimée aussitôt),
-   pare-feu (réseaux privés et d'entreprise seulement), démarrage automatique au démarrage de Windows
-   (tâche planifiée « PS Time », compte LOCAL SERVICE, sans ouverture de session), raccourci du menu
-   Démarrer et, si la case « Créer un raccourci PS Time sur le Bureau » est cochée (par défaut), du Bureau.
-4. Page finale : adresse de PS Time, réglages des badgeuses, lien du certificat pour les téléphones.
+3. **Fichiers des pointages** : dossier des fichiers texte du service des pointages, `C:\PS Time\Pointages`
+   par défaut (à la mise à jour : le dossier déjà configuré, modifiable). Refusés : racine d'un disque,
+   dossiers de Windows, des programmes ou de PS Time. Un dossier changé garde les anciens fichiers.
+4. Configuration (`outils\installer.ps1`) : migrations, secrets (`BETTER_AUTH_SECRET` propre au client),
+   **certificat HTTPS** signé par une autorité propre au PC, pour toutes les adresses actuelles du PC
+   (clé de l'autorité gardée dans le magasin de l'ordinateur, non exportable : voir Réseau),
+   pare-feu (réseaux privés et d'entreprise ; sur un réseau classé « Public », seulement les appareils du
+   même réseau local), cache des pages et des images (`app\.next\cache` et `app\.next\server\route-cache`,
+   seuls dossiers de l'application où le service peut écrire), démarrage automatique au démarrage de
+   Windows (tâche planifiée « PS Time », compte LOCAL SERVICE, sans ouverture de session), raccourci du
+   menu Démarrer et, si la case « Créer un raccourci PS Time sur le Bureau » est cochée (par défaut), du
+   Bureau, vers `https://localhost` (valable quelle que soit l'adresse du PC).
+5. Page finale : adresse de PS Time, réglages des badgeuses, lien du certificat pour les téléphones.
    Case « Ouvrir PS Time » (cochée, absente si la configuration a échoué) : « Terminer » ouvre PS Time
    dans le navigateur. Si la configuration échoue, la cause est affichée, les raccourcis sont retirés et,
    pour une base sur ce PC, le service et la base créés par cet essai aussi : relancer le même Setup suffit.
@@ -60,8 +67,8 @@ Assistant en français, en administrateur :
 | --- | --- |
 | `C:\Program Files\PS Time\app` | Application Next.js autonome |
 | `C:\Program Files\PS Time\node`, `pgsql` | Node.js et PostgreSQL |
-| `C:\Program Files\PS Time\outils` | Serveur (`serveur.mjs`, `mandataire.mjs`), service des pointages (`pointages.mjs`, `service-pointages.mjs`), base (`base.mjs`), scripts d'installation |
-| `C:\ProgramData\PS Time\pointages` | Fichiers texte des pointages, un par jour (`AAAA\MM\pointages_AAAA-MM-JJ.txt`) : administrateurs seulement, le service ne peut qu'y ajouter des lignes |
+| `C:\Program Files\PS Time\outils` | Serveur (`serveur.mjs`, `mandataire.mjs`), service des pointages (`pointages.mjs`, `service-pointages.mjs` minifié), base (`base.mjs` minifié), suivi de l'adresse (`adresse.ps1`), scripts d'installation. Aucun code source : l'application est minifiée par Next.js et les fichiers `.map` sont retirés à la construction |
+| `C:\PS Time\Pointages` (choisi dans l'assistant) | Fichiers texte des pointages, un par jour (`AAAA\MM\pointages_AAAA-MM-JJ.txt`) : administrateurs seulement, le service ne peut qu'y ajouter des lignes. Installations d'avant le 06/12/2026 : `C:\ProgramData\PS Time\pointages` |
 | `C:\ProgramData\PS Time\service-pointages` | État du service (curseurs) et copie locale des badgeuses et des employés (administrateurs et service) |
 | `C:\ProgramData\PS Time\config\ps-time.env` | Secrets de l'installation (administrateurs et service seulement) |
 | `C:\ProgramData\PS Time\config\postgres-administrateur.txt` | Superutilisateur PostgreSQL local (administrateurs seulement) |
@@ -74,7 +81,11 @@ Assistant en français, en administrateur :
 Tâche planifiée **« PS Time Pointages »** (démarre avec Windows, compte LOCAL SERVICE, relancée en cas
 d'arrêt), séparée de « PS Time » : si le site ou la base s'arrête, elle continue de relire les badgeuses et
 d'écrire les fichiers. Toutes les 30 secondes, elle relit la mémoire de chaque badgeuse autorisée (port
-4370, protocole C3), enregistre les nouveaux pointages en base et les ajoute au fichier du jour :
+4370 : protocole C3 pour le contrôle d'accès, comme la F22 ; protocole ZK pour les pointeuses ZKTeco,
+comme MB360, K40, iFace, uFace ; le bon est trouvé tout seul), enregistre les nouveaux pointages en base
+et les ajoute au fichier du jour. Au démarrage puis toutes les 10 minutes, elle **cherche les badgeuses sur
+le réseau** : une nouvelle apparaît « À autoriser » dans Appareils > Badgeuses, et une badgeuse dont
+l'adresse IP a changé est retrouvée par son numéro de série (aucune adresse à saisir) :
 
 ```text
 date;heure;matricule;nom_prenom;type;mode;id_pointeuse;statut_sync_bdd
@@ -114,8 +125,13 @@ date;heure;matricule;nom_prenom;type;mode;id_pointeuse;statut_sync_bdd
   (Android : Paramètres > Sécurité > Installer un certificat > Certificat CA ; iPhone : Réglages >
   Profil téléchargé, puis Général > Informations > Réglages des certificats > activer la confiance).
   Ensuite plus d'avertissement, et caméra, position et application installable fonctionnent.
-- Donner au PC une **IP fixe** (réservation dans la box ou le routeur) : le certificat et l'adresse
-  des badgeuses en dépendent.
+- **Adresse du PC suivie** : tâche « PS Time Adresse » (compte SYSTEM, `outils\adresse.ps1`) au démarrage
+  et à chaque connexion à un réseau. Si une adresse actuelle du PC manque dans le certificat, un nouveau
+  certificat est signé par l'autorité de l'installation (les téléphones n'ont rien à refaire) et le site
+  redémarre ; la connexion accepte les adresses actuelles du PC (`originesInstallation`). Une installation
+  d'avant le 06/12/2026 (clé de l'autorité supprimée) reçoit une nouvelle autorité la première fois :
+  reposer `/certificat-ps-time.crt` sur les téléphones. Seules les badgeuses en ADMS (qui appellent PS Time)
+  gardent l'adresse du PC dans leurs réglages : une **IP fixe** (réservation dans la box) reste conseillée.
 
 ## Mise à jour et désinstallation
 
@@ -131,8 +147,8 @@ date;heure;matricule;nom_prenom;type;mode;id_pointeuse;statut_sync_bdd
 ## Pas encore fait
 
 - Signature de l'exe (certificat de signature de code) : sans elle, Windows SmartScreen avertit.
-- Renouvellement du certificat HTTPS (valable 820 jours) et changement d'adresse du PC : réinstaller
-  après avoir supprimé `config\ps-time.env` n'est pas une solution (la base existe déjà) ; à outiller.
+- Le certificat HTTPS (820 jours) est refait par « PS Time Adresse » 30 jours avant sa fin (démarrage du PC
+  ou connexion à un réseau) ; l'autorité (10 ans) n'est pas encore renouvelée.
 - Fabrication automatique par GitHub Actions.
-- Service des pointages : badgeuses en mode pointage (protocole ZK, sans C3) non relevées ; un état du
-  service perdu (dossier `service-pointages` effacé) fait réécrire la mémoire des badgeuses dans les fichiers.
+- Service des pointages : badgeuses d'autres marques (Hikvision, Suprema, Anviz...) non relevées ;
+  pointeuses ZK à clé de communication ou seulement en UDP non relevées ; un état du service perdu (dossier `service-pointages` effacé) fait réécrire la mémoire des badgeuses dans les fichiers.
