@@ -7,12 +7,12 @@ const textes = TEXTES_UTILISATEURS.suivi;
 
 function Chiffre({ Icone, titre, valeur, detail }: { Icone: LucideIcon; titre: string; valeur: string; detail: string }) {
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-bordure bg-surface p-4 shadow-carte">
+    <li className="flex min-w-0 flex-col gap-1 rounded-xl border border-bordure bg-surface p-3.5 shadow-carte">
       <span className="flex items-center gap-2 text-sm font-medium text-texte-secondaire">
         <Icone className="size-4 text-primaire" aria-hidden="true" />
         {titre}
       </span>
-      <span className="text-2xl font-bold tabular-nums text-marine">{valeur}</span>
+      <span className="text-xl font-bold tabular-nums text-marine">{valeur}</span>
       <span className="text-sm tabular-nums text-texte-secondaire">{detail}</span>
     </li>
   );
@@ -25,7 +25,7 @@ export function ChiffresSuivi({ suivi, jours }: { suivi: SuiviCompte; jours: num
   const { activite } = suivi;
   return (
     <section aria-label={textes.chiffres}>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Chiffre
           Icone={LogIn}
           titre={textes.derniereConnexion}

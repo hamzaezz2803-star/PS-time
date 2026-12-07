@@ -68,7 +68,7 @@ async function ContenuSuivi({ searchParams }: { searchParams: ParametresRecherch
       <EnteteSuivi compte={suivi.compte} jours={jours} />
       <ChiffresSuivi suivi={suivi} jours={jours} />
       {/* Frise à gauche, répartitions empilées à droite : tout tient sur un écran d'ordinateur. */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <FriseSuivi
           entrees={historique.entrees.slice(0, SUIVI_ACTIONS_MONTREES)}
           total={historique.total}
