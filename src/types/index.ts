@@ -89,6 +89,8 @@ export type UtilisateurListe = {
   doitChangerMotDePasse: boolean;
   modifieLe: Date;
   pages: Page[];
+  /** Dernière connexion, dernière action et actions récentes (historique). */
+  activite: { derniereConnexion: Date | null; derniereAction: Date | null; actionsPeriode: number };
 };
 
 /** Site (entreprise ou établissement), avec le nombre d'éléments qui y sont rattachés. */

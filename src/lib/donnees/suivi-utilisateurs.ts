@@ -48,10 +48,9 @@ export type SuiviCompte = {
   parModule: Record<ModuleHistorique, number>;
 };
 
-/** Suivi d'un compte d'administration (jamais un compte d'employé) ; null s'il n'existe pas. */
-export async function chargerSuiviCompte(id: string, jours: number): Promise<SuiviCompte | null> {
+/** Suivi d'un compte d'administration (jamais un compte d'employé) depuis `depuis` ; null s'il n'existe pas. */
+export async function chargerSuiviCompte(id: string, depuis: Date): Promise<SuiviCompte | null> {
   const base = obtenirBase();
-  const depuis = depuisJours(jours);
   const dansPeriode = and(eq(historique.auteurId, id), gte(historique.creeLe, depuis));
   const [[compte], [sessionsLigne], [joursLigne], modules, [activite]] = await Promise.all([
     base
