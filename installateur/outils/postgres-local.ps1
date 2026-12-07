@@ -8,6 +8,7 @@ $AttentePostgresSecondes = 60
 # (« AUTORITE NT\SERVICE RÉSEAU ») est accepté à la création du service, mais son démarrage échoue.
 $CompteServicePostgres = "NT AUTHORITY\NetworkService"
 $AttenteRetraitServiceSecondes = 30
+$LignesDiagnosticPostgres = 30
 # Vrai dès que cette installation a créé le service : à défaire si elle échoue.
 $script:PostgresCreeIci = $false
 
@@ -20,6 +21,35 @@ function Retirer-ServicePostgres {
   while ((Get-Service -Name $NomServicePostgres -ErrorAction SilentlyContinue) -and (Get-Date) -lt $fin) { Start-Sleep -Seconds 1 }
   if (Get-Service -Name $NomServicePostgres -ErrorAction SilentlyContinue) {
     throw "Le service $NomServicePostgres n'a pas pu être retiré : fermer la fenêtre Services de Windows (ou redémarrer le PC), puis relancer l'installation."
+  }
+}
+
+# Service qui refuse de démarrer : la vraie raison est dans le journal de PostgreSQL (dossier log) ou
+# dans les journaux de Windows. Recopiée dans installation.log avant que l'échec ne retire le dossier
+# des données (aucun mot de passe : PostgreSQL n'en écrit pas dans ses journaux).
+function Noter-EchecPostgres {
+  $dernier = Get-ChildItem -Path (Join-Path $DossierPostgres "log") -File -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if ($dernier) {
+    Noter "Journal de PostgreSQL ($($dernier.Name)) :"
+    Get-Content -Path $dernier.FullName -Tail $LignesDiagnosticPostgres -ErrorAction SilentlyContinue | ForEach-Object { Noter "  $_" }
+  }
+  $depuis = (Get-Date).AddMinutes(-10)
+  Get-WinEvent -FilterHashtable @{ LogName = "Application"; StartTime = $depuis } -MaxEvents 200 -ErrorAction SilentlyContinue |
+    Where-Object { $_.ProviderName -match "PostgreSQL|$NomServicePostgres" -and $_.Level -le 3 } |
+    Select-Object -First 10 | ForEach-Object { Noter "  Windows ($($_.ProviderName)) : $($_.Message)" }
+  Get-WinEvent -FilterHashtable @{ LogName = "System"; ProviderName = "Service Control Manager"; StartTime = $depuis } -MaxEvents 50 -ErrorAction SilentlyContinue |
+    Where-Object { $_.Message -match $NomServicePostgres } |
+    Select-Object -First 5 | ForEach-Object { Noter "  Windows (services) : $($_.Message)" }
+}
+
+# Démarre le service ; en cas d'échec, note la raison puis arrête l'installation avec un message clair.
+function Lancer-ServicePostgres {
+  try {
+    Start-Service -Name $NomServicePostgres -ErrorAction Stop
+  } catch {
+    Noter-EchecPostgres
+    throw "PostgreSQL ne démarre pas (service $NomServicePostgres). La raison est notée dans $(Join-Path $DossierJournaux 'installation.log')."
   }
 }
 
@@ -72,20 +102,26 @@ function Installer-PostgresLocal([int]$Port, [string]$MotDePasseChoisi) {
 
   Add-Content -Path (Join-Path $DossierPostgres "postgresql.conf") -Encoding ASCII -Value @(
     "", "# PS Time : base locale seulement", "listen_addresses = 'localhost'", "port = $port",
-    "timezone = 'UTC'", "log_timezone = 'UTC'")
+    "timezone = 'UTC'", "log_timezone = 'UTC'",
+    "# Journal (diagnostic) : dossier log, un fichier par jour de la semaine",
+    "logging_collector = on", "log_directory = 'log'", "log_filename = 'postgresql-%a.log'",
+    "log_truncate_on_rotation = on", "log_rotation_size = 0")
 
   # Le service tourne avec NETWORK SERVICE, qui doit pouvoir écrire dans ses données.
   & icacls.exe $DossierPostgres /grant "${SidServiceReseau}:(OI)(CI)M" /T /Q | Out-Null
   Executer (Join-Path $BinPostgres "pg_ctl.exe") @(
     "register", "-N", $NomServicePostgres, "-U", $CompteServicePostgres, "-D", $DossierPostgres, "-S", "auto")
-  Start-Service -Name $NomServicePostgres
+  Lancer-ServicePostgres
 
   $fin = (Get-Date).AddSeconds($AttentePostgresSecondes)
   do {
     Start-Sleep -Seconds 1
     & (Join-Path $BinPostgres "pg_isready.exe") -h localhost -p $port -q
   } while ($LASTEXITCODE -ne 0 -and (Get-Date) -lt $fin)
-  if ($LASTEXITCODE -ne 0) { throw "PostgreSQL ne démarre pas. Voir $DossierPostgres\log." }
+  if ($LASTEXITCODE -ne 0) {
+    Noter-EchecPostgres
+    throw "PostgreSQL ne répond pas. La raison est notée dans $(Join-Path $DossierJournaux 'installation.log')."
+  }
 
   $fichierAdministrateur = Join-Path $DossierConfig "postgres-administrateur.txt"
   Set-Content -Path $fichierAdministrateur -Encoding UTF8 -Value @(
@@ -102,7 +138,7 @@ function Demarrer-PostgresLocal {
     Executer (Join-Path $BinPostgres "pg_ctl.exe") @(
       "register", "-N", $NomServicePostgres, "-U", $CompteServicePostgres, "-D", $DossierPostgres, "-S", "auto")
   }
-  Start-Service -Name $NomServicePostgres
+  Lancer-ServicePostgres
 }
 
 function Desinstaller-PostgresLocal {

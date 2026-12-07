@@ -26,6 +26,10 @@ UninstallDisplayIcon={app}\ps-time.ico
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+; Images aux couleurs de PS Time (installateur\images\creer-images.ps1) : une par échelle d'affichage.
+WizardImageFile=images\assistant-100.png,images\assistant-125.png,images\assistant-150.png,images\assistant-175.png,images\assistant-200.png
+WizardSmallImageFile=images\en-tete-100.png,images\en-tete-125.png,images\en-tete-150.png,images\en-tete-175.png,images\en-tete-200.png
+WizardImageBackColor=#0a2463
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -42,6 +46,8 @@ Type: filesandordirs; Name: "{app}\app"
 [Files]
 Source: "{#Paquet}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 Source: "ps-time.ico"; DestDir: "{app}"; Flags: ignoreversion
+; Œil des champs de mot de passe : seulement pour l'assistant, jamais installé.
+Source: "images\oeil-*.png"; Flags: dontcopy
 
 [Tasks]
 Name: "bureau"; Description: "Créer un raccourci PS Time sur le Bureau"; GroupDescription: "Raccourcis :"
@@ -70,8 +76,13 @@ var
   CaseSsl: TNewCheckBox;
   PageAdresse: TInputQueryWizardPage;
   PageDossierPointages: TInputDirWizardPage;
+  OeilLocale, OeilServeur: TBitmapButton;
   TexteResultat: String;
   EstConfigure: Boolean;
+
+const
+  // Couleurs de PS Time (src\app\globals.css), écrites en BGR comme l'attend Windows.
+  COULEUR_MARINE = $0063240A;
 
 function EstMiseAJour: Boolean;
 begin
@@ -104,8 +115,83 @@ begin
     (Pos(Lowercase(AddBackslash(ExpandConstant('{commonpf32}'))), Lowercase(AddBackslash(Complet))) <> 1);
 end;
 
+// Échelle d'affichage de Windows arrondie à une des images prévues (100 % à 200 %).
+function SuffixeEchelle: String;
+var
+  Pourcentage: Integer;
+begin
+  Pourcentage := ScaleX(100);
+  if Pourcentage >= 188 then Result := '200'
+  else if Pourcentage >= 163 then Result := '175'
+  else if Pourcentage >= 138 then Result := '150'
+  else if Pourcentage >= 113 then Result := '125'
+  else Result := '100';
+end;
+
+// Œil ouvert tant que le mot de passe est masqué (clic : l'afficher), barré quand il est visible.
+procedure AfficherOeil(Bouton: TBitmapButton; EstVisible: Boolean);
+var
+  Fichier: String;
+begin
+  if EstVisible then
+  begin
+    Fichier := 'oeil-barre-' + SuffixeEchelle + '.png';
+    Bouton.Caption := 'Masquer le mot de passe';
+  end
+  else
+  begin
+    Fichier := 'oeil-' + SuffixeEchelle + '.png';
+    Bouton.Caption := 'Afficher le mot de passe';
+  end;
+  Bouton.Hint := Bouton.Caption;
+  Bouton.PngImage.LoadFromFile(ExpandConstant('{tmp}\') + Fichier);
+end;
+
+// Place l'œil à droite du champ (raccourci d'autant) ; Autre : champ raccourci de même pour rester aligné.
+function CreerOeil(Page: TWizardPage; Champ, Autre: TPasswordEdit; Clic: TNotifyEvent): TBitmapButton;
+begin
+  Result := TBitmapButton.Create(Page);
+  Result.Parent := Page.Surface;
+  Result.Height := Champ.Height;
+  Result.Width := Champ.Height;
+  Result.Stretch := True;
+  Result.Cursor := crHand;
+  Result.ShowHint := True;
+  Champ.Width := Champ.Width - Result.Width - ScaleX(6);
+  if Autre <> nil then Autre.Width := Champ.Width;
+  Result.Left := Champ.Left + Champ.Width + ScaleX(6);
+  Result.Top := Champ.Top;
+  Result.OnClick := Clic;
+  AfficherOeil(Result, False);
+end;
+
+procedure BasculerMotDePasseLocal(Sender: TObject);
+var
+  EstVisible: Boolean;
+begin
+  EstVisible := PageLocale.Edits[2].Password;
+  PageLocale.Edits[2].Password := not EstVisible;
+  PageLocale.Edits[3].Password := not EstVisible;
+  AfficherOeil(OeilLocale, EstVisible);
+end;
+
+procedure BasculerMotDePasseServeur(Sender: TObject);
+var
+  EstVisible: Boolean;
+begin
+  EstVisible := PageServeur.Edits[3].Password;
+  PageServeur.Edits[3].Password := not EstVisible;
+  AfficherOeil(OeilServeur, EstVisible);
+end;
+
 procedure InitializeWizard;
 begin
+  ExtractTemporaryFile('oeil-' + SuffixeEchelle + '.png');
+  ExtractTemporaryFile('oeil-barre-' + SuffixeEchelle + '.png');
+  WizardForm.PageNameLabel.Font.Color := COULEUR_MARINE;
+  WizardForm.WelcomeLabel1.Font.Color := COULEUR_MARINE;
+  WizardForm.FinishedHeadingLabel.Font.Color := COULEUR_MARINE;
+
   PageBase := CreateInputOptionPage(wpSelectDir, 'Base de données',
     'Où PS Time doit-il enregistrer ses données ?', '', True, False);
   PageBase.Add('Sur ce PC : PostgreSQL est installé avec PS Time (un seul poste)');
@@ -121,6 +207,7 @@ begin
   PageLocale.Add('Confirmation du mot de passe :', True);
   PageLocale.Values[0] := 'ps_time';
   PageLocale.Values[1] := '5432';
+  OeilLocale := CreerOeil(PageLocale, PageLocale.Edits[2], PageLocale.Edits[3], @BasculerMotDePasseLocal);
 
   PageServeur := CreateInputQueryPage(PageLocale.ID, 'Serveur PostgreSQL existant',
     'Compte administrateur du serveur : il sert seulement à créer la base et les comptes de PS Time.', '');
@@ -133,6 +220,7 @@ begin
   PageServeur.Values[1] := '5432';
   PageServeur.Values[2] := 'postgres';
   PageServeur.Values[4] := 'ps_time';
+  OeilServeur := CreerOeil(PageServeur, PageServeur.Edits[3], nil, @BasculerMotDePasseServeur);
   CaseSsl := TNewCheckBox.Create(PageServeur);
   CaseSsl.Parent := PageServeur.Surface;
   CaseSsl.Top := PageServeur.Edits[4].Top + PageServeur.Edits[4].Height + ScaleY(16);

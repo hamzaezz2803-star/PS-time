@@ -1,6 +1,6 @@
 ﻿# Fabrique PS-Time-Setup-<version>.exe (installateur Windows), sur le PC de développement :
 #   .\installateur\construire.ps1
-# Prérequis : npm install, Inno Setup 6 (winget install JRSoftware.InnoSetup), et l'archive officielle
+# Prérequis : npm install, Inno Setup 6.5 ou plus, pour les images PNG (winget install JRSoftware.InnoSetup), et l'archive officielle
 # PostgreSQL pour Windows dans installateur\telechargements (voir installateur\README.md).
 # Résultat : installateur\sortie\PS-Time-Setup-<version>.exe. Rien de ce dossier ne va dans Git.
 #   -SansConstruction : réutilise la dernière construction de Next.js (assemblage seulement).

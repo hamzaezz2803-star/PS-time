@@ -9,7 +9,7 @@ et les badgeuses l'ouvrent par le réseau local.
 Une seule fois :
 
 1. `npm install`
-2. Inno Setup 6 : `winget install JRSoftware.InnoSetup`
+2. Inno Setup 6.5 ou plus (images PNG de l'assistant) : `winget install JRSoftware.InnoSetup`. Images de l'assistant (logo PS Time sur fond marine, en-tête, œil des mots de passe) : `installateur\images\`, refaites par `installateur\images\creer-images.ps1` si le logo change
 3. Archive officielle PostgreSQL pour Windows (binaires, EDB) dans `installateur\telechargements\` :
    `postgresql-18.7-3-windows-x64-binaries.zip` (https://www.enterprisedb.com/download-postgresql-binaries).
    Autre version : `.\installateur\construire.ps1 -ArchivePostgres <nom du fichier>`.

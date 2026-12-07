@@ -68,8 +68,6 @@ export const TEXTES_HISTORIQUE = {
     aujourdhui: "Aujourd'hui",
     hier: "Hier",
     vide: "Aucune action pour ces filtres.",
-    videAide: "Élargissez la période ou retirez un filtre.",
-    ouvrir: "Ouvrir",
     ouvrirPage: (libelle: string) => `Ouvrir la page concernée : ${libelle}`,
     compteSupprime: "compte supprimé",
     precedente: "Précédente",

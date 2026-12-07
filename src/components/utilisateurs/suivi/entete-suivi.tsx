@@ -38,7 +38,7 @@ export function EnteteSuivi({ compte, jours }: { compte: SuiviCompte["compte"]; 
         <ChoixPeriode
           periodes={SUIVI_PERIODES_JOURS}
           periode={jours}
-          lien={(choix) => `${CHEMIN_SUIVI_UTILISATEUR(compte.id)}?jours=${choix}`}
+          lien={(choix) => `${CHEMIN_SUIVI_UTILISATEUR(compte.id)}&jours=${choix}`}
           libelle={textes.periode}
           texte={textes.joursPeriode}
         />

@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowUpRight } from "lucide-react";
 import { z } from "zod";
-import { ListeHistorique } from "@/components/historique/liste-historique";
 import { STYLES_ACTIONS } from "@/components/historique/styles-actions";
 import { Chargement } from "@/components/ui/chargement";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { ChiffresSuivi } from "@/components/utilisateurs/suivi/chiffres-suivi";
 import { EnteteSuivi } from "@/components/utilisateurs/suivi/entete-suivi";
+import { FriseSuivi } from "@/components/utilisateurs/suivi/frise-suivi";
 import { RepartitionSuivi } from "@/components/utilisateurs/suivi/repartition-suivi";
-import { ACTIONS_HISTORIQUE, CHEMIN_HISTORIQUE, FUSEAU_HORAIRE, MODULES_HISTORIQUE } from "@/lib/constantes";
+import { ACTIONS_HISTORIQUE, CHEMIN_HISTORIQUE, FUSEAU_HORAIRE, MODULES_HISTORIQUE, SUIVI_ACTIONS_MONTREES } from "@/lib/constantes";
 import { aujourdhuiLocal } from "@/lib/donnees/compteurs-calcul";
 import { chargerHistorique, type PageHistorique } from "@/lib/donnees/historique";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
@@ -26,28 +24,30 @@ const textes = TEXTES_UTILISATEURS.suivi;
 
 export const metadata: Metadata = { title: textes.titrePage };
 
-type Parametres = Promise<{ id: string }>;
 type ParametresRecherche = Promise<Record<string, string | string[] | undefined>>;
 
-export default function PageSuiviUtilisateur({ params, searchParams }: { params: Parametres; searchParams: ParametresRecherche }) {
+export default function PageSuiviUtilisateur({ searchParams }: { searchParams: ParametresRecherche }) {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6">
       <Suspense fallback={<Chargement message={textes.chargement} />}>
-        <ContenuSuivi params={params} searchParams={searchParams} />
+        <ContenuSuivi searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function ContenuSuivi({ params, searchParams }: { params: Parametres; searchParams: ParametresRecherche }) {
+const premier = (valeur: string | string[] | undefined) => (Array.isArray(valeur) ? valeur[0] : valeur);
+
+async function ContenuSuivi({ searchParams }: { searchParams: ParametresRecherche }) {
   // Réservé au super administrateur : vérifié ici, jamais seulement dans le menu.
   const utilisateur = await obtenirUtilisateurPourEspace();
   if (!utilisateur.estSuperAdmin) return <MessageErreur message={TEXTES_UTILISATEURS.droits} className="text-base" />;
 
-  const { id } = await params;
+  // Compte suivi lu dans l'adresse (?compte=) : un identifiant invalide ou inconnu affiche « introuvable ».
+  const parametres = await searchParams;
+  const id = premier(parametres.compte) ?? "";
   if (!z.uuid().safeParse(id).success) return <MessageErreur message={textes.introuvable} className="text-base" />;
-  const valeurJours = (await searchParams).jours;
-  const jours = lirePeriodeSuivi(Array.isArray(valeurJours) ? valeurJours[0] : valeurJours);
+  const jours = lirePeriodeSuivi(premier(parametres.jours));
 
   // Jours entiers de Casablanca, aujourd'hui compris : même période que la frise de l'historique.
   const aujourdhui = aujourdhuiLocal();
@@ -67,33 +67,24 @@ async function ContenuSuivi({ params, searchParams }: { params: Parametres; sear
     <>
       <EnteteSuivi compte={suivi.compte} jours={jours} />
       <ChiffresSuivi suivi={suivi} jours={jours} />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <RepartitionSuivi
-          titre={textes.parAction}
-          parts={repartir(historique.resume, ACTIONS_HISTORIQUE)}
-          libelle={(action) => TEXTES_HISTORIQUE.actionsPluriel[action]}
-          Icone={(action) => STYLES_ACTIONS[action].Icone}
+      {/* Frise à gauche, répartitions empilées à droite : tout tient sur un écran d'ordinateur. */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <FriseSuivi
+          entrees={historique.entrees.slice(0, SUIVI_ACTIONS_MONTREES)}
+          total={historique.total}
+          lienHistorique={`${CHEMIN_HISTORIQUE}${chaineHistorique(recherche)}`}
+          aujourdhui={aujourdhui}
         />
-        <RepartitionSuivi titre={textes.parModule} parts={repartir(suivi.parModule, MODULES_HISTORIQUE)} libelle={(module) => TEXTES_HISTORIQUE.modules[module]} />
-      </div>
-      <section aria-labelledby="titre-dernieres-actions" className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="titre-dernieres-actions" className="flex items-baseline gap-2 text-lg font-semibold text-marine">
-            {textes.dernieresActions}
-            <span className="text-sm font-medium tabular-nums text-texte-secondaire">{TEXTES_HISTORIQUE.liste.total(historique.total)}</span>
-          </h2>
-          {historique.total > 0 && (
-            <Link
-              href={`${CHEMIN_HISTORIQUE}${chaineHistorique(recherche)}`}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-primaire transition-colors duration-150 hover:bg-ciel focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-9"
-            >
-              {textes.toutVoir}
-              <ArrowUpRight className="size-4" aria-hidden="true" />
-            </Link>
-          )}
+        <div className="flex flex-col gap-4">
+          <RepartitionSuivi
+            titre={textes.parAction}
+            parts={repartir(historique.resume, ACTIONS_HISTORIQUE)}
+            libelle={(action) => TEXTES_HISTORIQUE.actionsPluriel[action]}
+            Icone={(action) => STYLES_ACTIONS[action].Icone}
+          />
+          <RepartitionSuivi titre={textes.parModule} parts={repartir(suivi.parModule, MODULES_HISTORIQUE)} libelle={(module) => TEXTES_HISTORIQUE.modules[module]} />
         </div>
-        <ListeHistorique entrees={historique.entrees} aujourdhui={aujourdhui} />
-      </section>
+      </div>
     </>
   );
 }
