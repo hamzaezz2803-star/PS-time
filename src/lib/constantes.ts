@@ -39,9 +39,9 @@ export const MODULES = ["personnel", "planning", "presence", "etats"] as const;
  */
 export const PAGES_PAR_MODULE = {
   personnel: ["sites", "departements", "postes", "personnes"],
-  planning: ["planning", "profils_horaires", "rotations", "groupes", "affectations", "horaire_dynamique", "rapport_presences"],
+  planning: ["planning", "profils_horaires", "rotations", "horaire_dynamique", "groupes", "affectations"],
   presence: ["pointages_manuels", "evenements", "absences", "droits_conges", "compteurs", "detail_jour"],
-  etats: ["etat_presences", "etat_evenements", "etat_conges", "etat_pointages"],
+  etats: ["etat_presences", "etat_evenements", "etat_conges", "etat_pointages", "rapport_presences"],
 } as const;
 export const PAGES = [...PAGES_PAR_MODULE.personnel, ...PAGES_PAR_MODULE.planning, ...PAGES_PAR_MODULE.presence, ...PAGES_PAR_MODULE.etats] as const;
 /**
@@ -338,6 +338,10 @@ export const CONSERVATION_HISTORIQUE_JOURS = 365;
 export const HISTORIQUE_PAR_PAGE = 50;
 export const HISTORIQUE_JOURS_DEFAUT = 30;
 export const HISTORIQUE_JOURS_MAX = 366;
+/** Suivi d'un compte (Administration > Utilisateurs) : périodes proposées et dernières actions montrées. */
+export const SUIVI_PERIODES_JOURS = [7, 30, 90] as const;
+export const SUIVI_JOURS_DEFAUT = 30;
+export const CHEMIN_SUIVI_UTILISATEUR = (id: string) => `/administration/utilisateurs/${id}`;
 export const LONGUEUR_MAX_REMARQUE_POINTAGE = 255;
 /** Un pointage manuel ne peut pas être dans le futur (petite marge pour l'horloge du poste). */
 export const TOLERANCE_POINTAGE_FUTUR_MINUTES = 5;

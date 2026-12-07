@@ -40,7 +40,7 @@ export const TEXTES_UTILISATEURS = {
     actif: "Compte actif",
     superAdmin: "Le super administrateur a accès à toutes les pages, à la gestion des utilisateurs et à l'apparence.",
   },
-  modules: { personnel: "Personnel", planning: "Planning", presence: "Présence", etats: "État" },
+  modules: { personnel: "Personnel", planning: "Consultation et horaire", presence: "Présence", etats: "État" },
   pages: {
     sites: { libelle: "Sites", detail: "Entreprises et établissements" },
     departements: { libelle: "Départements", detail: "Arbre des départements" },

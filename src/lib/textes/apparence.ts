@@ -98,7 +98,7 @@ export const TEXTES_APPARENCE = {
     peuLisible: (ratio: string) => `Peu lisible (${ratio}:1)`,
     aDesIllisibles: "Certains codes sont peu lisibles : changez leur fond ou leur texte avant d'appliquer.",
     aucunEvenement: "Aucun événement pour l'instant : créez-en dans Présence > Événements.",
-    aucunProfil: "Aucun profil horaire pour l'instant : créez-en dans Consultation > Profils horaires.",
+    aucunProfil: "Aucun profil horaire pour l'instant : créez-en dans Horaire > Profils horaires.",
     enregistrer: "Appliquer",
     annuler: "Annuler les modifications",
     enregistre: (nombre: number) => (nombre === 1 ? "1 couleur appliquée." : `${nombre} couleurs appliquées.`),

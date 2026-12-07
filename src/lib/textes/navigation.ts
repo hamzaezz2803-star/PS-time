@@ -14,7 +14,7 @@ export const TEXTES_NAVIGATION = {
   postes: "Postes",
   consultation: "Consultation",
   planning: "Planning",
-  programme: "Programme",
+  horaire: "Horaire",
   planningHebdomadaire: "Hebdomadaire",
   planningMensuel: "Mensuel",
   planningAnnuel: "Annuel",

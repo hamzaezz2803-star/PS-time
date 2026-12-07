@@ -42,6 +42,6 @@ describe("pages proposées dans le choix des droits", () => {
     assert.equal(PAGES_PROPOSEES.includes("absences"), false);
     assert.deepEqual(pagesProposees("presence"), ["pointages_manuels", "evenements", "droits_conges", "compteurs", "detail_jour"]);
     assert.equal(PAGES_PROPOSEES.length, 20);
-    assert.deepEqual(pagesProposees("etats"), ["etat_presences", "etat_evenements", "etat_conges", "etat_pointages"]);
+    assert.deepEqual(pagesProposees("etats"), ["etat_presences", "etat_evenements", "etat_conges", "etat_pointages", "rapport_presences"]);
   });
 });

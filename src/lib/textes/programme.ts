@@ -80,7 +80,7 @@ export const TEXTES_PROGRAMME = {
     repos: "Repos",
     jour: (numero: number) => `Jour ${numero}`,
     joursSemaine: ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"],
-    aucunProfil: "Créez d'abord au moins un profil horaire dans Programme > Profils horaires.",
+    aucunProfil: "Créez d'abord au moins un profil horaire dans Horaire > Profils horaires.",
     cree: "Rotation créée.",
     modifie: "Modifications enregistrées.",
     supprime: "Rotation supprimée.",
