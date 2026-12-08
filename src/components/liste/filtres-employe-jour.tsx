@@ -11,23 +11,44 @@ export type TextesFiltresEmployeJour = {
   jour: string;
   rechercher: string;
   effacer: string;
+  /** Avec `avecPeriode` : du ... au ... à la place du jour. */
+  du?: string;
+  au?: string;
 };
 
-/** Filtres d'une liste par employé (nom ou matricule) et jour : formulaire GET, critères dans l'URL. */
+/**
+ * Filtres d'une liste par employé (nom ou matricule) et jour, ou période du ... au ...
+ * (`avecPeriode`) : formulaire GET, critères dans l'URL.
+ */
 export function FiltresEmployeJour({
   chemin,
   recherche,
   textes,
+  avecPeriode = false,
 }: {
   chemin: string;
-  recherche: { employe: string; jour: string | null };
+  recherche: { employe: string; jour: string | null; du?: string | null; au?: string | null };
   textes: TextesFiltresEmployeJour;
+  avecPeriode?: boolean;
 }) {
-  const estFiltree = recherche.employe !== "" || recherche.jour !== null;
+  const estFiltree = recherche.employe !== "" || recherche.jour !== null || Boolean(recherche.du) || Boolean(recherche.au);
   return (
-    <form method="get" action={chemin} role="search" aria-label={textes.titre} className="grid gap-3 border-b border-bordure bg-fond/60 px-4 py-4 sm:grid-cols-[2fr_1fr_auto] sm:items-end sm:px-5">
+    <form
+      method="get"
+      action={chemin}
+      role="search"
+      aria-label={textes.titre}
+      className={`grid gap-3 border-b border-bordure bg-fond/60 px-4 py-4 sm:items-end sm:px-5 ${avecPeriode ? "sm:grid-cols-[2fr_1fr_1fr_auto]" : "sm:grid-cols-[2fr_1fr_auto]"}`}
+    >
       <ChampFormulaire nom="employe" libelle={textes.employe} type="search" defaultValue={recherche.employe} maxLength={LONGUEUR_MAX_RECHERCHE} autoComplete="off" />
-      <ChampDate nom="jour" libelle={textes.jour} defaultValue={recherche.jour ?? ""} />
+      {avecPeriode ? (
+        <>
+          <ChampDate nom="du" libelle={textes.du ?? textes.jour} defaultValue={recherche.du ?? ""} />
+          <ChampDate nom="au" libelle={textes.au ?? textes.jour} defaultValue={recherche.au ?? ""} />
+        </>
+      ) : (
+        <ChampDate nom="jour" libelle={textes.jour} defaultValue={recherche.jour ?? ""} />
+      )}
       <div className="flex gap-2">
         <Bouton type="submit" variante="contour" className="flex-1 sm:flex-none">
           <Search className="size-4" aria-hidden="true" />

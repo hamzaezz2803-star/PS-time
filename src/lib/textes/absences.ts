@@ -1,17 +1,17 @@
-/** Textes de la page « Absences et événements » (événements attribués aux employés). */
+/** Textes des pages Présence > Saisie des événements et Consultation > Événements (événements attribués aux employés). */
 import { TEXTES_EXCEPTIONS } from "./exceptions";
 
 const pointages = TEXTES_EXCEPTIONS.pointages;
 
 export const TEXTES_ABSENCES = {
-  titrePage: "Absences et événements",
-  chargement: "Chargement des absences...",
+  titrePage: "Saisie des événements",
+  chargement: "Chargement des événements...",
   droits: pointages.droits,
-  titreListe: "Absences et événements saisis",
+  titreListe: "Événements saisis",
   total: (n: number) => (n <= 1 ? `${n} saisie` : `${n} saisies`),
-  nouveau: "Nouvelle absence",
-  vide: "Aucune absence ni événement saisi pour l'instant.",
-  videAction: "Cliquez sur « Nouvelle absence » pour indiquer un congé, une maladie, une formation...",
+  nouveau: "Nouvel événement",
+  vide: "Aucun événement saisi pour l'instant.",
+  videAction: "Cliquez sur « Nouvel événement » pour indiquer un congé, une maladie, une formation...",
   aucunResultat: "Aucune saisie ne correspond à ces critères.",
   aucunEvenement: "Aucun événement disponible. Créez d'abord les motifs dans Administration > Paramétrage > Événements.",
   colonnes: {
@@ -29,19 +29,32 @@ export const TEXTES_ABSENCES = {
   periode: (debut: string, fin: string, jours: number) => `du ${debut} au ${fin} (${jours} jours)`,
   heures: (jour: string, debut: string, fin: string) => `${jour}, de ${debut} à ${fin}`,
   filtres: {
-    titre: "Filtrer les absences",
+    titre: "Filtrer les événements",
     employe: pointages.filtres.employe,
     jour: "Jour concerné",
+    du: "Du",
+    au: "Au",
     rechercher: pointages.filtres.rechercher,
     effacer: pointages.filtres.effacer,
   },
-  pagination: "Pagination des absences",
+  pagination: "Pagination des événements",
   precedente: pointages.precedente,
   suivante: pointages.suivante,
   page: pointages.page,
-  supprimer: (nom: string) => `Supprimer l'absence de ${nom}`,
+  supprimer: (nom: string) => `Supprimer l'événement de ${nom}`,
+  modifier: (nom: string) => `Modifier l'événement de ${nom}`,
   // Fenêtre de saisie
-  titreCreation: "Nouvelle absence ou événement",
+  titreCreation: "Nouvel événement",
+  titreModification: "Modifier l'événement",
+  modeSelection: "Sélection",
+  modes: { personne: "Par personne", groupe: "Par groupe", departement: "Par département" },
+  groupe: "Groupe",
+  choisirGroupe: "Choisir un groupe...",
+  aucunGroupe: "Aucun groupe pour l'instant. Créez-les dans Horaire > Groupes.",
+  departement: "Département",
+  choisirDepartement: "Choisir un département...",
+  employesConcernes: (n: number) => (n === 0 ? "Aucun employé concerné." : n === 1 ? "1 employé concerné :" : `${n} employés concernés :`),
+  employeConcerne: "Employé",
   sectionEmployes: "Employés concernés",
   sectionEvenement: "Événement et période",
   rechercher: pointages.rechercher,
@@ -67,13 +80,14 @@ export const TEXTES_ABSENCES = {
   enregistrementEnCours: "Enregistrement...",
   annuler: "Annuler",
   fermer: "Fermer",
-  cree: (nombre: number) => (nombre <= 1 ? "Absence enregistrée." : `${nombre} absences enregistrées.`),
+  cree: (nombre: number) => (nombre <= 1 ? "Événement enregistré." : `${nombre} événements enregistrés.`),
+  modifie: "Événement modifié.",
   // Suppression
-  titreSuppression: "Supprimer cette absence ?",
-  confirmerSuppression: (nom: string) => `Supprimer l'absence de ${nom} ?`,
+  titreSuppression: "Supprimer cet événement ?",
+  confirmerSuppression: (nom: string) => `Supprimer l'événement de ${nom} ?`,
   explicationSuppression: "Les jours concernés redeviennent des jours normaux dans les calculs de présence. Cette action est définitive.",
   oui: "Oui, supprimer",
-  supprime: "Absence supprimée.",
+  supprime: "Événement supprimé.",
   // Détail jour
   carteTitre: "Événement du jour",
   carteVide: "Aucune absence ni événement ce jour-là.",
@@ -93,10 +107,20 @@ export const TEXTES_ABSENCES = {
     heuresIncoherentes: "L'heure de fin doit être après l'heure de début.",
     pasEnHeures: "Cet événement se saisit à la journée entière seulement.",
     chevauchement: (noms: string) => `Cet événement est déjà saisi sur cette période pour : ${noms}.`,
-    soldeInsuffisant: (noms: string) => `Solde de congés insuffisant pour : ${noms}. Voir Présence > Droits aux congés.`,
+    soldeInsuffisant: (noms: string) => `Solde de congés insuffisant pour : ${noms}. Voir Administration > Droits aux congés.`,
     remarqueTropLongue: pointages.erreurs.remarqueTropLongue,
-    introuvable: "Cette absence n'existe plus. Rechargez la page.",
-    echec: "L'absence n'a pas pu être enregistrée. Réessayez dans un instant.",
-    echecSuppression: "L'absence n'a pas pu être supprimée. Réessayez dans un instant.",
+    chevauchementModification: "Cet événement est déjà saisi sur cette période pour cet employé.",
+    soldeInsuffisantModification: "Solde de congés insuffisant pour cet employé. Voir Administration > Droits aux congés.",
+    justification: "Cette journée a été affectée depuis le Planning : retirez-la depuis le Planning.",
+    introuvable: "Cet événement n'existe plus. Rechargez la page.",
+    echec: "L'événement n'a pas pu être enregistré. Réessayez dans un instant.",
+    echecModification: "L'événement n'a pas pu être modifié. Réessayez dans un instant.",
+    echecSuppression: "L'événement n'a pas pu être supprimé. Réessayez dans un instant.",
   },
+} as const;
+
+/** Consultation > Événements : même liste, en lecture seule. */
+export const TEXTES_CONSULTATION_EVENEMENTS = {
+  titrePage: "Consultation des événements",
+  chargement: TEXTES_ABSENCES.chargement,
 } as const;

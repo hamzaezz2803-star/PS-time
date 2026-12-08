@@ -432,6 +432,7 @@ export type AbsenceListe = {
   evenementCode: string;
   evenementNom: string;
   evenementType: "absence" | "presence";
+  evenementId: string;
   debut: string;
   fin: string;
   /** Vides : journées entières. */
@@ -439,6 +440,8 @@ export type AbsenceListe = {
   finMinutes: number | null;
   remarque: string | null;
   saisiPar: string | null;
+  /** Affecté depuis le Planning : retiré là-bas, jamais modifié ici. */
+  estJustification: boolean;
 };
 
 /** Événement d'un employé sur une journée (Détail jour). */

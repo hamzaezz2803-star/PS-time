@@ -39,17 +39,16 @@ export const MODULES = ["personnel", "planning", "presence", "etats"] as const;
  */
 export const PAGES_PAR_MODULE = {
   personnel: ["sites", "departements", "postes", "personnes"],
-  planning: ["planning", "profils_horaires", "rotations", "horaire_dynamique", "groupes", "affectations"],
+  planning: ["planning", "consultation_evenements", "profils_horaires", "rotations", "horaire_dynamique", "groupes", "affectations"],
   presence: ["pointages_manuels", "evenements", "absences", "droits_conges", "compteurs", "detail_jour"],
   etats: ["etat_presences", "etat_evenements", "etat_conges", "etat_pointages", "rapport_presences"],
 } as const;
 export const PAGES = [...PAGES_PAR_MODULE.personnel, ...PAGES_PAR_MODULE.planning, ...PAGES_PAR_MODULE.presence, ...PAGES_PAR_MODULE.etats] as const;
 /**
- * Pages retirées du menu et des droits proposés aux administrateurs (23/11/2026 : Absences et
- * événements). La page, ses données et leurs effets (soldes, détail jour) restent : réactivable
- * en la retirant d'ici et en remettant son lien dans le menu.
+ * Pages retirées du menu et des droits proposés aux administrateurs. Vide depuis le 08/12/2026 :
+ * « Absences et événements » revient comme Présence > Saisie des événements.
  */
-export const PAGES_MASQUEES: readonly string[] = ["absences"];
+export const PAGES_MASQUEES: readonly string[] = [];
 export const CHEMIN_UTILISATEURS = "/administration/utilisateurs";
 export const CHEMIN_APPARENCE = "/administration/apparence";
 /** Informations de l'entreprise (Administration > Entreprise) et son logo, servi sans session (écran de connexion). */
@@ -293,6 +292,8 @@ export const LIMITE_EVENEMENTS = 500;
  * en journées entières (du ... au ...) ou en heures sur un seul jour.
  */
 export const CHEMIN_ABSENCES = "/exceptions/absences";
+/** Consultation > Événements : même liste que la saisie, en lecture seule (08/12/2026). */
+export const CHEMIN_CONSULTATION_EVENEMENTS = "/consultation/evenements";
 export const ABSENCES_PAR_PAGE = 50;
 /** Une saisie couvre au plus un an (366 jours), bornes comprises. */
 export const DUREE_MAX_ABSENCE_JOURS = 366;

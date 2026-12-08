@@ -183,6 +183,13 @@
       "when": 1796307310109,
       "tag": "0025_entreprise_premier_jour_mois",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796729073964,
+      "tag": "0026_page_consultation_evenements",
+      "breakpoints": true
     }
   ]
 }
