@@ -190,6 +190,20 @@
       "when": 1796729073964,
       "tag": "0026_page_consultation_evenements",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796730538093,
+      "tag": "0027_evenements_religieux",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796730757249,
+      "tag": "0028_evenements_religieux_exemples",
+      "breakpoints": true
     }
   ]
 }

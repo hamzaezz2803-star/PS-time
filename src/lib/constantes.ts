@@ -363,6 +363,8 @@ export const COMPTEURS_JOURS_MAX = 366 + 31 + 6;
 /** Statistiques de présence du tableau de bord : périodes proposées (jours, aujourd'hui compris) et plafond d'employés. */
 export const STATISTIQUES_PERIODES = [7, 14, 30] as const;
 export const STATISTIQUES_PERIODE_DEFAUT = 7;
+/** Anomalies à corriger (tableau de bord) : au plus ce nombre de lignes affichées, les plus récentes. */
+export const ANOMALIES_AFFICHEES_MAX = 200;
 /** Profil horaire : arrivée et départ libres autour de l'horaire, par défaut. */
 export const MARGE_PROFIL_DEFAUT_MINUTES = 60;
 export const DERNIERS_POINTAGES_MAX = 100;

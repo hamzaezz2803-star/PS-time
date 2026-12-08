@@ -51,7 +51,7 @@ export function FormulaireEvenement({ element, onTermine, onAnnuler }: Propriete
   const [effet, setEffet] = useState<EffetEvenement>(lireEffet(valeurSaisie(etat, "effet", element?.effet ?? "absence_justifiee")));
   const [unite, setUnite] = useState<UniteSaisieEvenement>(lireUnite(valeurSaisie(etat, "uniteSaisie", element?.uniteSaisie ?? "journee")));
   const dureeInitiale = element?.dureeMinutes ? minutesEnHeures(element.dureeMinutes) : "";
-  const coche = (nom: "estPrioritaireSurPointages" | "estSoumisDroits" | "estVisiblePlanning", parDefaut: boolean) => caseSaisie(etat, nom, element?.[nom] ?? parDefaut);
+  const coche = (nom: "estPrioritaireSurPointages" | "estSoumisDroits" | "estReligieux" | "estVisiblePlanning", parDefaut: boolean) => caseSaisie(etat, nom, element?.[nom] ?? parDefaut);
   const zoneDefilement = useRef<HTMLDivElement>(null);
 
   // Après un refus, montre la première erreur : elle peut être en bas de la fenêtre (priorité, paie).
@@ -68,6 +68,7 @@ export function FormulaireEvenement({ element, onTermine, onAnnuler }: Propriete
             <ChampFormulaire nom="code" libelle={champs.code} defaultValue={valeurSaisie(etat, "code", element?.code ?? "")} maxLength={LONGUEUR_MAX_CODE_EVENEMENT} autoComplete="off" autoCapitalize="characters" spellCheck={false} required className="uppercase" erreur={erreurs?.code} data-focus-initial />
             <ChampFormulaire nom="nom" libelle={champs.nom} defaultValue={valeurSaisie(etat, "nom", element?.nom ?? "")} maxLength={LONGUEUR_MAX_NOM_EVENEMENT} autoComplete="off" required erreur={erreurs?.nom} />
           </div>
+          <CaseACocher nom="estReligieux" libelle={champs.estReligieux} defaultChecked={coche("estReligieux", false)} />
           <ChoixCartes nom="effet" legende={champs.effet} options={OPTIONS_EFFET} valeur={effet} onChanger={setEffet} classeGrille="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" />
           <MessageErreur message={erreurs?.effet} />
         </div>

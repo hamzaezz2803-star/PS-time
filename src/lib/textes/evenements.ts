@@ -30,6 +30,12 @@ export const TEXTES_EVENEMENTS = {
   actif: "Actif",
   nonActif: "Non actif",
   soumisDroits: "Gestion des droits",
+  religieux: "Religieux",
+  filtres: {
+    libelle: "Afficher",
+    tous: (n: number) => `Tous les événements (${n})`,
+    religieux: (n: number) => `Événements religieux (${n})`,
+  },
   /** Niveau lisible de la priorité, pour ne pas la dire par la couleur seule. */
   niveauxPriorite: { basse: "Basse", moyenne: "Moyenne", haute: "Haute" },
   nonTransmis: "Non transmis",
@@ -46,6 +52,7 @@ export const TEXTES_EVENEMENTS = {
     dureeHeures: "Nombre d'heures",
     estPrioritaireSurPointages: "Neutraliser le pointage",
     estSoumisDroits: "Cet événement est-il soumis à la gestion des droits ?",
+    estReligieux: "Événement religieux (pour tous les employés)",
     estVisiblePlanning: "Actif",
     priorite: "Priorité",
     valeurPriorite: "Valeur de la priorité",

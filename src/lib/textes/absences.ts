@@ -55,6 +55,7 @@ export const TEXTES_ABSENCES = {
   choisirDepartement: "Choisir un département...",
   employesConcernes: (n: number) => (n === 0 ? "Aucun employé concerné." : n === 1 ? "1 employé concerné :" : `${n} employés concernés :`),
   employeConcerne: "Employé",
+  tousLesEmployes: "Événement religieux : tous les employés en poste",
   sectionEmployes: "Employés concernés",
   sectionEvenement: "Événement et période",
   rechercher: pointages.rechercher,

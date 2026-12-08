@@ -16,7 +16,19 @@ const textes = TEXTES_PRESENCE.statistiques;
 const CARTE = "rounded-xl border border-bordure bg-surface p-4 shadow-carte";
 
 /** Statistiques de présence calculées sur les vrais pointages : chiffres clés puis graphiques. */
-export function StatistiquesPresence({ donnees, periode, derniers }: { donnees: DonneesStatistiques; periode: number; /** Derniers pointages du jour, déjà mis en forme (null : non affichés). */ derniers?: ReactNode }) {
+export function StatistiquesPresence({
+  donnees,
+  periode,
+  derniers,
+  anomalies,
+}: {
+  donnees: DonneesStatistiques;
+  periode: number;
+  /** Derniers pointages du jour, déjà mis en forme (null : non affichés). */
+  derniers?: ReactNode;
+  /** Anomalies à corriger de la période, déjà mises en forme. */
+  anomalies?: ReactNode;
+}) {
   const { employes, jours, maintenant } = donnees;
   const bilans = jours.map((jour) => bilanDuJour(employes, jour, maintenant));
   const aujourdhui = bilans[bilans.length - 1] ?? bilanDuJour(employes, maintenant.jour, maintenant);
@@ -36,6 +48,8 @@ export function StatistiquesPresence({ donnees, periode, derniers }: { donnees: 
       </div>
 
       <ChiffresCles bilans={bilans} aujourdhui={aujourdhui} cumul={cumul} periode={periode} etiquettes={jours.map(formaterJourCourt)} etiquettesLongues={jours.map(formaterJour)} aCote={derniers} />
+
+      {anomalies && <div className={CARTE}>{anomalies}</div>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className={cn(CARTE, "lg:col-span-2")}>

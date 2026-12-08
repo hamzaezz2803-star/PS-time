@@ -10,7 +10,7 @@ import { nomCourt } from "@/lib/metier/compteurs/format";
 import type { RemiseCumul } from "@/lib/metier/compteurs/periodes";
 import { TEXTES_COMPTEURS as textes } from "@/lib/textes/compteurs";
 import type { Compteur } from "@/types";
-import { BoutonFiltre } from "./bouton-filtre";
+import { BoutonFiltre } from "@/components/ui/bouton-filtre";
 import { EtatCompteur } from "./etat-compteur";
 import { FormulaireCompteur } from "./formulaire-compteur";
 

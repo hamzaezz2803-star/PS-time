@@ -76,7 +76,7 @@ export async function compterAbsences(recherche: RechercheAbsences): Promise<num
 /** Événements proposés dans la saisie : ceux affichés dans le planning seulement. */
 export async function listerEvenementsSaisissables(): Promise<EvenementSaisissable[]> {
   const lignes = await obtenirBase()
-    .select({ id: evenements.id, code: evenements.code, nom: evenements.nom, uniteSaisie: evenements.uniteSaisie })
+    .select({ id: evenements.id, code: evenements.code, nom: evenements.nom, uniteSaisie: evenements.uniteSaisie, estReligieux: evenements.estReligieux })
     .from(evenements)
     .where(eq(evenements.estVisiblePlanning, true))
     .orderBy(asc(evenements.code));
@@ -94,22 +94,30 @@ export type ResultatEnregistrement =
  * événements différents le même jour sont permis : la priorité les départage). Les règles de l'événement
  * (affiché dans le planning, saisie en heures) sont revérifiées ici.
  */
-export async function enregistrerAbsences(donnees: DonneesAbsences, saisiPar: string): Promise<ResultatEnregistrement> {
-  const { saisie } = donnees;
+export async function enregistrerAbsences(donneesRecues: DonneesAbsences, saisiPar: string): Promise<ResultatEnregistrement> {
+  const { saisie } = donneesRecues;
   return obtenirBase().transaction(async (transaction) => {
     const [evenement] = await transaction
-      .select({ nom: evenements.nom, uniteSaisie: evenements.uniteSaisie, estVisiblePlanning: evenements.estVisiblePlanning })
+      .select({ nom: evenements.nom, uniteSaisie: evenements.uniteSaisie, estVisiblePlanning: evenements.estVisiblePlanning, estReligieux: evenements.estReligieux })
       .from(evenements)
-      .where(eq(evenements.id, donnees.evenementId));
+      .where(eq(evenements.id, donneesRecues.evenementId));
     if (!evenement || !evenement.estVisiblePlanning) return { ok: false, erreur: "evenement" };
     if (saisie.debutMinutes !== null && evenement.uniteSaisie !== "heures") return { ok: false, erreur: "pas_en_heures" };
+    // « Tous les employés » n'est permis que pour un événement religieux, qui vaut toujours pour tous.
+    if (donneesRecues.tous && !evenement.estReligieux) return { ok: false, erreur: "employe" };
 
+    // Événement religieux : tous les employés en poste sur la période, quelle que soit la liste envoyée.
     const concernes = await transaction
       .select({ id: employes.id, prenom: employes.prenom, nom: employes.nom })
       .from(employes)
-      .where(inArray(employes.id, donnees.employeIds))
+      .where(
+        evenement.estReligieux
+          ? and(or(isNull(employes.dateFinEmploi), gte(employes.dateFinEmploi, saisie.debut)), or(isNull(employes.dateDebutEmploi), lte(employes.dateDebutEmploi, saisie.fin)))
+          : inArray(employes.id, donneesRecues.employeIds),
+      )
       .for("update");
-    if (concernes.length !== donnees.employeIds.length) return { ok: false, erreur: "employe" };
+    if (concernes.length === 0 || (!evenement.estReligieux && concernes.length !== donneesRecues.employeIds.length)) return { ok: false, erreur: "employe" };
+    const donnees = { ...donneesRecues, employeIds: concernes.map((employe) => employe.id) };
 
     const existantes = await transaction
       .select({

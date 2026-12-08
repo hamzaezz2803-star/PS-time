@@ -45,7 +45,8 @@ const schemaHeures = z
   })
   .refine((saisie) => enMinutes(saisie.a) > enMinutes(saisie.de), { path: ["a"], error: erreurs.heuresIncoherentes });
 
-export type DonneesAbsences = { employeIds: string[]; evenementId: string; remarque: string | null; saisie: SaisieEvenement };
+/** `tous` : événement religieux, le serveur prend lui-même tous les employés en poste. */
+export type DonneesAbsences = { employeIds: string[]; tous: boolean; evenementId: string; remarque: string | null; saisie: SaisieEvenement };
 
 type Validation = { ok: true; donnees: DonneesAbsences } | { ok: false; erreursChamps: Record<string, string> };
 
@@ -66,16 +67,16 @@ function validerPeriode(formulaire: FormData) {
 
 /** Valide la saisie d'une absence : employés, événement, journées entières (du, au) ou heures sur un jour, remarque. */
 export function validerAbsences(formulaire: FormData): Validation {
-  const commun = schemaCommun.safeParse({
-    employeIds: formulaire.getAll("employes").map(lireTexte),
-    evenementId: lireTexte(formulaire.get("evenementId")),
-    remarque: lireTexte(formulaire.get("remarque")),
-  });
+  const tous = formulaire.get("tous") === "oui";
+  const champs = { evenementId: lireTexte(formulaire.get("evenementId")), remarque: lireTexte(formulaire.get("remarque")) };
+  const commun = tous
+    ? schemaEvenement.transform((donnees) => ({ ...donnees, employeIds: [] as string[] })).safeParse(champs)
+    : schemaCommun.safeParse({ ...champs, employeIds: formulaire.getAll("employes").map(lireTexte) });
   const periode = validerPeriode(formulaire);
   if (!commun.success || !periode.ok) {
     return { ok: false, erreursChamps: { ...(commun.success ? {} : premieresErreurs(commun.error)), ...(periode.ok ? {} : periode.erreurs) } };
   }
-  return { ok: true, donnees: { ...commun.data, saisie: periode.saisie } };
+  return { ok: true, donnees: { ...commun.data, tous, saisie: periode.saisie } };
 }
 
 export type DonneesModificationAbsence = { id: string; evenementId: string; remarque: string | null; saisie: SaisieEvenement };

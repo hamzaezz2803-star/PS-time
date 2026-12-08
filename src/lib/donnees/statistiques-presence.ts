@@ -13,7 +13,7 @@ import { chargerHoraireDynamique } from "./horaire-dynamique";
 import { chargerPlanning } from "./planning";
 import { departements, employes, pointages } from "./schema";
 
-export type DonneesStatistiques = { employes: EmployeStatistiques[]; jours: string[]; maintenant: Maintenant; estTronque: boolean };
+export type DonneesStatistiques = { employes: EmployeEquipe[]; jours: string[]; maintenant: Maintenant; estTronque: boolean };
 
 /** Employé de l'équipe, avec ce qu'il faut pour l'afficher dans un état (matricule, nom). */
 export type EmployeEquipe = EmployeStatistiques & { matricule: string; nomComplet: string };

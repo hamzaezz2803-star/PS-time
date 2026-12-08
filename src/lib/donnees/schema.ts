@@ -889,6 +889,8 @@ export const evenements = pgTable(
     estPrioritaireSurPointages: boolean("est_prioritaire_sur_pointages").notNull().default(false),
     // Vrai : l'événement peut recevoir des droits aux congés (jours acquis, solde).
     estSoumisDroits: boolean("est_soumis_droits").notNull().default(false),
+    // Vrai : fête religieuse (Aïd...), saisie d'un coup pour tous les employés en poste.
+    estReligieux: boolean("est_religieux").notNull().default(false),
     estVisiblePlanning: boolean("est_visible_planning").notNull().default(true),
     priorite: int("priorite").notNull().default(0),
     codePaie: varchar("code_paie", { length: 20 }),

@@ -410,6 +410,8 @@ export type Evenement = {
   estPrioritaireSurPointages: boolean;
   /** Vrai : l'événement peut recevoir des droits aux congés. */
   estSoumisDroits: boolean;
+  /** Vrai : événement religieux, saisi pour tous les employés en poste (Saisie des événements). */
+  estReligieux: boolean;
   /** « Actif » : proposé dans les saisies (Absences et événements) ; « Non actif » sinon. */
   estVisiblePlanning: boolean;
   /** De 0 à 255 : entre deux événements le même jour, le plus grand l'emporte. */
@@ -474,7 +476,8 @@ export type EvenementDuJour = {
 };
 
 /** Événement proposé dans la saisie des absences (affiché dans le planning). */
-export type EvenementSaisissable = { id: string; code: string; nom: string; estSaisiEnHeures: boolean };
+/** `estReligieux` : saisi pour tous les employés en poste. */
+export type EvenementSaisissable = { id: string; code: string; nom: string; estSaisiEnHeures: boolean; estReligieux: boolean };
 
 /** Absence qui consomme un droit aux congés : jours pris (passés) et prévus (à venir). */
 export type AbsenceDuDroit = { id: string; debut: string; fin: string; pris: number; prevus: number; remarque: string | null };
