@@ -45,7 +45,7 @@ export const TEXTES_VARIABLES: Record<NomVariable, { libelle: string; regle: str
 /** Variables propres à chaque événement (code en majuscules). */
 export const TEXTES_VARIABLES_CODES = {
   titre: "Par événement",
-  aucun: "Aucun événement pour l'instant (Présence > Gestion des exceptions > Événements).",
+  aucun: "Aucun événement pour l'instant (Administration > Paramétrage > Événements).",
   jours: (nom: string) => ({ libelle: `Jours de ${nom}`, regle: "1 si cet événement est retenu en journée entière, sinon 0." }),
   minutes: (nom: string) => ({ libelle: `Durée de ${nom}`, regle: "Journée entière retenue (durée prévue du jour) plus les saisies en heures, en minutes." }),
   pris: (nom: string) => ({ libelle: `${nom} : pris`, regle: "Droit aux congés qui couvre le jour : consommé jusqu'à aujourd'hui, dans l'unité du droit. Inconnu sans droit." }),

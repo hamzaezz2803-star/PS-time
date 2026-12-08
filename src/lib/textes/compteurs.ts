@@ -102,7 +102,7 @@ export const TEXTES_COMPTEURS = {
     remiseAZero: "Remise à zéro",
     aAdapter: "Formule à écrire",
     aCompleter: "Événement à créer",
-    formuleIncomplete: (detail: string) => `Activation impossible : ${detail} Créez l'événement manquant (Présence > Gestion des exceptions > Événements).`,
+    formuleIncomplete: (detail: string) => `Activation impossible : ${detail} Créez l'événement manquant (Administration > Paramétrage > Événements).`,
     activationRefusee: "Ce compteur n'a pas encore de formule : il ne peut pas être activé.",
     modificationRefusee: "Un compteur standard ne se modifie pas. Créez votre propre compteur avec « Nouveau compteur ».",
     suppressionRefusee: "Un compteur standard ne se supprime pas. Désactivez-le s'il ne sert pas.",

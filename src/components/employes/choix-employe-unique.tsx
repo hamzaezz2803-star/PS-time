@@ -10,8 +10,8 @@ import { correspondARecherche } from "@/lib/metier/recherche";
 export const CHAMP_CHOIX = "h-11 w-full rounded-lg border border-bordure-champ bg-surface px-3 text-base text-texte focus-visible:border-primaire focus-visible:outline-2 focus-visible:outline-primaire lg:h-10";
 
 export type TextesChoixEmploye = {
-  departement: string;
-  tousDepartements: string;
+  departement?: string;
+  tousDepartements?: string;
   recherche: string;
   employe: string;
   choisirEmploye: string;
@@ -19,9 +19,9 @@ export type TextesChoixEmploye = {
 };
 
 /**
- * Choix d'un seul employé en trois champs : département (sous-départements compris), recherche
- * par nom ou matricule, puis la liste filtrée. L'employé choisi reste toujours dans la liste.
- * Partagé par le Détail jour et le Planning.
+ * Choix d'un seul employé : département (sous-départements compris, seulement si `departements`
+ * est fourni), recherche par nom ou matricule, puis la liste filtrée. L'employé choisi reste
+ * toujours dans la liste. Partagé par le Détail jour (sans département) et le Planning.
  */
 export function ChoixEmployeUnique({
   employes,
@@ -31,7 +31,7 @@ export function ChoixEmployeUnique({
   textes,
 }: {
   employes: EmployeChoisissable[];
-  departements: ElementArbre[];
+  departements?: ElementArbre[];
   employeId: string | null;
   onChoisir: (employeId: string | null) => void;
   textes: TextesChoixEmploye;
@@ -39,9 +39,9 @@ export function ChoixEmployeUnique({
   const [departementId, setDepartementId] = useState("");
   const [recherche, setRecherche] = useState("");
 
-  const optionsDepartements = useMemo(() => aplatirArbre(construireArbre(departements)), [departements]);
+  const optionsDepartements = useMemo(() => (departements ? aplatirArbre(construireArbre(departements)) : []), [departements]);
   const visibles = useMemo(() => {
-    const dansDepartement = departementId ? new Set([departementId, ...idsDescendants(departements, departementId)]) : null;
+    const dansDepartement = departements && departementId ? new Set([departementId, ...idsDescendants(departements, departementId)]) : null;
     return employes.filter(
       (employe) =>
         employe.id === employeId ||
@@ -50,16 +50,18 @@ export function ChoixEmployeUnique({
   }, [employes, departements, departementId, recherche, employeId]);
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
-      <div className="flex flex-col gap-2">
-        <Etiquette htmlFor="filtre-departement">{textes.departement}</Etiquette>
-        <select id="filtre-departement" value={departementId} onChange={(e) => setDepartementId(e.target.value)} className={CHAMP_CHOIX}>
-          <option value="">{textes.tousDepartements}</option>
-          {optionsDepartements.map((departement) => (
-            <option key={departement.id} value={departement.id}>{" ".repeat(departement.profondeur * 4) + departement.nom}</option>
-          ))}
-        </select>
-      </div>
+    <div className={departements ? "grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3" : "grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2"}>
+      {departements && (
+        <div className="flex flex-col gap-2">
+          <Etiquette htmlFor="filtre-departement">{textes.departement}</Etiquette>
+          <select id="filtre-departement" value={departementId} onChange={(e) => setDepartementId(e.target.value)} className={CHAMP_CHOIX}>
+            <option value="">{textes.tousDepartements}</option>
+            {optionsDepartements.map((departement) => (
+              <option key={departement.id} value={departement.id}>{" ".repeat(departement.profondeur * 4) + departement.nom}</option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="flex flex-col gap-2">
         <Etiquette htmlFor="recherche-employe">{textes.recherche}</Etiquette>
         <ChampRecherche id="recherche-employe" libelle={textes.recherche} valeur={recherche} onChange={setRecherche} />

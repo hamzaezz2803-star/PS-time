@@ -13,7 +13,7 @@ export const TEXTES_ABSENCES = {
   vide: "Aucune absence ni événement saisi pour l'instant.",
   videAction: "Cliquez sur « Nouvelle absence » pour indiquer un congé, une maladie, une formation...",
   aucunResultat: "Aucune saisie ne correspond à ces critères.",
-  aucunEvenement: "Aucun événement disponible. Créez d'abord les motifs dans Présence > Gestion des exceptions > Événements.",
+  aucunEvenement: "Aucun événement disponible. Créez d'abord les motifs dans Administration > Paramétrage > Événements.",
   colonnes: {
     employe: "Employé",
     matricule: "Matricule",

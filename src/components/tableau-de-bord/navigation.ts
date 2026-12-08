@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CalendarDays,
   CalendarHeart,
+  CalendarPlus,
   Eye,
   CalendarRange,
   CalendarSearch,
@@ -33,7 +34,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
+  CHEMIN_ABSENCES,
   CHEMIN_AFFECTATIONS,
+  CHEMIN_CONSULTATION_EVENEMENTS,
   CHEMIN_APPAREILS,
   CHEMIN_APPARENCE,
   CHEMIN_ENTREPRISE,
@@ -89,6 +92,11 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
     icone: ShieldCheck,
     sections: [
       {
+        // Motifs d'absence et de présence (08/12/2026, demande du responsable : sortis du menu Présence).
+        titre: T.parametrage,
+        liens: [{ libelle: T.evenements, icone: CalendarX2, href: CHEMIN_EVENEMENTS, page: "evenements" }],
+      },
+      {
         // Chaque page garde son propre droit : un administrateur ne voit que celles qui lui sont accordées.
         titre: T.congesEtCompteurs,
         liens: [
@@ -137,6 +145,10 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
           { libelle: T.planningAnnuel, icone: CalendarRange, href: CHEMIN_PLANNING_VUE("annuel"), page: "planning" },
         ],
       },
+      {
+        titre: T.evenements,
+        liens: [{ libelle: T.consultationEvenements, icone: CalendarSearch, href: CHEMIN_CONSULTATION_EVENEMENTS, page: "consultation_evenements" }],
+      },
     ],
   },
   {
@@ -163,7 +175,7 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
         titre: T.gestionExceptions,
         liens: [
           { libelle: T.pointagesManuels, icone: ClipboardClock, href: CHEMIN_POINTAGES_MANUELS, page: "pointages_manuels" },
-          { libelle: T.evenements, icone: CalendarX2, href: CHEMIN_EVENEMENTS, page: "evenements" },
+          { libelle: T.saisieEvenements, icone: CalendarPlus, href: CHEMIN_ABSENCES, page: "absences" },
         ],
       },
       {

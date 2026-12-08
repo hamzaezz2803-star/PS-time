@@ -13,7 +13,6 @@ import { EnTetePage } from "@/components/ui/en-tete-page";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { formaterJour } from "@/lib/formats";
 import { aujourdhuiLocal } from "@/lib/donnees/compteurs-calcul";
-import { listerDepartements } from "@/lib/donnees/departements";
 import { chargerDetailJour } from "@/lib/donnees/detail-jour";
 import { listerEmployesSelection } from "@/lib/donnees/groupes";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
@@ -51,11 +50,11 @@ async function ContenuDetailJour({ searchParams }: { searchParams: ParametresRec
 
   const aujourdhui = aujourdhuiLocal();
   const selection = lireSelection(await searchParams, aujourdhui);
-  const [employes, departements] = await Promise.all([listerEmployesSelection(), listerDepartements()]);
+  const employes = await listerEmployesSelection();
 
   return (
     <NavigationDetail selection={selection}>
-      <BarreSelection employes={employes} departements={departements} aujourdhui={aujourdhui} />
+      <BarreSelection employes={employes} aujourdhui={aujourdhui} />
       <ZoneDetail>
         {selection.employe ? (
           <Detail selection={{ ...selection, employe: selection.employe }} peutCorriger={peutAcceder(utilisateur, "pointages_manuels")} />
