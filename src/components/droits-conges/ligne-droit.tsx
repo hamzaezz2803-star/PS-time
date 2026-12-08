@@ -94,7 +94,7 @@ export function LigneDroit({ droit }: { droit: DroitCongeListe }) {
   return (
     <li className="grid items-center gap-x-4 gap-y-3 px-4 py-3 transition-colors duration-150 [grid-template-areas:'emp_act'_'evt_reste'_'conso_conso'] [grid-template-columns:minmax(0,1fr)_auto] hover:bg-fond sm:px-5 lg:[grid-template-areas:'emp_evt_conso_reste_act'] lg:[grid-template-columns:minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.5fr)_7.5rem_6.5rem]">
       <div className="flex min-w-0 items-center gap-3 [grid-area:emp]">
-        <AvatarEmploye id={droit.employeId} nomComplet={nomComplet} photoModifieeLe={droit.photoModifieeLe} />
+        <AvatarEmploye nomComplet={nomComplet} />
         <div className="min-w-0">
           <p className="truncate font-semibold text-texte">{nomComplet}</p>
           <p className="truncate text-sm text-texte-secondaire"><span className="font-mono tabular-nums">{droit.matricule}</span> · {droit.departement}</p>
@@ -102,7 +102,7 @@ export function LigneDroit({ droit }: { droit: DroitCongeListe }) {
       </div>
 
       <div className="flex min-w-0 items-center gap-2.5 [grid-area:evt]">
-        <span className="flex h-7 min-w-10 shrink-0 items-center justify-center rounded-md bg-marine px-1.5 font-mono text-sm font-semibold text-white">{droit.evenementCode}</span>
+        <span className="flex h-7 min-w-10 shrink-0 items-center justify-center rounded-md bg-bandeau px-1.5 font-mono text-sm font-semibold text-white">{droit.evenementCode}</span>
         <div className="min-w-0">
           <p className="truncate font-medium text-texte">{droit.evenementNom}</p>
           <p className="truncate text-sm tabular-nums text-texte-secondaire">{periodeLisible(droit.debut, droit.fin)}</p>

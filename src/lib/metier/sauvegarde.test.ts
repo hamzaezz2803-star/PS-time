@@ -45,6 +45,16 @@ describe("lireSauvegarde", () => {
     assert.deepEqual(lireSauvegarde(ajoutApres, SECRET, MIGRATION, TABLES), { ok: false, erreur: "signature" });
   });
 
+  it("accepte sur demande le fichier d'une autre installation, avec les autres contrôles", () => {
+    const autre = fichier(SITES, { secret: "autre" });
+    assert.equal(lireSauvegarde(autre, SECRET, MIGRATION, TABLES, true).ok, true);
+    assert.deepEqual(lireSauvegarde(fichier(SITES, { secret: "autre", migration: "27-1" }), SECRET, MIGRATION, TABLES, true), { ok: false, erreur: "migration" });
+    assert.deepEqual(lireSauvegarde(fichier([...SITES, 'DROP TABLE "sites";'], { secret: "autre" }), SECRET, MIGRATION, TABLES, true), { ok: false, erreur: "contenu" });
+    // Toujours un export PS Time complet : ligne de signature finale, rien après.
+    assert.deepEqual(lireSauvegarde(`${autre}DROP TABLE "sites";\n`, SECRET, MIGRATION, TABLES, true), { ok: false, erreur: "signature" });
+    assert.deepEqual(lireSauvegarde(`INSERT INTO "sites" ("id") VALUES (E'1');\n`, SECRET, MIGRATION, TABLES, true), { ok: false, erreur: "signature" });
+  });
+
   it("refuse un fichier de l'ancienne base MySQL (format 1)", () => {
     assert.deepEqual(lireSauvegarde(fichier(SITES, { format: 1 }), SECRET, MIGRATION, TABLES), { ok: false, erreur: "format" });
   });

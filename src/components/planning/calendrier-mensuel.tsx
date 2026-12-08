@@ -1,13 +1,15 @@
 import { formaterJourEnDeux } from "@/lib/formats";
-import { codeDuJour, semainesDuMois, totaliser, type JourPlanning } from "@/lib/metier/planning-consultation";
+import { codeDuJour, totaliser, type JourPlanning, type SemaineDuMois } from "@/lib/metier/planning-consultation";
 import { formaterDuree } from "@/lib/metier/programme";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
+import { EFFETS_LISIBLES } from "@/lib/textes/evenements";
+import { CaseAffectable } from "./affectation-evenement";
 import { couleursDuJour, libelleSansCode, LienJour, MarqueAnomalie } from "./elements-planning";
 
 const textes = TEXTES_PLANNING;
 
-type ProprietesMois = { mois: string; jours: ReadonlyMap<string, JourPlanning>; employeId: string; aujourdhui: string; peutOuvrir: boolean };
+type ProprietesSemaines = { semaines: readonly SemaineDuMois[]; jours: ReadonlyMap<string, JourPlanning>; employeId: string; aujourdhui: string; peutOuvrir: boolean };
 
 /** Contenu d'une case : code (profil ou événement), théorique et réalisé. */
 function ContenuCase({ jour }: { jour: JourPlanning }) {
@@ -15,8 +17,9 @@ function ContenuCase({ jour }: { jour: JourPlanning }) {
   return (
     <>
       <span className="truncate text-sm font-bold">{code ?? libelleSansCode(jour)}</span>
+      {jour.evenement && <span className="truncate text-xs font-medium">{`${jour.evenement.nom}, ${EFFETS_LISIBLES[jour.evenement.effet].toLowerCase()}`}</span>}
       {jour.theoriqueMinutes !== null && <span className="text-xs tabular-nums opacity-80">{`${textes.theoriqueCourt} ${formaterDuree(jour.theoriqueMinutes)}`}</span>}
-      {jour.travailleMinutes !== null && <span className="text-xs font-medium tabular-nums text-texte">{`${textes.realiseCourt} ${formaterDuree(jour.travailleMinutes)}`}</span>}
+      {jour.travailleMinutes !== null && <span className="text-xs font-medium tabular-nums">{`${textes.realiseCourt} ${formaterDuree(jour.travailleMinutes)}`}</span>}
     </>
   );
 }
@@ -37,7 +40,7 @@ function CaseJour({ jour, employeId, aujourdhui, peutOuvrir }: { jour: JourPlann
       )}
     >
       <span className="flex items-center justify-between gap-1">
-        <span className={cn("text-sm font-semibold tabular-nums", estAujourdhui && "flex size-6 items-center justify-center rounded-full bg-primaire text-white")}>
+        <span className={cn("text-sm font-semibold tabular-nums", estAujourdhui && "flex size-6 items-center justify-center rounded-full bg-primaire text-sur-couleur")}>
           {Number(jour.jour.slice(8))}
         </span>
         <MarqueAnomalie jour={jour} />
@@ -63,7 +66,7 @@ const joursDeLaSemaine = (dates: (string | null)[], jours: ReadonlyMap<string, J
   dates.flatMap((date) => (date && jours.get(date) ? [jours.get(date) as JourPlanning] : []));
 
 /** Ordinateur et tablette : sept colonnes (lundi → dimanche) et la colonne Semaine. */
-function GrilleMois({ mois, jours, employeId, aujourdhui, peutOuvrir }: ProprietesMois) {
+function GrilleSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: ProprietesSemaines) {
   return (
     <div className="hidden md:block" role="table" aria-label={textes.titrePage}>
       <div role="row" className="grid grid-cols-[repeat(7,minmax(0,1fr))_6.5rem] gap-1.5 pb-1.5">
@@ -72,13 +75,17 @@ function GrilleMois({ mois, jours, employeId, aujourdhui, peutOuvrir }: Propriet
         ))}
       </div>
       <div className="flex flex-col gap-1.5">
-        {semainesDuMois(mois).map((semaine) => (
+        {semaines.map((semaine) => (
           <div key={semaine.debut} role="row" className="grid grid-cols-[repeat(7,minmax(0,1fr))_6.5rem] gap-1.5">
             {semaine.jours.map((date, rang) => {
               const jour = date ? jours.get(date) : undefined;
               return (
                 <div key={date ?? `${semaine.debut}-${rang}`} role="cell">
-                  {jour ? <CaseJour jour={jour} employeId={employeId} aujourdhui={aujourdhui} peutOuvrir={peutOuvrir} /> : <div className="h-full min-h-26 rounded-lg bg-canevas/60" aria-label={textes.horsMois} />}
+                  {jour ? (
+                    <CaseAffectable jour={jour} employeId={employeId}>
+                      <CaseJour jour={jour} employeId={employeId} aujourdhui={aujourdhui} peutOuvrir={peutOuvrir} />
+                    </CaseAffectable>
+                  ) : <div className="h-full min-h-26 rounded-lg bg-canevas/60" aria-label={textes.horsMois} />}
                 </div>
               );
             })}
@@ -93,10 +100,10 @@ function GrilleMois({ mois, jours, employeId, aujourdhui, peutOuvrir }: Propriet
 }
 
 /** Téléphone : une ligne par jour, regroupée par semaine avec ses cumuls. */
-function ListeMois({ mois, jours, employeId, aujourdhui, peutOuvrir }: ProprietesMois) {
+function ListeSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: ProprietesSemaines) {
   return (
     <div className="flex flex-col gap-4 md:hidden">
-      {semainesDuMois(mois).map((semaine) => {
+      {semaines.map((semaine) => {
         const joursSemaine = joursDeLaSemaine(semaine.jours, jours);
         const totaux = totaliser(joursSemaine);
         return (
@@ -108,8 +115,8 @@ function ListeMois({ mois, jours, employeId, aujourdhui, peutOuvrir }: Propriete
             {joursSemaine.map((jour) => {
               const { semaine: nomJour, date } = formaterJourEnDeux(jour.jour);
               return (
+                <CaseAffectable key={jour.jour} jour={jour} employeId={employeId}>
                 <LienJour
-                  key={jour.jour}
                   jour={jour}
                   employeId={employeId}
                   peutOuvrir={peutOuvrir}
@@ -129,6 +136,7 @@ function ListeMois({ mois, jours, employeId, aujourdhui, peutOuvrir }: Propriete
                   </span>
                   <MarqueAnomalie jour={jour} />
                 </LienJour>
+                </CaseAffectable>
               );
             })}
           </section>
@@ -138,12 +146,12 @@ function ListeMois({ mois, jours, employeId, aujourdhui, peutOuvrir }: Propriete
   );
 }
 
-/** Planning mensuel : grille sur ordinateur, liste sur téléphone. */
-export function CalendrierMensuel(proprietes: ProprietesMois) {
+/** Planning d'un mois ou d'une semaine : grille sur ordinateur, liste sur téléphone. */
+export function CalendrierSemaines(proprietes: ProprietesSemaines) {
   return (
     <section className="rounded-xl border border-bordure bg-surface p-3 shadow-carte sm:p-5">
-      <GrilleMois {...proprietes} />
-      <ListeMois {...proprietes} />
+      <GrilleSemaines {...proprietes} />
+      <ListeSemaines {...proprietes} />
     </section>
   );
 }

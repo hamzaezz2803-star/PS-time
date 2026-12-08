@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { BanniereAccueil } from "@/components/espace/banniere-accueil";
+import { AnomaliesACorriger } from "@/components/espace/statistiques/anomalies-a-corriger";
 import { DerniersPointages } from "@/components/espace/statistiques/derniers-pointages";
 import { StatistiquesPresence } from "@/components/espace/statistiques/statistiques-presence";
 import { MessageErreur } from "@/components/ui/message-erreur";
@@ -10,6 +11,7 @@ import { listerDerniersPointages } from "@/lib/donnees/pointages";
 import { chargerStatistiques, type DonneesStatistiques } from "@/lib/donnees/statistiques-presence";
 import { obtenirUtilisateurPourEspace, type UtilisateurConnecte } from "@/lib/donnees/session";
 import { jourDansFuseau } from "@/lib/metier/dates";
+import { lignesAnomalies } from "@/lib/metier/anomalies";
 import { aAccesAuModule, peutAcceder } from "@/lib/metier/droits";
 import { TEXTES_ESPACE } from "@/lib/textes/espace";
 import { TEXTES_NAVIGATION } from "@/lib/textes/navigation";
@@ -77,7 +79,10 @@ async function StatistiquesDuTableau({ searchParams, utilisateur }: { searchPara
   ) : (
     <MessageErreur message={TEXTES_PRESENCE.statistiques.graphiques.derniers.echec} />
   );
-  return <StatistiquesPresence donnees={donnees} periode={periode} derniers={panneau} />;
+  // Correction : le Détail jour (ajouter un pointage), sinon le Planning (affecter un événement).
+  const destination = peutAcceder(utilisateur, "detail_jour") ? "detail_jour" : peutAcceder(utilisateur, "planning") ? "planning" : null;
+  const anomalies = <AnomaliesACorriger lignes={lignesAnomalies(donnees.employes, donnees.maintenant.jour)} destination={destination} />;
+  return <StatistiquesPresence donnees={donnees} periode={periode} derniers={panneau} anomalies={anomalies} />;
 }
 
 function SqueletteTableauDeBord() {

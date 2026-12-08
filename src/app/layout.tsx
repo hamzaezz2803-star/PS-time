@@ -5,6 +5,7 @@ import { TEXTES_APPLICATION } from "@/lib/textes/application";
 import { Atkinson_Hyperlegible_Next, Hanken_Grotesk, Inter, Source_Sans_3 } from "next/font/google";
 import { lireApparence } from "@/lib/donnees/apparence";
 import { variablesCouleurs } from "@/lib/metier/couleurs";
+import { SCRIPT_MODE_AFFICHAGE } from "@/lib/mode-affichage";
 import "./globals.css";
 
 // Polices au choix du super administrateur (licence OFL), chargées localement par next/font.
@@ -40,7 +41,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const { theme, police, taille, couleurs, menu, densite, impression } = await lireApparence();
   const style = theme === "personnalise" ? (variablesCouleurs(couleurs) as CSSProperties) : undefined;
   return (
-    <html lang="fr" data-theme={theme} data-police={police} data-taille={taille} data-menu={menu} data-densite={densite} data-impression={impression} style={style} className={`${VARIABLES_POLICES} h-full antialiased`}>
+    <html lang="fr" data-theme={theme} data-police={police} data-taille={taille} data-menu={menu} data-densite={densite} data-impression={impression} style={style} className={`${VARIABLES_POLICES} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        {/* Mode clair ou sombre de l'utilisateur, posé avant l'affichage (texte fixe, aucune donnée extérieure). */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_MODE_AFFICHAGE }} />
+      </head>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );

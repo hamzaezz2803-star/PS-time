@@ -39,17 +39,16 @@ export const MODULES = ["personnel", "planning", "presence", "etats"] as const;
  */
 export const PAGES_PAR_MODULE = {
   personnel: ["sites", "departements", "postes", "personnes"],
-  planning: ["planning", "profils_horaires", "rotations", "groupes", "affectations", "horaire_dynamique", "rapport_presences"],
+  planning: ["planning", "consultation_evenements", "profils_horaires", "rotations", "horaire_dynamique", "groupes", "affectations"],
   presence: ["pointages_manuels", "evenements", "absences", "droits_conges", "compteurs", "detail_jour"],
-  etats: ["etat_presences", "etat_evenements", "etat_conges", "etat_pointages"],
+  etats: ["etat_presences", "etat_evenements", "etat_conges", "etat_pointages", "rapport_presences"],
 } as const;
 export const PAGES = [...PAGES_PAR_MODULE.personnel, ...PAGES_PAR_MODULE.planning, ...PAGES_PAR_MODULE.presence, ...PAGES_PAR_MODULE.etats] as const;
 /**
- * Pages retirées du menu et des droits proposés aux administrateurs (23/11/2026 : Absences et
- * événements). La page, ses données et leurs effets (soldes, détail jour) restent : réactivable
- * en la retirant d'ici et en remettant son lien dans le menu.
+ * Pages retirées du menu et des droits proposés aux administrateurs. Vide depuis le 08/12/2026 :
+ * « Absences et événements » revient comme Présence > Saisie des événements.
  */
-export const PAGES_MASQUEES: readonly string[] = ["absences"];
+export const PAGES_MASQUEES: readonly string[] = [];
 export const CHEMIN_UTILISATEURS = "/administration/utilisateurs";
 export const CHEMIN_APPARENCE = "/administration/apparence";
 /** Informations de l'entreprise (Administration > Entreprise) et son logo, servi sans session (écran de connexion). */
@@ -69,6 +68,9 @@ export const LONGUEUR_MAX_RC = 40;
 export const LONGUEUR_ICE = 15;
 export const LONGUEUR_MAX_IDENTIFIANT_FISCAL = 15;
 export const LONGUEUR_MAX_NUMERO_CNSS = 15;
+/** Premier jour du mois comptable (1 = mois civil) : 28 au plus, pour exister chaque mois (même contrainte en base). */
+export const PREMIER_JOUR_MOIS_DEFAUT = 1;
+export const PREMIER_JOUR_MOIS_MAX = 28;
 /** Apparence de l'application, choisie par le super administrateur (même liste que la base). */
 export const THEMES = ["bleu", "emeraude", "ocean", "ardoise", "personnalise"] as const;
 export const POLICES = ["hanken", "inter", "source_sans", "atkinson"] as const;
@@ -206,12 +208,22 @@ export const POINTAGES_PAR_PAGE = 50;
  */
 export const CHEMIN_EVENEMENTS = "/exceptions/evenements";
 export const TYPES_EVENEMENT = ["absence", "presence"] as const;
+/**
+ * Effet d'un type d'événement sur le calcul de la journée (réunion du 02/12/2026). Le type
+ * (absence ou présence) s'en déduit : les deux premiers sont des présences.
+ */
+export const EFFETS_EVENEMENT = ["presence", "presence_distance", "absence_justifiee", "absence_non_payee"] as const;
+export type EffetEvenement = (typeof EFFETS_EVENEMENT)[number];
+export const EFFETS_PRESENCE: readonly EffetEvenement[] = ["presence", "presence_distance"];
 export const LONGUEUR_MAX_CODE_EVENEMENT = 3;
 export const LONGUEUR_MAX_NOM_EVENEMENT = 60;
 export const LONGUEUR_MAX_CODE_PAIE = 20;
 export const PRIORITE_EVENEMENT_MAX = 255;
 export const UNITES_SAISIE_EVENEMENT = ["journee", "demi_journee", "heures"] as const;
 
+/** Moyen utilisé par l'employé sur la badgeuse. */
+export const MOYENS_POINTAGE = ["carte", "empreinte", "mot_de_passe"] as const;
+export type MoyenPointage = (typeof MOYENS_POINTAGE)[number];
 /** Appareils hors badgeuse depuis lesquels un employé peut être autorisé à pointer. */
 export const APPAREILS_POINTAGE = ["pc", "tablette", "telephone"] as const;
 export type AppareilPointage = (typeof APPAREILS_POINTAGE)[number];
@@ -258,6 +270,19 @@ export const DOIGTS_CONSEILLES = 2;
 /** Couleurs proposées pour une règle d'horaire dynamique (palette fixe, contrastes vérifiés dans globals.css). */
 export const COULEURS_REGLE = ["bleu", "vert", "orange", "rouge", "turquoise", "rose", "jaune", "ardoise"] as const;
 export type CouleurRegle = (typeof COULEURS_REGLE)[number];
+
+/** Catégories qui reçoivent une couleur par défaut dans le planning (Administration > Apparence, d'après Gestor). */
+export const CATEGORIES_COULEUR_PLANNING = ["absence", "presence", "travail", "repos"] as const;
+export type CategorieCouleurPlanning = (typeof CATEGORIES_COULEUR_PLANNING)[number];
+/** Clés des couleurs par défaut dans la table parametres (fond et texte de chaque catégorie). */
+export const CLES_COULEURS_PLANNING = CATEGORIES_COULEUR_PLANNING.flatMap((categorie) => [`planning_${categorie}_fond`, `planning_${categorie}_texte`]);
+/** Nuancier de « Choix de la couleur » (couleurs du planning), 4 rangées de 8 ; noms dans lib/textes/apparence.ts. */
+export const NUANCIER_PLANNING = [
+  "#ffffff", "#e2e8f0", "#dbeafe", "#e0f2fe", "#ccfbf1", "#dcfce7", "#ecfccb", "#fef9c3",
+  "#ffedd5", "#fee2e2", "#fce7f3", "#f5ebe0", "#94a3b8", "#60a5fa", "#38bdf8", "#2dd4bf",
+  "#4ade80", "#a3e635", "#facc15", "#fb923c", "#f87171", "#f472b6", "#334155", "#1d4ed8",
+  "#0a2463", "#115e59", "#166534", "#854d0e", "#9a3412", "#b91c1c", "#be185d", "#000000",
+] as const;
 export const COULEUR_REGLE_DEFAUT: CouleurRegle = "bleu";
 export const DUREE_EVENEMENT_MAX_MINUTES = 1440;
 export const PAS_DUREE_EVENEMENT_MINUTES = 30;
@@ -267,6 +292,8 @@ export const LIMITE_EVENEMENTS = 500;
  * en journées entières (du ... au ...) ou en heures sur un seul jour.
  */
 export const CHEMIN_ABSENCES = "/exceptions/absences";
+/** Consultation > Événements : même liste que la saisie, en lecture seule (08/12/2026). */
+export const CHEMIN_CONSULTATION_EVENEMENTS = "/consultation/evenements";
 export const ABSENCES_PAR_PAGE = 50;
 /** Une saisie couvre au plus un an (366 jours), bornes comprises. */
 export const DUREE_MAX_ABSENCE_JOURS = 366;
@@ -294,7 +321,11 @@ export const LONGUEUR_MAX_NOM_PIECE_JOINTE = 150;
 export const LIMITE_EMPLOYES_POINTAGE = 500;
 /** Cloche de notifications : nombre affiché, actualisation, durée de conservation. */
 export const NOTIFICATIONS_AFFICHEES_MAX = 30;
-export const INTERVALLE_NOTIFICATIONS_MS = 30_000;
+/** Assez court pour qu'un pointage s'affiche en pop-up dès son arrivée. */
+export const INTERVALLE_NOTIFICATIONS_MS = 5_000;
+/** Pop-up d'un pointage : durée à l'écran (suspendue au survol et au clavier) et nombre affiché au plus. */
+export const DUREE_POP_UP_POINTAGE_MS = 12_000;
+export const POP_UPS_POINTAGE_MAX = 3;
 export const CONSERVATION_NOTIFICATIONS_JOURS = 90;
 export const LONGUEUR_MAX_LIBELLE_NOTIFICATION = 150;
 /**
@@ -308,6 +339,12 @@ export const CONSERVATION_HISTORIQUE_JOURS = 365;
 export const HISTORIQUE_PAR_PAGE = 50;
 export const HISTORIQUE_JOURS_DEFAUT = 30;
 export const HISTORIQUE_JOURS_MAX = 366;
+/** Suivi d'un compte (Administration > Utilisateurs) : périodes proposées et dernières actions montrées. */
+export const SUIVI_PERIODES_JOURS = [7, 30, 90] as const;
+export const SUIVI_JOURS_DEFAUT = 30;
+/** Étapes montrées dans la frise du suivi (la suite : « Tout voir dans l'historique »). */
+export const SUIVI_ACTIONS_MONTREES = 20;
+export const CHEMIN_SUIVI_UTILISATEUR = (id: string) => `/administration/utilisateurs/suivi?compte=${id}`;
 export const LONGUEUR_MAX_REMARQUE_POINTAGE = 255;
 /** Un pointage manuel ne peut pas être dans le futur (petite marge pour l'horloge du poste). */
 export const TOLERANCE_POINTAGE_FUTUR_MINUTES = 5;
@@ -317,12 +354,20 @@ export const FORMULE_PROFONDEUR_MAX = 40;
 export const FORMULE_NOEUDS_MAX = 500;
 /** ROUND(x, n) : nombre de décimales accepté. */
 export const FORMULE_DECIMALES_MAX = 10;
-/** Compteurs : nombre maximal de jours chargés en une fois (une période d'historique). */
-export const COMPTEURS_JOURS_MAX = 62;
+/**
+ * Compteurs : nombre maximal de jours chargés en une fois. Le cumul remonte jusqu'à sa remise à
+ * zéro (un an, ou la période d'un droit aux congés : 366 jours au plus), pour chaque jour de
+ * l'historique (31 jours au plus), plus le début de leur semaine (6 jours).
+ */
+export const COMPTEURS_JOURS_MAX = 366 + 31 + 6;
 /** Statistiques de présence du tableau de bord : périodes proposées (jours, aujourd'hui compris) et plafond d'employés. */
 export const STATISTIQUES_PERIODES = [7, 14, 30] as const;
 export const STATISTIQUES_PERIODE_DEFAUT = 7;
-export const DERNIERS_POINTAGES_MAX = 8;
+/** Anomalies à corriger (tableau de bord) : au plus ce nombre de lignes affichées, les plus récentes. */
+export const ANOMALIES_AFFICHEES_MAX = 200;
+/** Profil horaire : arrivée et départ libres autour de l'horaire, par défaut. */
+export const MARGE_PROFIL_DEFAUT_MINUTES = 60;
+export const DERNIERS_POINTAGES_MAX = 100;
 export const STATISTIQUES_EMPLOYES_MAX = 2000;
 /** Nombre de départements affichés dans le graphique ; les autres sont regroupés. */
 export const STATISTIQUES_DEPARTEMENTS_MAX = 8;
@@ -334,22 +379,29 @@ export const LONGUEUR_MAX_DESCRIPTION_COMPTEUR = 500;
  * Pack standard des compteurs (d'après la « Description des compteurs du Pack-Easy » de Gestor) :
  * inséré désactivé à l'installation par la migration 0007. Familles pour le regroupement à l'écran.
  */
-export const FAMILLES_COMPTEUR = ["presence", "absences", "heures_sup", "conges", "autres"] as const;
+export const FAMILLES_COMPTEUR = ["theorique", "presence", "debit_credit", "absences", "heures_sup", "conges", "autres"] as const;
+/** Nom court d'un compteur (V01 pour la variation, C01 pour le cumul, comme dans Gestor) : numéro de 1 à 999. */
+export const NOM_COURT_MAX = 999;
+/** Remise à zéro du cumul (C) d'un compteur : chaque semaine (lundi), chaque mois ou chaque année. */
+export const REMISES_CUMUL = ["SEMAINE", "MOIS", "ANNEE"] as const;
 /** Travail de nuit (Code du travail marocain, art. 172 : de 21 h à 6 h), en minutes depuis minuit. */
 export const NUIT_DEBUT_MINUTES = 21 * 60;
 export const NUIT_FIN_MINUTES = 6 * 60;
 export const CHEMIN_DETAIL_JOUR = "/presence/detail-jour";
-/** Détail jour : pointages affichés au plus, et longueurs d'historique proposées (jours). */
+/** Détail jour : pointages affichés au plus. */
 export const DETAIL_POINTAGES_MAX = 200;
-export const DUREES_HISTORIQUE = [7, 14, 30] as const;
 /** Rapport des présences (horaire dynamique) : chemins, période par défaut et maximale, lignes au plus. */
 export const CHEMIN_RAPPORT_PRESENCES = "/programme/rapport-presences";
 /**
- * Consultation > Planning (sur le modèle de Gestor) : planning mensuel ou annuel d'un employé,
+ * Consultation > Planning (sur le modèle de Gestor) : planning hebdomadaire, mensuel ou annuel,
  * calculé à l'affichage (horaire prévu, événements, pointages). Une année = 366 jours au plus.
  */
 export const CHEMIN_PLANNING = "/consultation/planning";
-export const VUES_PLANNING = ["mensuel", "annuel"] as const;
+export const VUES_PLANNING = ["hebdomadaire", "mensuel", "annuel"] as const;
+/** Planning affiché pour un employé, un département (sous-départements compris) ou un groupe. */
+export const CIBLES_PLANNING = ["employe", "departement", "groupe"] as const;
+/** Employés affichés au plus dans le planning d'un département ou d'un groupe. */
+export const PLANNING_EQUIPE_MAX = 200;
 export const CHEMIN_PLANNING_VUE = (vue: (typeof VUES_PLANNING)[number]) => `${CHEMIN_PLANNING}/${vue}`;
 export const PLANNING_JOURS_MAX = 366;
 export const CHEMIN_EXPORT_RAPPORT_PRESENCES = "/programme/rapport-presences/export-excel";
@@ -379,6 +431,47 @@ export const SONDAGES_SIMULTANES = 64;
 export const RESEAUX_PARCOURUS_MAX = 4;
 export const RECHERCHES_BADGEUSES_PAR_MINUTE = 4;
 export const ACTIONS_BADGEUSE_PAR_MINUTE = 30;
+/** Mode ADMS : une badgeuse est en ligne si elle a appelé le serveur depuis moins de deux minutes. */
+export const DELAI_BADGEUSE_EN_LIGNE_MS = 120_000;
+/** Actualisation de la page Badgeuses (page visible). */
+export const ACTUALISATION_BADGEUSES_MS = 15_000;
+/** Le dernier appel d'une badgeuse est réécrit en base au plus une fois par période. */
+export const ECRITURE_CONTACT_BADGEUSE_MS = 20_000;
+/** Appels d'une même adresse par minute, et taille d'un envoi lu, au plus. */
+export const APPELS_BADGEUSE_PAR_MINUTE = 300;
+export const ENVOI_BADGEUSE_MAX_OCTETS = 256 * 1024;
+/** Envoi des employés à une badgeuse : par appel, essais au plus, attente d'une réponse avant un nouvel essai. */
+export const EMPLOYES_PAR_APPEL_BADGEUSE = 5;
+export const TENTATIVES_ENVOI_BADGEUSE = 3;
+export const DELAI_REPONSE_ENVOI_BADGEUSE_MS = 60_000;
+/** Enregistrement d'un doigt : la badgeuse vient chercher la demande dans ce délai, sinon elle est abandonnée. */
+export const DELAI_ENROLEMENT_MS = 120_000;
+/** Temps laissé à l'employé devant la badgeuse avant de passer à la demande suivante. */
+export const DUREE_ENROLEMENT_MS = 120_000;
+/** Attente de la fin d'une lecture demandée. */
+export const DELAI_LECTURE_BADGEUSE_MS = 60_000;
+/** Badges et empreintes relus d'eux-mêmes une fois par jour : la lecture occupe la badgeuse, les pointages passent avant. */
+export const PERIODE_LECTURE_BADGEUSE_MS = 24 * 60 * 60_000;
+/** Nouvelle adresse IP : la badgeuse doit rappeler avec elle dans ce délai. */
+export const DELAI_CHANGEMENT_ADRESSE_MS = 5 * 60_000;
+/** Employés envoyés à une badgeuse au plus. */
+export const EMPLOYES_PAR_BADGEUSE_MAX = 3000;
+/** Actualisation de la page pendant un envoi. */
+export const ACTUALISATION_ENVOI_BADGEUSE_MS = 3_000;
+/** Badgeuses inconnues notées au plus en attendant une autorisation. */
+export const BADGEUSES_A_AUTORISER_MAX = 20;
+/** Deux passages plus rapprochés d'une même personne ne comptent qu'une fois. */
+export const DELAI_DOUBLE_PASSAGE_MS = 60_000;
+/** Un passage plus ancien n'est pas enregistré (heure de la badgeuse déréglée). */
+export const ANCIENNETE_PASSAGE_MAX_JOURS = 366;
+/** Service de synchronisation des pointages : intervalle entre deux relevés (PS_TIME_INTERVALLE_SYNCHRO_SECONDES). */
+export const INTERVALLE_SYNCHRO_POINTAGES_DEFAUT_S = 30;
+export const INTERVALLE_SYNCHRO_POINTAGES_MIN_S = 5;
+export const INTERVALLE_SYNCHRO_POINTAGES_MAX_S = 3600;
+/** Base injoignable : le service n'attend pas plus pour une connexion, puis écrit le fichier quand même. */
+export const DELAI_CONNEXION_BASE_SERVICE_S = 5;
+/** Le service cherche les badgeuses sur le réseau au démarrage, puis à cet intervalle (nouvelle badgeuse, adresse changée). */
+export const PERIODE_RECHERCHE_BADGEUSES_MS = 10 * 60_000;
 /** Au-delà de cet écart, l'heure de la badgeuse est signalée comme à régler. */
 export const ECART_HEURE_TOLERE_SECONDES = 60;
 /** Sauvegarde (Administration > Sauvegarde) : fichier SQL signé, produit et relu par l'application. */

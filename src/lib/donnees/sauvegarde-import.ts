@@ -92,9 +92,10 @@ async function remplacerDonnees(connexion: PoolClient, tables: readonly string[]
   await verifierCoherence(connexion, avecComptes);
 }
 
-export async function importerSauvegarde(pool: Pool, secret: string, texte: string): Promise<ResultatImport> {
+/** `autreInstallation` : fichier exporté par une autre installation (signature non vérifiable), demandé explicitement. */
+export async function importerSauvegarde(pool: Pool, secret: string, texte: string, autreInstallation = false): Promise<ResultatImport> {
   const tablesAttendues = { avecComptes: colonnesParTable(true), sansComptes: colonnesParTable(false) };
-  const lu = lireSauvegarde(texte, secret, await lireVersionMigrations(pool), tablesAttendues);
+  const lu = lireSauvegarde(texte, secret, await lireVersionMigrations(pool), tablesAttendues, autreInstallation);
   if (!lu.ok) return lu;
 
   let sauvegardeAvant: string;

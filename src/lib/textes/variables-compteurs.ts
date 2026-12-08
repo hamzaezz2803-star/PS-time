@@ -9,6 +9,14 @@ export const TEXTES_VARIABLES: Record<NomVariable, { libelle: string; regle: str
     libelle: "Durée travaillée",
     regle: "Du premier au dernier pointage du jour (2 pointages au moins). Inconnue s'il manque la sortie.",
   },
+  TRAVAILLE_SEMAINE_AVANT_MIN: {
+    libelle: "Travaillé de la semaine avant ce jour",
+    regle: "Durées travaillées connues du lundi à la veille. Sert aux seuils de la semaine (ex. heures au-delà de 44 h).",
+  },
+  DEBIT_CREDIT_VEILLE_MIN: {
+    libelle: "Débit / crédit de la veille",
+    regle: "Travaillé moins prévu de la veille ; inconnu si l'un des deux l'est.",
+  },
   RETARD_MIN: { libelle: "Retard", regle: "Premier pointage après le début de la première plage fixe : l'écart, sinon 0." },
   AVANCE_MIN: { libelle: "Avance", regle: "Premier pointage avant le début de la première plage fixe : l'écart, sinon 0." },
   DEPART_ANTICIPE_MIN: { libelle: "Départ anticipé", regle: "Dernier pointage avant la fin de la dernière plage fixe : l'écart, sinon 0." },
@@ -24,24 +32,22 @@ export const TEXTES_VARIABLES: Record<NomVariable, { libelle: string; regle: str
     regle: "Événement de présence (mission, formation) retenu en journée entière (durée prévue du jour) plus ceux saisis en heures.",
   },
   JOURS_ABSENCE: { libelle: "Jour d'absence justifiée", regle: "1 si un événement d'absence est retenu en journée entière, sinon 0." },
+  JOURS_NON_PAYES: { libelle: "Jour d'absence non payée", regle: "1 si l'événement retenu en journée entière a l'effet « Absence non payée », sinon 0." },
   A_HORAIRE: { libelle: "A un horaire", regle: "1 si un profil de travail est prévu ce jour-là (horaire dynamique ou rotation), sinon 0." },
   PRESENT: { libelle: "Présent", regle: "1 s'il y a au moins un pointage (ou un profil non badgé), sinon 0." },
-  NB_JOURS: { libelle: "Jours écoulés", regle: "Jours de la période jusqu'à aujourd'hui." },
-  NB_JOURS_PLANIFIES: { libelle: "Jours planifiés", regle: "Jours avec un horaire de travail." },
-  NB_JOURS_TRAVAILLES: { libelle: "Jours travaillés", regle: "Jours où l'employé est présent." },
-  NB_ABSENCES: { libelle: "Absences", regle: "Jours planifiés sans aucun pointage (aujourd'hui compris)." },
-  NB_JOURS_INCOMPLETS: { libelle: "Jours incomplets", regle: "Jours de présence sans sortie (un seul pointage)." },
+  NB_JOURS: { libelle: "Jour", regle: "1 pour chaque jour : le cumul compte les jours écoulés." },
+  NB_JOURS_PLANIFIES: { libelle: "Jour planifié", regle: "1 si le jour a un horaire de travail, sinon 0." },
+  NB_JOURS_TRAVAILLES: { libelle: "Jour travaillé", regle: "1 si l'employé est présent, sinon 0." },
+  NB_ABSENCES: { libelle: "Absence", regle: "1 si le jour est planifié sans aucun pointage (aujourd'hui compris), sinon 0." },
+  NB_JOURS_INCOMPLETS: { libelle: "Jour incomplet", regle: "1 si l'employé est présent sans sortie (un seul pointage), sinon 0." },
 };
 
 /** Variables propres à chaque événement (code en majuscules). */
 export const TEXTES_VARIABLES_CODES = {
   titre: "Par événement",
-  aucun: "Aucun événement pour l'instant (Présence > Gestion des exceptions > Événements).",
-  jours: (nom: string) => ({ libelle: `Jours de ${nom}`, regle: "1 si cet événement est retenu en journée entière, sinon 0 (additionné sur la semaine et le mois)." }),
+  aucun: "Aucun événement pour l'instant (Administration > Paramétrage > Événements).",
+  jours: (nom: string) => ({ libelle: `Jours de ${nom}`, regle: "1 si cet événement est retenu en journée entière, sinon 0." }),
   minutes: (nom: string) => ({ libelle: `Durée de ${nom}`, regle: "Journée entière retenue (durée prévue du jour) plus les saisies en heures, en minutes." }),
-  pris: (nom: string) => ({ libelle: `${nom} : pris`, regle: "Droit aux congés qui couvre la fin de la période : consommé jusqu'à aujourd'hui, dans l'unité du droit. Inconnu sans droit." }),
+  pris: (nom: string) => ({ libelle: `${nom} : pris`, regle: "Droit aux congés qui couvre le jour : consommé jusqu'à aujourd'hui, dans l'unité du droit. Inconnu sans droit." }),
   solde: (nom: string) => ({ libelle: `${nom} : solde`, regle: "Droit utilisable moins pris, dans l'unité du droit. Inconnu sans droit." }),
 };
-
-export const TEXTES_PERIODICITES = { JOUR: "Jour", SEMAINE: "Semaine", MOIS: "Mois" } as const;
-export const TEXTES_AGREGATION = "Semaine et mois : somme des seuls jours connus ; si aucun jour n'est connu, la valeur reste inconnue (jamais 0).";

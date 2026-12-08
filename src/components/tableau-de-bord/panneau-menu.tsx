@@ -13,7 +13,7 @@ function LienPanneau({ lien, chemin, onChoisir }: { lien: LienNavigation; chemin
       onClick={onChoisir}
       aria-current={estActif ? "page" : undefined}
       className={cn(
-        "group flex items-start gap-3 rounded-lg p-2 transition-colors duration-150 hover:bg-canevas focus-visible:outline-2 focus-visible:outline-primaire",
+        "group flex items-center gap-3 rounded-lg p-2 transition-colors duration-150 hover:bg-canevas focus-visible:outline-2 focus-visible:outline-primaire",
         estActif && "bg-ciel",
       )}
     >
@@ -22,7 +22,7 @@ function LienPanneau({ lien, chemin, onChoisir }: { lien: LienNavigation; chemin
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-md border transition-colors duration-150",
           estActif
-            ? "border-primaire bg-primaire text-white"
+            ? "border-primaire bg-primaire text-sur-couleur"
             : "border-bordure bg-surface text-texte-secondaire group-hover:border-primaire group-hover:text-primaire",
         )}
       >
@@ -33,13 +33,12 @@ function LienPanneau({ lien, chemin, onChoisir }: { lien: LienNavigation; chemin
           {lien.libelle}
           {estActif && <span className="size-1.5 rounded-full bg-primaire" aria-hidden="true" />}
         </span>
-        <span className="block text-sm text-texte-secondaire group-hover:text-texte">{lien.description}</span>
       </span>
     </Link>
   );
 }
 
-/** Panneau d'un menu déroulant : une colonne par section, chaque page avec son icône et sa description. */
+/** Panneau d'un menu déroulant : une colonne par section, chaque page avec son icône et son titre. */
 export function PanneauMenu({
   id,
   sections,

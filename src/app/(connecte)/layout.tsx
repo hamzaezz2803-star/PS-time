@@ -8,7 +8,7 @@ import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 /** Compte connecté, lu à la requête (donc sous <Suspense>). */
 async function CompteUtilisateur() {
   const utilisateur = await obtenirUtilisateurPourEspace();
-  return <MenuUtilisateur nom={utilisateur.nom} identifiant={utilisateur.identifiant} photo={utilisateur.photo} />;
+  return <MenuUtilisateur nom={utilisateur.nom} identifiant={utilisateur.identifiant} />;
 }
 
 /** Menus limités aux pages du compte (relues à chaque requête : un droit retiré disparaît aussitôt). */

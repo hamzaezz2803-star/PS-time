@@ -7,18 +7,20 @@ import { formaterJour } from "@/lib/formats";
 import { idsDescendants } from "@/lib/metier/arbre";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
 import { etatSolde } from "@/lib/metier/droits-conges";
+import { lireEffet } from "@/lib/metier/evenements";
 import { joursDeLaSaisie, lignesPresences, type Etat } from "@/lib/metier/etats";
 import type { ResumeJour } from "@/lib/metier/resume-jour";
 import { formaterDuree, heureLisible, minutesVersHeure } from "@/lib/metier/programme";
 import { motifContient } from "@/lib/metier/recherche";
 import { TEXTES_DROITS_CONGES } from "@/lib/textes/droits-conges";
 import { TEXTES_ETATS } from "@/lib/textes/etats";
-import { TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
+import { EFFETS_LISIBLES } from "@/lib/textes/evenements";
+import { AUTEUR_POINTAGE_MANUEL, TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
 import type { RechercheEtat } from "@/lib/validation/etats";
 import { obtenirBase } from "./base";
 import { listerDepartements } from "./departements";
 import { calculerSoldes, COLONNES_SOLDE, lireUniteDroit } from "./droits-conges-soldes";
-import { departements, droitsConges, employes, evenements, evenementsEmployes, pointages, utilisateurs } from "./schema";
+import { departements, droitsConges, employes, evenements, evenementsEmployes, pointages } from "./schema";
 import { chargerJourneesEquipe } from "./statistiques-presence";
 
 /** Lignes d'un état, déjà mises en texte (mêmes valeurs à l'écran, en Excel et en PDF). */
@@ -86,7 +88,7 @@ async function etatEvenements(recherche: RechercheEtat): Promise<TableauEtat> {
         employeId: employes.id,
         code: evenements.code,
         nom: evenements.nom,
-        type: evenements.type,
+        effet: evenements.effet,
         debut: evenementsEmployes.dateDebut,
         fin: evenementsEmployes.dateFin,
         debutMinutes: evenementsEmployes.debutMinutes,
@@ -106,16 +108,19 @@ async function etatEvenements(recherche: RechercheEtat): Promise<TableauEtat> {
     const employe = parId.get(saisie.employeId);
     if (!employe) return [];
     const jours = saisie.debutMinutes === null ? joursDeLaSaisie(employe, saisie) : null;
+    const effet = lireEffet(saisie.effet);
     return [[
       employe.matricule,
       employe.nomComplet,
       employe.departement,
       saisie.code,
       saisie.nom,
-      valeurs.types[saisie.type === "presence" ? "presence" : "absence"],
+      EFFETS_LISIBLES[effet],
       decrirePeriode(saisie),
       jours ? String(jours.prevus) : valeurs.enHeures,
       jours ? String(jours.valides) : "",
+      // Variable JOURS_NON_PAYES des compteurs : les jours validés d'un événement « Absence non payée ».
+      jours ? String(effet === "absence_non_payee" ? jours.valides : 0) : "",
       saisie.remarque ?? "",
     ]];
   });
@@ -166,12 +171,10 @@ async function etatPointages(recherche: RechercheEtat): Promise<TableauEtat> {
       prenom: employes.prenom,
       nom: employes.nom,
       departement: departements.nom,
-      saisiPar: utilisateurs.nom,
     })
     .from(pointages)
     .innerJoin(employes, eq(employes.id, pointages.employeId))
     .innerJoin(departements, eq(departements.id, employes.departementId))
-    .leftJoin(utilisateurs, eq(utilisateurs.id, pointages.saisiPar))
     .where(
       and(
         await conditionEmployes(recherche),
@@ -186,7 +189,7 @@ async function etatPointages(recherche: RechercheEtat): Promise<TableauEtat> {
   const lignes = lignesBase.flatMap((ligne) => {
     const local = jourEtMinuteLocaux(ligne.horodatage, FUSEAU_HORAIRE);
     if (local.jour < recherche.du || local.jour > recherche.au) return [];
-    return [[formaterJour(local.jour), minutesVersHeure(local.minutes), ligne.matricule, `${ligne.prenom} ${ligne.nom}`, ligne.departement, etats[ligne.etat] ?? ligne.etat, ligne.remarque ?? "", ligne.saisiPar ?? valeurs.compteSupprime]];
+    return [[formaterJour(local.jour), minutesVersHeure(local.minutes), ligne.matricule, `${ligne.prenom} ${ligne.nom}`, ligne.departement, etats[ligne.etat] ?? ligne.etat, ligne.remarque ?? "", AUTEUR_POINTAGE_MANUEL]];
   });
   return { ...limiter(lignes), estTronque: lignesBase.length > RAPPORT_LIGNES_MAX };
 }

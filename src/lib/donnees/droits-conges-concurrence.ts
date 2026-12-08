@@ -8,7 +8,8 @@ import { obtenirBase } from "./base";
 import { evenements, evenementsEmployes, pointages } from "./schema";
 
 type Concurrent = EvenementCandidat & { employeId: string; evenementId: string; code: string; debut: string; fin: string };
-type Ajout = { employeIds: string[]; evenementId: string; saisie: SaisieEvenement };
+/** Absence pas encore enregistrée ; `estJustification` : affectée depuis le Planning (passe devant tout). */
+type Ajout = { employeIds: string[]; evenementId: string; saisie: SaisieEvenement; estJustification?: boolean };
 
 /** Vrai si l'événement de ce droit est retenu ce jour-là pour cet employé (sinon il ne consomme rien). */
 export type EstRetenu = (employeId: string, evenementId: string, jour: string) => boolean;
@@ -28,6 +29,7 @@ export async function chargerConcurrence(employeIds: string[], debut: string, fi
         code: evenements.code,
         priorite: evenements.priorite,
         neutralisePointage: evenements.estPrioritaireSurPointages,
+        estJustification: evenementsEmployes.estJustification,
         debut: evenementsEmployes.dateDebut,
         fin: evenementsEmployes.dateFin,
       })
@@ -54,7 +56,7 @@ export async function chargerConcurrence(employeIds: string[], debut: string, fi
 
   const concurrents: Concurrent[] = [...lignes];
   if (ajout && regleAjout[0] && ajout.saisie.debutMinutes === null) {
-    for (const employeId of ajout.employeIds) concurrents.push({ ...regleAjout[0], employeId, evenementId: ajout.evenementId, debut: ajout.saisie.debut, fin: ajout.saisie.fin });
+    for (const employeId of ajout.employeIds) concurrents.push({ ...regleAjout[0], employeId, evenementId: ajout.evenementId, estJustification: ajout.estJustification ?? false, debut: ajout.saisie.debut, fin: ajout.saisie.fin });
   }
   // Même ordre que partout ailleurs (code) : à priorité égale, le premier l'emporte.
   concurrents.sort((a, b) => a.code.localeCompare(b.code));

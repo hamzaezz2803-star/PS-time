@@ -86,9 +86,9 @@ const somme = (valeurs: readonly (number | null | undefined)[]) => valeurs.reduc
 export function bilanDuJour(employes: readonly EmployeStatistiques[], jour: string, maintenant: Maintenant): BilanJour {
   const enPoste = employes.filter((employe) => estEnPoste(employe, jour));
   const journees = enPoste.flatMap((employe) =>
-    employe.jours.filter((j) => j.jour === jour).map((journee) => ({ journee, evenement: evenementDeLaJournee(employe, journee) })),
+    employe.jours.filter((j) => j.jour === jour).map((journee) => ({ journee, evenement: evenementRetenuDeLaJournee(employe, journee) })),
   );
-  const statuts = journees.map(({ journee, evenement }) => statutDuJour(journee, maintenant, evenement));
+  const statuts = journees.map(({ journee, evenement }) => statutDuJour(journee, maintenant, evenement?.type ?? null));
   const valeurs = journees.map(({ journee, evenement }) => variablesSelonEvenement(journee, evenement));
   const compter = (statut: StatutJour) => statuts.filter((s) => s === statut).length;
   return {

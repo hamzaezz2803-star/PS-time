@@ -50,6 +50,10 @@
 }
 
 :root {
+  /* Bandeaux et pastilles de code : marine foncé dans les deux modes, texte blanc dessus. */
+  --couleur-bandeau: #0a2463;
+  /* Texte posé sur un aplat coloré (bouton principal, pastille d'erreur). */
+  --couleur-sur-couleur: #ffffff;
   --couleur-texte: #0f1b33;
   --couleur-texte-secondaire: #55627c;
   --couleur-bordure: #e2e8f1;
@@ -123,6 +127,8 @@ html[data-taille="tres_grande"] {
 
 @theme inline {
   --color-marine: var(--couleur-marine);
+  --color-bandeau: var(--couleur-bandeau);
+  --color-sur-couleur: var(--couleur-sur-couleur);
   --color-primaire: var(--couleur-primaire);
   --color-primaire-survol: var(--couleur-primaire-survol);
   --color-accent: var(--couleur-accent);
@@ -236,6 +242,74 @@ html[data-taille="tres_grande"] {
 body {
   background: var(--couleur-fond);
   color: var(--couleur-texte);
+}
+
+/*
+ * Un cadre qui défile garde ses éléments en position absolue (textes sr-only des tableaux) :
+ * sinon ils se placent par rapport à <body> et élargissent toute la page sur téléphone.
+ * Couche base : une classe relative, sticky ou absolute posée sur le cadre l'emporte.
+ */
+@layer base {
+  .overflow-auto,
+  .overflow-x-auto {
+    position: relative;
+  }
+}
+
+/*
+ * Mode sombre (data-mode="sombre" sur <html>, choisi par chaque utilisateur, gardé dans son
+ * navigateur). Écran seulement : l'impression reste claire. Couleurs fixes, quel que soit le
+ * thème de l'installation (le thème personnalisé pose ses couleurs en style sur <html>, d'où
+ * !important). Contrastes vérifiés : texte 4,5:1 au moins sur la surface, le fond et le ciel ;
+ * bordure des champs 3:1 ; texte sombre sur les aplats clairs (--couleur-sur-couleur).
+ */
+@media screen {
+  html[data-mode="sombre"] {
+    color-scheme: dark;
+    --couleur-marine: #d4e3ff !important;
+    --couleur-primaire: #78acff !important;
+    --couleur-primaire-survol: #a3c6ff !important;
+    --couleur-accent: #38bdf8 !important;
+    --couleur-ciel: #172a4a !important;
+    --couleur-fond: #0b1220 !important;
+    --couleur-canevas: #0f1729 !important;
+    --couleur-bandeau: #12295e;
+    --couleur-sur-couleur: #0b1220;
+    --couleur-texte: #e6ebf5;
+    --couleur-texte-secondaire: #a3b0c6;
+    --couleur-bordure: #26324a;
+    --couleur-bordure-champ: #6b7c99;
+    --couleur-surface: #131c2e;
+
+    --couleur-succes: #4ade80;
+    --couleur-attention: #fbbf24;
+    --couleur-erreur: #f87171;
+
+    --couleur-graphe-a-l-heure: #22c55e;
+    --couleur-graphe-retard: #f59e0b;
+    --couleur-graphe-absent: #ef4444;
+    --couleur-graphe-attente: #64748b;
+    --couleur-graphe-justifie: #60a5fa;
+    --couleur-graphe-reference: #7f93b3;
+    --couleur-graphe-grille: #1f2a40;
+
+    --couleur-regle-bleu: #93c5fd;
+    --couleur-regle-bleu-fond: #172554;
+    --couleur-regle-vert: #86efac;
+    --couleur-regle-vert-fond: #14321f;
+    --couleur-regle-orange: #fdba74;
+    --couleur-regle-orange-fond: #3b1d0b;
+    --couleur-regle-rouge: #fca5a5;
+    --couleur-regle-rouge-fond: #3f1212;
+    --couleur-regle-turquoise: #5eead4;
+    --couleur-regle-turquoise-fond: #0f2e2b;
+    --couleur-regle-rose: #f9a8d4;
+    --couleur-regle-rose-fond: #3b1029;
+    --couleur-regle-jaune: #fde68a;
+    --couleur-regle-jaune-fond: #33290a;
+    --couleur-regle-ardoise: #cbd5e1;
+    --couleur-regle-ardoise-fond: #1e293b;
+  }
 }
 
 /*

@@ -1,10 +1,9 @@
 import { CalendarDays, CalendarX2, Plane, SearchX } from "lucide-react";
 import { FiltresEmployeJour } from "@/components/liste/filtres-employe-jour";
-import { BoutonSupprimerSaisie } from "@/components/liste/gestion-saisie";
+import { BoutonModifierSaisie, BoutonSupprimerSaisie } from "@/components/liste/gestion-saisie";
 import { PaginationListe } from "@/components/liste/pagination-liste";
 import { AvatarEmploye } from "@/components/personnes/avatar-employe";
 import { Pastille } from "@/components/ui/pastille";
-import { CHEMIN_ABSENCES } from "@/lib/constantes";
 import { chaineRecherche } from "@/lib/metier/recherche";
 import { TEXTES_ABSENCES as textes } from "@/lib/textes/absences";
 import type { RechercheAbsences } from "@/lib/validation/absence";
@@ -16,7 +15,7 @@ export function EvenementAffiche({ code, nom, type }: { code: string; nom: strin
   const estAbsence = type === "absence";
   return (
     <span className="flex items-center gap-2.5">
-      <span className="flex h-8 min-w-10 items-center justify-center rounded-md bg-marine px-2 font-mono text-sm font-semibold text-white">{code}</span>
+      <span className="flex h-8 min-w-10 items-center justify-center rounded-md bg-bandeau px-2 font-mono text-sm font-semibold text-white">{code}</span>
       <span className="flex min-w-0 flex-col items-start gap-1">
         <span className="font-medium text-texte">{nom}</span>
         <Pastille ton={estAbsence ? "attention" : "info"} Icone={estAbsence ? CalendarX2 : Plane}>{textes.types[type]}</Pastille>
@@ -25,22 +24,30 @@ export function EvenementAffiche({ code, nom, type }: { code: string; nom: strin
   );
 }
 
-/** Liste paginée des absences et événements saisis, de la plus récente à la plus ancienne. */
+/**
+ * Liste paginée des événements saisis, de la plus récente à la plus ancienne. Saisie des
+ * événements : filtre par jour, modification et suppression ; Consultation : filtre par période,
+ * lecture seule (`lectureSeule`).
+ */
 export function ListeAbsences({
   absences,
   total,
   page,
   nombrePages,
   recherche,
+  chemin,
+  lectureSeule = false,
 }: {
   absences: AbsenceListe[];
   total: number;
   page: number;
   nombrePages: number;
   recherche: RechercheAbsences;
+  chemin: string;
+  lectureSeule?: boolean;
 }) {
-  const estFiltree = recherche.employe !== "" || recherche.jour !== null;
-  const lienPage = (numero: number) => `${CHEMIN_ABSENCES}${chaineRecherche({ employe: recherche.employe, jour: recherche.jour, page: numero })}`;
+  const estFiltree = recherche.employe !== "" || recherche.jour !== null || Boolean(recherche.du) || Boolean(recherche.au);
+  const lienPage = (numero: number) => `${chemin}${chaineRecherche({ employe: recherche.employe, jour: recherche.jour, du: recherche.du ?? null, au: recherche.au ?? null, page: numero })}`;
   const c = textes.colonnes;
 
   return (
@@ -49,7 +56,7 @@ export function ListeAbsences({
         <h2 id="titre-absences" className="text-base font-semibold text-marine">{textes.titreListe}</h2>
         <span className="rounded-md bg-fond px-2 py-0.5 text-sm font-medium tabular-nums text-texte-secondaire ring-1 ring-inset ring-bordure">{textes.total(total)}</span>
       </div>
-      {(total > 0 || estFiltree) && <FiltresEmployeJour chemin={CHEMIN_ABSENCES} recherche={recherche} textes={textes.filtres} />}
+      {(total > 0 || estFiltree) && <FiltresEmployeJour chemin={chemin} recherche={recherche} textes={textes.filtres} avecPeriode={lectureSeule} />}
 
       {absences.length === 0 ? (
         <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
@@ -57,7 +64,7 @@ export function ListeAbsences({
             {estFiltree ? <SearchX className="size-6" aria-hidden="true" /> : <CalendarDays className="size-6" aria-hidden="true" />}
           </span>
           <p className="text-base font-semibold text-texte">{estFiltree ? textes.aucunResultat : textes.vide}</p>
-          {!estFiltree && <p className="max-w-md text-sm text-texte-secondaire">{textes.videAction}</p>}
+          {!estFiltree && !lectureSeule && <p className="max-w-md text-sm text-texte-secondaire">{textes.videAction}</p>}
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -67,7 +74,7 @@ export function ListeAbsences({
                 {[c.employe, c.matricule, c.departement, c.evenement, c.periode, c.remarque, c.saisiPar].map((titre) => (
                   <th key={titre} scope="col" className="px-5 py-3 font-semibold">{titre}</th>
                 ))}
-                <th scope="col" className="px-5 py-3"><span className="sr-only">{c.actions}</span></th>
+                {!lectureSeule && <th scope="col" className="px-5 py-3"><span className="sr-only">{c.actions}</span></th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-bordure text-texte">
@@ -77,7 +84,7 @@ export function ListeAbsences({
                   <tr key={absence.id} className="transition-colors duration-150 hover:bg-fond">
                     <td className="px-5 py-2.5">
                       <span className="flex items-center gap-3 font-medium">
-                        <AvatarEmploye id={absence.employeId} nomComplet={nomComplet} photoModifieeLe={absence.photoModifieeLe} />
+                        <AvatarEmploye nomComplet={nomComplet} />
                         <span className="truncate">{nomComplet}</span>
                       </span>
                     </td>
@@ -87,9 +94,15 @@ export function ListeAbsences({
                     <td className="px-5 py-3 tabular-nums">{decrirePeriode(absence)}</td>
                     <td className="max-w-56 truncate px-5 py-3 text-texte-secondaire" title={absence.remarque ?? undefined}>{absence.remarque ?? "–"}</td>
                     <td className="px-5 py-3 text-texte-secondaire">{absence.saisiPar ?? "–"}</td>
-                    <td className="px-3 py-1.5 text-right">
-                      <BoutonSupprimerSaisie id={absence.id} nom={nomComplet} libelle={textes.supprimer(nomComplet)} />
-                    </td>
+                    {!lectureSeule && (
+                      <td className="px-3 py-1.5 text-right">
+                        <span className="inline-flex gap-1">
+                          {/* Une journée affectée depuis le Planning se retire depuis le Planning. */}
+                          {!absence.estJustification && <BoutonModifierSaisie id={absence.id} libelle={textes.modifier(nomComplet)} />}
+                          <BoutonSupprimerSaisie id={absence.id} nom={nomComplet} libelle={textes.supprimer(nomComplet)} />
+                        </span>
+                      </td>
+                    )}
                   </tr>
                 );
               })}

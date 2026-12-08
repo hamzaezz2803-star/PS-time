@@ -6,21 +6,20 @@ import type { EmployeChoisissable } from "@/components/employes/choix-employes";
 import { BoutonIcone } from "@/components/ui/bouton-icone";
 import { ChampCalendrier } from "@/components/ui/champ-calendrier";
 import { Etiquette } from "@/components/ui/etiquette";
-import type { ElementArbre } from "@/lib/metier/arbre";
 import { ajouterJours } from "@/lib/metier/compteurs/periodes";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 import { useNavigationDetail } from "./navigation-detail";
 
 const textes = TEXTES_DETAIL_JOUR.selection;
 
-/** Choix de l'employé (filtre par département, recherche) et de la date (veille, lendemain, aujourd'hui). */
-export function BarreSelection({ employes, departements, aujourdhui }: { employes: EmployeChoisissable[]; departements: ElementArbre[]; aujourdhui: string }) {
+/** Choix de l'employé (recherche par nom ou matricule) et de la date (veille, lendemain, aujourd'hui). */
+export function BarreSelection({ employes, aujourdhui }: { employes: EmployeChoisissable[]; aujourdhui: string }) {
   const { selection, naviguer } = useNavigationDetail();
   const estAujourdhui = selection.date >= aujourdhui;
 
   return (
     <section aria-label={textes.libelle} className="grid grid-cols-[minmax(0,1fr)] gap-4 rounded-xl border border-bordure bg-surface p-4 shadow-carte sm:p-5 xl:grid-cols-[minmax(0,1fr)_auto]">
-      <ChoixEmployeUnique employes={employes} departements={departements} employeId={selection.employe} onChoisir={(employe) => naviguer({ employe })} textes={textes} />
+      <ChoixEmployeUnique employes={employes} employeId={selection.employe} onChoisir={(employe) => naviguer({ employe })} textes={textes} />
 
       <div className="flex flex-col gap-2">
         <Etiquette htmlFor="choix-date">{textes.date}</Etiquette>

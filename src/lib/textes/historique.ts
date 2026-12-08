@@ -68,8 +68,6 @@ export const TEXTES_HISTORIQUE = {
     aujourdhui: "Aujourd'hui",
     hier: "Hier",
     vide: "Aucune action pour ces filtres.",
-    videAide: "Élargissez la période ou retirez un filtre.",
-    ouvrir: "Ouvrir",
     ouvrirPage: (libelle: string) => `Ouvrir la page concernée : ${libelle}`,
     compteSupprime: "compte supprimé",
     precedente: "Précédente",
@@ -84,10 +82,16 @@ export const TEXTES_HISTORIQUE = {
     const precision = entree.libelle ? ` (${entree.libelle})` : "";
     if (entree.action === "connexion") return `Connexion de ${auteur} à l'application`;
     if (entree.action === "deconnexion") return `Déconnexion de ${auteur}`;
+    if (entree.objet === "badgeuse" && entree.action === "export") return `${auteur} a envoyé les employés à une badgeuse${precision}`;
     if (entree.action === "export") return `${auteur} a exporté ${EXPORTS[entree.objet] ?? "des données"}${precision}`;
     if (entree.objet === "sauvegarde") return `${auteur} a importé une sauvegarde des données${precision}`;
+    if (entree.objet === "badgeuse" && entree.libelle?.startsWith("doigt de ")) return `${auteur} a lancé un enregistrement sur une badgeuse${precision}`;
+    if (entree.objet === "badgeuse" && entree.action === "creation") return `${auteur} a autorisé une badgeuse${precision}`;
+    if (entree.objet === "badgeuse" && entree.action === "suppression") return `${auteur} a retiré l'autorisation d'une badgeuse${precision}`;
     if (entree.objet === "badgeuse") return `${auteur} a synchronisé une badgeuse${precision}`;
     if (entree.objet === "rapport_presences" || entree.objet === "etat" || entree.objet === "session") return `${auteur} : ${entree.libelle ?? ""}`;
+    // Traçabilité : ici le vrai auteur d'un pointage manuel (masqué partout ailleurs).
+    if (entree.objet === "pointage" && entree.action === "creation") return `${auteur} a saisi des pointages manuels${precision}`;
     return TEXTES_NOTIFICATIONS.phrase({ action: entree.action, objet: entree.objet, libelle: entree.libelle }, auteur);
   },
 } as const;

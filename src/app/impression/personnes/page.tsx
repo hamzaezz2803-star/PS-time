@@ -77,7 +77,7 @@ async function DocumentEmployes({ searchParams }: { searchParams: ParametresRech
 
         <table className="mt-6 w-full border-collapse text-left text-sm">
           <thead className="[print-color-adjust:exact]">
-            <tr className="bg-primaire text-white">
+            <tr className="bg-primaire text-sur-couleur">
               {COLONNES_EXPORT_EMPLOYES.map(({ cle }) => (
                 <th key={cle} scope="col" className="px-3 py-2.5 font-semibold first:rounded-s-md last:rounded-e-md print:first:rounded-none print:last:rounded-none">
                   {TITRES[cle]}

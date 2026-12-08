@@ -44,7 +44,7 @@ export function CadreVisage() {
   return (
     <section className="flex flex-col gap-3">
       <h3 className="text-base font-semibold text-marine">{textes.visage}</h3>
-      <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-xl bg-marine">
+      <div className="relative mx-auto aspect-[4/3] w-full max-w-sm overflow-hidden rounded-xl bg-bandeau">
         <video ref={video} autoPlay playsInline muted aria-label={textes.videoCamera} className={estActif ? "size-full -scale-x-100 object-cover" : "hidden"} />
         {/* Cadre : fond assombri autour d'un ovale, pour guider la position du visage. */}
         <svg viewBox="0 0 400 300" className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
@@ -57,7 +57,7 @@ export function CadreVisage() {
           <rect width="400" height="300" fill="black" opacity={estActif ? 0.45 : 0.2} mask="url(#masque-visage)" />
           <ellipse cx="200" cy="140" rx="85" ry="110" fill="none" stroke="white" strokeWidth="3" strokeDasharray="10 8" />
         </svg>
-        <p className="absolute inset-x-0 bottom-0 bg-marine/70 px-3 py-2 text-center text-sm font-medium text-white">{textes.consigneCadre}</p>
+        <p className="absolute inset-x-0 bottom-0 bg-bandeau/70 px-3 py-2 text-center text-sm font-medium text-white">{textes.consigneCadre}</p>
         {!estActif && <Camera className="absolute left-1/2 top-[46%] size-10 -translate-x-1/2 -translate-y-1/2 text-white/80" aria-hidden="true" />}
       </div>
       <div className="flex flex-col items-center gap-2">

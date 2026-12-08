@@ -1,4 +1,5 @@
 /** Textes de la partie Appareils (badgeuses). */
+import type { RefusAdresse } from "@/lib/metier/badgeuses/adresse";
 import type { EtatHeure, StatutBadgeuse } from "@/lib/metier/badgeuses/etat";
 
 const pluriel = (nombre: number, mot: string) => `${nombre.toLocaleString("fr-FR")} ${mot}${nombre > 1 ? "s" : ""}`;
@@ -23,30 +24,15 @@ export const TEXTES_APPAREILS = {
   chargement: "Chargement des badgeuses...",
   droits: "Cette page est réservée au super administrateur.",
 
-  reseau: {
-    titre: "Réseau du serveur",
-    aucun: "Le serveur n'est relié à aucun réseau privé (10.x, 172.16 à 31.x, 192.168.x) : la recherche automatique est impossible.",
-    serveur: "Serveur",
-    plage: (reseau: string, longueur: number) => `${reseau}/${longueur}`,
-    reduit: "Grand réseau : seules les 254 adresses voisines du serveur sont parcourues.",
-  },
-
   recherche: {
     bouton: "Rechercher les badgeuses",
-    relancer: "Relancer la recherche",
     enCours: "Recherche sur le réseau...",
     enCoursDetail: "Chaque adresse du réseau est essayée. Cela prend quelques secondes.",
     resultat: (nombre: number) => (nombre === 0 ? "Aucune badgeuse trouvée." : `${pluriel(nombre, "badgeuse")} trouvée${nombre > 1 ? "s" : ""}.`),
+    impossible: "Le serveur n'est relié à aucun réseau privé (10.x, 172.16 à 31.x, 192.168.x) : la recherche est impossible.",
     tropRapide: "Trop de recherches à la suite. Patientez une minute.",
     echec: "La recherche a échoué. Réessayez dans un instant.",
     derniere: (heure: string) => `Dernière recherche à ${heure}`,
-  },
-
-  ajout: {
-    titre: "Badgeuse sur un autre réseau ?",
-    libelle: "Adresse IP de la badgeuse",
-    bouton: "Tester l'adresse",
-    invalide: "Saisissez une adresse IP privée valable, par exemple 192.168.1.201.",
   },
 
   vide: {
@@ -61,7 +47,7 @@ export const TEXTES_APPAREILS = {
   },
 
   liste: {
-    titre: "Badgeuses détectées",
+    titre: "Badgeuses détectées sur le réseau",
     sansNom: "Badgeuse ZKTeco",
     adresse: "Adresse IP",
     numeroSerie: "N° de série",
@@ -77,6 +63,7 @@ export const TEXTES_APPAREILS = {
   statuts: {
     en_ligne: "En ligne",
     protegee: "Mot de passe exigé",
+    muette: "Ne répond pas",
     injoignable: "Injoignable",
     non_reconnue: "Non reconnue",
   } satisfies Record<StatutBadgeuse, string>,
@@ -85,9 +72,88 @@ export const TEXTES_APPAREILS = {
     en_ligne: "",
     protegee:
       "La badgeuse exige un mot de passe de communication. Remettez-le à 0 dans son menu Communication, puis vérifiez à nouveau.",
+    muette:
+      "Un appareil est présent à cette adresse (port 4370 ouvert), mais ne répond pas aux commandes. Revenez à l'écran d'accueil de la badgeuse, redémarrez-la, puis vérifiez à nouveau.",
     injoignable: "La badgeuse ne répond plus. Vérifiez qu'elle est allumée et reliée au réseau.",
     non_reconnue: "Un appareil répond à cette adresse, mais pas comme une badgeuse ZKTeco.",
   } satisfies Record<StatutBadgeuse, string>,
+
+  connues: {
+    titre: "Badgeuses reliées à PS Time",
+    aAutoriser: "À autoriser",
+    horsLigne: "Hors ligne",
+    colonnes: {
+      appareil: "Appareil et n° de série",
+      adresse: "Adresse IP",
+      etat: "État",
+      activite: "Dernière activité",
+      pointage: "Dernier pointage",
+      personnes: "Personnes",
+      empreintes: "Empreintes",
+      badges: "Badges",
+      commandes: "Commandes",
+      actions: "Actions",
+    },
+    total: (nombre: number) => pluriel(nombre, "badgeuse"),
+    selection: (nombre: number) => pluriel(nombre, "sélectionnée"),
+    outils: "Actions sur les badgeuses sélectionnées",
+    toutChoisir: "Sélectionner toutes les badgeuses",
+    choisir: (nom: string) => `Sélectionner ${nom}`,
+    autoriser: "Autoriser",
+    retirer: "Retirer l'autorisation",
+    relire: "Relire",
+    effacer: "Effacer les commandes",
+    supprimer: "Supprimer",
+    supprimerUne: (nom: string) => `Supprimer ${nom}`,
+    commandesEffacees: "Commandes en attente effacées.",
+    lectureDemandee: "Lecture demandée.",
+    enAttente: "en attente",
+    adresse: {
+      modifier: (nom: string) => `Modifier l'adresse IP de ${nom}`,
+      titre: "Adresse IP de la badgeuse",
+      actuelle: "Adresse actuelle",
+      nouvelle: "Nouvelle adresse",
+      enregistrer: "Modifier l'adresse",
+      enCours: "Envoi...",
+      enAttente: (adresse: string) => `${adresse} en attente`,
+      echec: (adresse: string) => `${adresse} non prise`,
+      demandee: (adresse: string) => `Adresse ${adresse} envoyée à la badgeuse.`,
+      horsLigne: "La badgeuse doit être autorisée et en ligne.",
+      avertissement: "Si cette adresse est déjà utilisée par un autre appareil du réseau, la badgeuse ne pourra plus appeler PS Time.",
+      refus: {
+        invalide: "Saisissez une adresse IP privée valable.",
+        identique: "La badgeuse a déjà cette adresse.",
+        autre_reseau: "Gardez les trois premiers nombres de l'adresse actuelle.",
+        prise: "Cette adresse est déjà celle d'une autre badgeuse ou du serveur.",
+      } satisfies Record<RefusAdresse, string>,
+      historique: (badgeuse: string, ancienne: string, nouvelle: string) => `${badgeuse} · ${ancienne} → ${nouvelle}`,
+    },
+    suppression: {
+      titre: "Supprimer",
+      question: (nombre: number) => (nombre === 1 ? "Supprimer cette badgeuse ?" : `Supprimer ${nombre} badgeuses ?`),
+      consequence: "Les pointages déjà reçus restent. Si elle rappelle PS Time, elle reviendra à autoriser.",
+      confirmer: "Supprimer",
+      faite: (nombre: number) => (nombre === 1 ? "Badgeuse supprimée." : `${nombre} badgeuses supprimées.`),
+    },
+    annuler: "Annuler",
+    fermer: "Fermer",
+    aucunPassage: "Aucun",
+    quand: (date: string, heure: string) => `${date}, ${heure}`,
+    badgeInconnu: (numero: string, quand: string) => `Le badge ${numero} (${quand}) n'est celui d'aucun employé : pointage non enregistré.`,
+    envoi: {
+      bouton: "Envoyer les employés",
+      echecs: (noms: readonly string[]) => `Non envoyés : ${noms.join(", ")}.`,
+      demande: (nombre: number) => `Envoi demandé pour ${pluriel(nombre, "employé")}.`,
+      sansNumero: (noms: readonly string[]) => `Badge sans numéro utilisable ou déjà pris : ${noms.join(", ")}.`,
+      aucun: "Aucun employé à envoyer.",
+      nonAutorisee: "Autorisez d'abord cette badgeuse.",
+      tropNombreux: (maximum: number) => `Trop d'employés : ${maximum} au plus.`,
+      historique: (badgeuse: string, nombre: number) => `${badgeuse} · ${pluriel(nombre, "employé")}`,
+    },
+    introuvable: "Cette badgeuse n'existe plus.",
+    autorisee: "Badgeuse autorisée.",
+    retiree: "Autorisation retirée.",
+  },
 
   heures: {
     a_l_heure: "À l'heure",

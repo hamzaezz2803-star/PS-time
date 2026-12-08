@@ -12,8 +12,8 @@ const { compte } = TEXTES_NAVIGATION;
 const ENTREE =
   "flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-texte transition-colors duration-150 hover:bg-canevas focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-9";
 
-/** Compte connecté, à droite de la barre du haut : photo ou initiales, profil, mot de passe et déconnexion. */
-export function MenuUtilisateur({ nom, identifiant, photo }: { nom: string; identifiant: string; photo: string | null }) {
+/** Compte connecté, à droite de la barre du haut : initiales (photo masquée le 01/12/2026), profil, mot de passe et déconnexion. */
+export function MenuUtilisateur({ nom, identifiant }: { nom: string; identifiant: string }) {
   const { estOuvert, basculer, fermer, conteneur } = useMenuDeroulant();
 
   return (
@@ -26,13 +26,8 @@ export function MenuUtilisateur({ nom, identifiant, photo }: { nom: string; iden
         aria-label={compte.ouvrir}
         className="flex min-h-11 items-center gap-2 rounded-lg p-1 text-start transition-colors duration-150 hover:bg-canevas focus-visible:outline-2 focus-visible:outline-primaire"
       >
-        <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-marine text-sm font-semibold text-white">
-          {photo ? (
-            // eslint-disable-next-line @next/next/no-img-element -- route protégée du compte : pas d'optimisation possible.
-            <img src={photo} alt="" className="size-full object-cover" />
-          ) : (
-            initiales(nom)
-          )}
+        <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-bandeau text-sm font-semibold text-white">
+          {initiales(nom)}
         </span>
         <span className="hidden max-w-36 min-w-0 2xl:block">
           <span className="block truncate text-sm font-semibold text-texte">{nom}</span>

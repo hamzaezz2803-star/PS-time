@@ -1,4 +1,11 @@
 /** Textes du module Gestion des exceptions (pointages manuels). */
+
+/**
+ * Auteur affiché d'un pointage manuel (réunion du 01/12/2026) : jamais le nom de
+ * l'administrateur. Le vrai auteur reste en base et dans Administration > Historique.
+ */
+export const AUTEUR_POINTAGE_MANUEL = "Id : (-1)";
+
 export const TEXTES_EXCEPTIONS = {
   pointages: {
     titrePage: "Pointage manuel",

@@ -76,7 +76,7 @@ export function ListeOnglets({
           >
             {onglet.libelle}
             {nombreErreurs > 0 && (
-              <span className="rounded-md bg-erreur px-1.5 text-sm font-semibold text-white">
+              <span className="rounded-md bg-erreur px-1.5 text-sm font-semibold text-sur-couleur">
                 {onglet.libelleErreurs?.(nombreErreurs) ?? nombreErreurs}
               </span>
             )}

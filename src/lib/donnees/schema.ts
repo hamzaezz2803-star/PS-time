@@ -17,7 +17,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { ACTIONS_HISTORIQUE, COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS } from "../constantes.ts";
+import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS, PREMIER_JOUR_MOIS_MAX } from "../constantes.ts";
 
 /**
  * Schéma de la base. Toute modification passe par une migration :
@@ -182,7 +182,7 @@ export const parametres = pgTable(
     index("parametres_modifie_par_idx").on(table.modifiePar),
     check(
       "parametres_valeur_valide",
-      sql`(${table.cle} = 'theme' AND ${table.valeur} IN (${listeSql(THEMES)})) OR (${table.cle} = 'police' AND ${table.valeur} IN (${listeSql(POLICES)})) OR (${table.cle} = 'taille_texte' AND ${table.valeur} IN (${listeSql(TAILLES_TEXTE)})) OR (${table.cle} = 'menu' AND ${table.valeur} IN (${listeSql(MODES_MENU)})) OR (${table.cle} = 'densite' AND ${table.valeur} IN (${listeSql(DENSITES)})) OR (${table.cle} = 'impression' AND ${table.valeur} IN (${listeSql(MODES_IMPRESSION)})) OR (${table.cle} IN (${listeSql(COULEURS_PERSONNALISABLES.map((couleur) => `couleur_${couleur}`))}) AND ${table.valeur} ~ '^#[0-9a-f]{6}$')`,
+      sql`(${table.cle} = 'theme' AND ${table.valeur} IN (${listeSql(THEMES)})) OR (${table.cle} = 'police' AND ${table.valeur} IN (${listeSql(POLICES)})) OR (${table.cle} = 'taille_texte' AND ${table.valeur} IN (${listeSql(TAILLES_TEXTE)})) OR (${table.cle} = 'menu' AND ${table.valeur} IN (${listeSql(MODES_MENU)})) OR (${table.cle} = 'densite' AND ${table.valeur} IN (${listeSql(DENSITES)})) OR (${table.cle} = 'impression' AND ${table.valeur} IN (${listeSql(MODES_IMPRESSION)})) OR (${table.cle} IN (${listeSql(COULEURS_PERSONNALISABLES.map((couleur) => `couleur_${couleur}`))}) AND ${table.valeur} ~ '^#[0-9a-f]{6}$') OR (${table.cle} IN (${listeSql(CLES_COULEURS_PLANNING)}) AND ${table.valeur} ~ '^#[0-9a-f]{6}$')`,
     ),
   ],
 );
@@ -545,6 +545,8 @@ export const pointages = pgTable(
     saisiPar: uuid("saisi_par").references(() => utilisateurs.id, { onDelete: "set null" }),
     // Pointage à distance : appareil reconnu et position GPS si l'employé doit la joindre.
     appareil: varchar("appareil", { length: 10 }),
+    // Pointage sur badgeuse : moyen utilisé, vide si l'appareil ne le précise pas.
+    moyen: varchar("moyen", { length: 12 }),
     latitude: numeric("latitude", { precision: 9, scale: 6, mode: "number" }),
     longitude: numeric("longitude", { precision: 9, scale: 6, mode: "number" }),
     precisionMetres: int("precision_metres"),
@@ -552,6 +554,7 @@ export const pointages = pgTable(
     modifieLe: dateModification(),
   },
   (table) => [
+    check("pointages_moyen", sql`${table.moyen} IS NULL OR (${table.source} = 'badgeuse' AND ${table.moyen} IN ('carte', 'empreinte', 'mot_de_passe'))`),
     check("pointages_appareil", sql`${table.appareil} IS NULL OR ${table.appareil} IN ('pc', 'tablette', 'telephone')`),
     check(
       "pointages_position",
@@ -606,8 +609,9 @@ export const profilsHoraires = pgTable(
     // Durée de la pause repas : minimum et maximum (vides = non contrôlée).
     repasMinimumMinutes: int("repas_minimum_minutes"),
     repasMaximumMinutes: int("repas_maximum_minutes"),
-    // Couleur dans le planning (palette fixe, Administration > Apparence) ; vide = couleur selon le type.
-    couleur: varchar("couleur", { length: 15 }),
+    // Couleurs dans le planning (Administration > Apparence, comme Gestor) ; vide = couleur par défaut.
+    couleurFond: varchar("couleur_fond", { length: 7 }),
+    couleurTexte: varchar("couleur_texte", { length: 7 }),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
@@ -617,7 +621,7 @@ export const profilsHoraires = pgTable(
     check("profils_horaires_code_valide", sql`${table.code} ~ '^[A-Z0-9]{1,3}$'`),
     check("profils_horaires_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
     check("profils_horaires_type_valide", sql`${table.type} IN ('travail', 'repos')`),
-    check("profils_horaires_couleur_valide", sql`${table.couleur} IS NULL OR ${table.couleur} IN (${listeSql(COULEURS_REGLE)})`),
+    check("profils_horaires_couleurs_libres_valides", sql`(${table.couleurFond} IS NULL OR ${table.couleurFond} ~ '^#[0-9a-f]{6}$') AND (${table.couleurTexte} IS NULL OR ${table.couleurTexte} ~ '^#[0-9a-f]{6}$')`),
     check(
       "profils_horaires_repas_borne",
       sql`(${table.repasMinimumMinutes} IS NULL OR ${table.repasMinimumMinutes} BETWEEN 0 AND 720) AND (${table.repasMaximumMinutes} IS NULL OR ${table.repasMaximumMinutes} BETWEEN 0 AND 720)`,
@@ -792,10 +796,14 @@ export const compteurs = pgTable(
     code: varchar("code", { length: 30 }).notNull(),
     // Unique sans tenir compte des majuscules (index sur lower()).
     libelle: varchar("libelle", { length: 100 }).notNull(),
+    // Formule de la variation du jour (V) ; le cumul (C) en découle (migration 0022).
     formule: varchar("formule", { length: 2000 }).notNull(),
-    journalier: boolean("journalier").notNull().default(false),
-    hebdomadaire: boolean("hebdomadaire").notNull().default(false),
-    mensuel: boolean("mensuel").notNull().default(false),
+    // Nom court, comme dans Gestor : V01 pour la variation du jour, C01 pour le cumul (migration 0024).
+    nomCourt: int("nom_court").notNull(),
+    // Remise à zéro du cumul : SEMAINE, MOIS ou ANNEE.
+    remiseCumul: varchar("remise_cumul", { length: 8 }).notNull().default("MOIS"),
+    // Code d'un événement soumis aux droits : le cumul part de son droit aux congés et court sur sa période.
+    departDroit: varchar("depart_droit", { length: 3 }),
     unite: varchar("unite", { length: 12 }).notNull(),
     description: varchar("description", { length: 500 }),
     estActif: boolean("est_actif").notNull().default(true),
@@ -824,17 +832,20 @@ export const compteurs = pgTable(
     check("compteurs_code_valide", sql`${table.code} ~ '^[A-Z0-9][A-Z0-9_-]{0,29}$'`),
     check("compteurs_libelle_non_vide", sql`char_length(trim(${table.libelle})) > 0`),
     check("compteurs_formule_non_vide", sql`char_length(trim(${table.formule})) > 0`),
-    check("compteurs_une_periodicite", sql`${table.journalier} OR ${table.hebdomadaire} OR ${table.mensuel}`),
+    check("compteurs_remise_cumul_valide", sql`${table.remiseCumul} IN (${listeSql(REMISES_CUMUL)})`),
+    check("compteurs_depart_droit_valide", sql`${table.departDroit} IS NULL OR ${table.departDroit} ~ '^[A-Z0-9]{1,3}$'`),
     check("compteurs_unite_valide", sql`${table.unite} IN ('minutes', 'heures', 'jours', 'nombre', 'pourcentage')`),
     check("compteurs_version_positive", sql`${table.version} >= 1`),
     uniqueIndex("compteurs_numero_pack_idx").on(table.numeroPack),
+    uniqueIndex("compteurs_nom_court_idx").on(table.nomCourt),
+    check("compteurs_nom_court_valide", sql`${table.nomCourt} BETWEEN 1 AND ${sql.raw(String(NOM_COURT_MAX))}`),
     check("compteurs_numero_pack_valide", sql`${table.numeroPack} IS NULL OR ${table.numeroPack} BETWEEN 1 AND 99`),
     check("compteurs_famille_valide", sql`${table.famille} IS NULL OR ${table.famille} IN (${listeSql(FAMILLES_COMPTEUR)})`),
     check("compteurs_a_adapter_inactif", sql`NOT (${table.estAAdapter} AND ${table.estActif})`),
   ],
 );
 
-/** Versions successives d'un compteur (piste d'audit) : formule, unité et périodicités de chaque version. */
+/** Versions successives d'un compteur (piste d'audit) : formule, unité et cumul (remise, départ) de chaque version. */
 export const compteursVersions = pgTable(
   "compteurs_versions",
   {
@@ -844,9 +855,8 @@ export const compteursVersions = pgTable(
       .references(() => compteurs.id, { onDelete: "no action" }),
     version: int("version").notNull(),
     formule: varchar("formule", { length: 2000 }).notNull(),
-    journalier: boolean("journalier").notNull(),
-    hebdomadaire: boolean("hebdomadaire").notNull(),
-    mensuel: boolean("mensuel").notNull(),
+    remiseCumul: varchar("remise_cumul", { length: 8 }).notNull().default("MOIS"),
+    departDroit: varchar("depart_droit", { length: 3 }),
     unite: varchar("unite", { length: 12 }).notNull(),
     modifiePar: referenceAuteur("modifie_par"),
     creeLe: dateCreation(),
@@ -872,16 +882,21 @@ export const evenements = pgTable(
     code: varchar("code", { length: 3 }).notNull(),
     nom: varchar("nom", { length: 60 }).notNull(),
     type: varchar("type", { length: 10 }).notNull(),
+    // Effet sur le calcul (présence, présence à distance, absence justifiée, absence non payée) ; le type s'en déduit.
+    effet: varchar("effet", { length: 20 }).notNull().default("absence_justifiee"),
     uniteSaisie: varchar("unite_saisie", { length: 15 }).notNull().default("journee"),
     dureeMinutes: int("duree_minutes"),
     estPrioritaireSurPointages: boolean("est_prioritaire_sur_pointages").notNull().default(false),
     // Vrai : l'événement peut recevoir des droits aux congés (jours acquis, solde).
     estSoumisDroits: boolean("est_soumis_droits").notNull().default(false),
+    // Vrai : fête religieuse (Aïd...), saisie d'un coup pour tous les employés en poste.
+    estReligieux: boolean("est_religieux").notNull().default(false),
     estVisiblePlanning: boolean("est_visible_planning").notNull().default(true),
     priorite: int("priorite").notNull().default(0),
     codePaie: varchar("code_paie", { length: 20 }),
-    // Couleur dans le planning (palette fixe, Administration > Apparence) ; vide = couleur selon le type.
-    couleur: varchar("couleur", { length: 15 }),
+    // Couleurs dans le planning (Administration > Apparence, comme Gestor) ; vide = couleur par défaut.
+    couleurFond: varchar("couleur_fond", { length: 7 }),
+    couleurTexte: varchar("couleur_texte", { length: 7 }),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
@@ -891,7 +906,9 @@ export const evenements = pgTable(
     check("evenements_code_valide", sql`${table.code} ~ '^[A-Z0-9]{1,3}$'`),
     check("evenements_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
     check("evenements_type_valide", sql`${table.type} IN (${listeSql(TYPES_EVENEMENT)})`),
-    check("evenements_couleur_valide", sql`${table.couleur} IS NULL OR ${table.couleur} IN (${listeSql(COULEURS_REGLE)})`),
+    check("evenements_effet_valide", sql`${table.effet} IN (${listeSql(EFFETS_EVENEMENT)})`),
+    check("evenements_effet_selon_type", sql`(${table.type} = 'presence') = (${table.effet} IN ('presence', 'presence_distance'))`),
+    check("evenements_couleurs_libres_valides", sql`(${table.couleurFond} IS NULL OR ${table.couleurFond} ~ '^#[0-9a-f]{6}$') AND (${table.couleurTexte} IS NULL OR ${table.couleurTexte} ~ '^#[0-9a-f]{6}$')`),
     check("evenements_priorite_bornee", sql`${table.priorite} BETWEEN 0 AND 255`),
     check("evenements_unite_valide", sql`${table.uniteSaisie} IN (${listeSql(UNITES_SAISIE_EVENEMENT)})`),
     // Une durée seulement pour un événement en heures, et toujours dans ce cas.
@@ -924,11 +941,16 @@ export const evenementsEmployes = pgTable(
     debutMinutes: int("debut_minutes"),
     finMinutes: int("fin_minutes"),
     remarque: varchar("remarque", { length: 255 }),
+    // Vrai : affecté à une journée depuis le Planning par le super administrateur pour en remplacer
+    // le statut (passe devant les pointages et les autres événements ; un seul par employé et par jour).
+    estJustification: boolean("est_justification").notNull().default(false),
     saisiPar: referenceAuteur("saisi_par"),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
   (table) => [
+    uniqueIndex("evenements_employes_justification_idx").on(table.employeId, table.dateDebut).where(sql`${table.estJustification}`),
+    check("evenements_employes_justification_un_jour", sql`NOT ${table.estJustification} OR (${table.dateDebut} = ${table.dateFin} AND ${table.debutMinutes} IS NULL)`),
     index("evenements_employes_employe_idx").on(table.employeId, table.dateDebut),
     index("evenements_employes_evenement_idx").on(table.evenementId),
     index("evenements_employes_dates_idx").on(table.dateDebut, table.dateFin),
@@ -1041,7 +1063,8 @@ export const droitsCongesPiecesJointes = pgTable(
 
 /**
  * Informations de l'entreprise cliente (une seule ligne, `est_unique`) : nom, coordonnées,
- * identifiants légaux et logo facultatif. Le logo est le seul élément servi sans session
+ * identifiants légaux, logo facultatif et premier jour du mois comptable (remise à zéro des cumuls
+ * des compteurs du mois et de l'année ; 1 = mois civil). Le logo est le seul élément servi sans session
  * (écran de connexion) ; le reste n'est lu que dans l'application.
  */
 export const entreprise = pgTable(
@@ -1057,6 +1080,7 @@ export const entreprise = pgTable(
     registreCommerce: varchar("registre_commerce", { length: 40 }),
     identifiantFiscal: varchar("identifiant_fiscal", { length: 15 }),
     numeroCnss: varchar("numero_cnss", { length: 15 }),
+    premierJourMois: int("premier_jour_mois").notNull().default(1),
     logoTypeMime: varchar("logo_type_mime", { length: 20 }),
     logoContenu: binaire("logo_contenu"),
     logoTailleOctets: int("logo_taille_octets"),
@@ -1075,6 +1099,7 @@ export const entreprise = pgTable(
     check("entreprise_ice", sql`${table.ice} IS NULL OR ${table.ice} ~ '^[0-9]{15}$'`),
     check("entreprise_identifiant_fiscal", sql`${table.identifiantFiscal} IS NULL OR ${table.identifiantFiscal} ~ '^[0-9]+$'`),
     check("entreprise_numero_cnss", sql`${table.numeroCnss} IS NULL OR ${table.numeroCnss} ~ '^[0-9]+$'`),
+    check("entreprise_premier_jour_mois", sql`${table.premierJourMois} BETWEEN 1 AND ${sql.raw(String(PREMIER_JOUR_MOIS_MAX))}`),
     // Logo : ses quatre colonnes vides ensemble, ou toutes renseignées (format et taille vérifiés).
     check(
       "entreprise_logo",
@@ -1100,5 +1125,133 @@ export const joursFeries = pgTable(
   (table) => [
     uniqueIndex("jours_feries_jour_idx").on(table.jour),
     check("jours_feries_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
+  ],
+);
+
+/**
+ * Badgeuses qui appellent le serveur (mode ADMS). Une badgeuse inconnue est notée à son premier
+ * appel, sans aucun droit : un super administrateur doit l'autoriser. Aucune donnée biométrique.
+ */
+export const badgeuses = pgTable(
+  "badgeuses",
+  {
+    id: identifiantUnique(),
+    numeroSerie: varchar("numero_serie", { length: 30 }).notNull(),
+    modele: varchar("modele", { length: 60 }),
+    version: varchar("version", { length: 60 }),
+    adresse: varchar("adresse", { length: 45 }).notNull(),
+    estAutorisee: boolean("est_autorisee").notNull().default(false),
+    dernierContactLe: date("dernier_contact_le").notNull(),
+    dernierPassageLe: date("dernier_passage_le"),
+    // Dernier numéro reconnu par la badgeuse, mais porté par aucun employé.
+    badgeInconnu: varchar("badge_inconnu", { length: 30 }),
+    badgeInconnuLe: date("badge_inconnu_le"),
+    // Lecture des badges et empreintes présents : dernière demande remise, dernière lecture complète.
+    lectureEnvoyeeLe: date("lecture_envoyee_le"),
+    lectureTermineeLe: date("lecture_terminee_le"),
+    nombrePersonnes: int("nombre_personnes"),
+    nombreEmpreintes: int("nombre_empreintes"),
+    // Nouvelle adresse IP demandée : vidée quand la badgeuse rappelle avec elle.
+    adresseDemandee: varchar("adresse_demandee", { length: 15 }),
+    adresseDemandeeLe: date("adresse_demandee_le"),
+    adresseEnvoyeeLe: date("adresse_envoyee_le"),
+    adresseCode: int("adresse_code"),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("badgeuses_numero_serie_idx").on(table.numeroSerie),
+    check("badgeuses_numero_serie_format", sql`${table.numeroSerie} ~ '^[A-Za-z0-9]{6,30}$'`),
+    check("badgeuses_nombres_positifs", sql`${table.nombrePersonnes} >= 0 AND ${table.nombreEmpreintes} >= 0`),
+    check("badgeuses_adresse_demandee_complete", sql`(${table.adresseDemandee} IS NULL) = (${table.adresseDemandeeLe} IS NULL)`),
+    check("badgeuses_badge_inconnu_complet", sql`(${table.badgeInconnu} IS NULL) = (${table.badgeInconnuLe} IS NULL)`),
+  ],
+);
+
+/**
+ * Envoi d'un employé vers une badgeuse ADMS (numéro et nom seulement) : suivi des deux réponses
+ * attendues. `numero` identifie les commandes ; une nouvelle demande remet le suivi à zéro.
+ */
+export const envoisBadgeuses = pgTable(
+  "envois_badgeuses",
+  {
+    id: identifiantUnique(),
+    numero: int("numero").notNull(),
+    badgeuseId: uuid("badgeuse_id")
+      .notNull()
+      .references(() => badgeuses.id, { onDelete: "cascade" }),
+    employeId: uuid("employe_id")
+      .notNull()
+      .references(() => employes.id, { onDelete: "cascade" }),
+    codeFiche: int("code_fiche"),
+    codePermission: int("code_permission"),
+    tentatives: int("tentatives").notNull().default(0),
+    envoyeLe: date("envoye_le"),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("envois_badgeuses_badgeuse_numero_idx").on(table.badgeuseId, table.numero),
+    uniqueIndex("envois_badgeuses_badgeuse_employe_idx").on(table.badgeuseId, table.employeId),
+    index("envois_badgeuses_employe_idx").on(table.employeId),
+    check("envois_badgeuses_numero_positif", sql`${table.numero} > 0`),
+    check("envois_badgeuses_tentatives", sql`${table.tentatives} BETWEEN 0 AND 100`),
+  ],
+);
+
+/**
+ * Doigt choisi à enregistrer sur une badgeuse : numéro du doigt et réponse de l'appareil seulement,
+ * jamais une empreinte. Une nouvelle demande du même doigt remet le suivi à zéro.
+ */
+export const enrolementsBadgeuses = pgTable(
+  "enrolements_badgeuses",
+  {
+    id: identifiantUnique(),
+    numero: int("numero").notNull(),
+    badgeuseId: uuid("badgeuse_id")
+      .notNull()
+      .references(() => badgeuses.id, { onDelete: "cascade" }),
+    employeId: uuid("employe_id")
+      .notNull()
+      .references(() => employes.id, { onDelete: "cascade" }),
+    doigt: int("doigt").notNull(),
+    code: int("code"),
+    demandeLe: date("demande_le").notNull(),
+    envoyeLe: date("envoye_le"),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("enrolements_badgeuses_badgeuse_numero_idx").on(table.badgeuseId, table.numero),
+    uniqueIndex("enrolements_badgeuses_doigt_idx").on(table.badgeuseId, table.employeId, table.doigt),
+    index("enrolements_badgeuses_employe_idx").on(table.employeId),
+    check("enrolements_badgeuses_doigt_valide", sql`${table.doigt} BETWEEN 0 AND 9`),
+    check("enrolements_badgeuses_numero_positif", sql`${table.numero} > 0`),
+  ],
+);
+
+/**
+ * Ce qu'une badgeuse a en mémoire pour un employé : « badge » (une carte) ou le numéro d'un doigt.
+ * La présence seulement : jamais le numéro de la carte ni l'empreinte.
+ */
+export const identifiantsBadgeuses = pgTable(
+  "identifiants_badgeuses",
+  {
+    id: identifiantUnique(),
+    badgeuseId: uuid("badgeuse_id")
+      .notNull()
+      .references(() => badgeuses.id, { onDelete: "cascade" }),
+    employeId: uuid("employe_id")
+      .notNull()
+      .references(() => employes.id, { onDelete: "cascade" }),
+    element: varchar("element", { length: 5 }).notNull(),
+    vuLe: date("vu_le").notNull(),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("identifiants_badgeuses_element_idx").on(table.badgeuseId, table.employeId, table.element),
+    index("identifiants_badgeuses_employe_idx").on(table.employeId),
+    check("identifiants_badgeuses_element_valide", sql`${table.element} ~ '^(badge|[0-9])$'`),
   ],
 );

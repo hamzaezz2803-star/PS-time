@@ -92,7 +92,7 @@ export function PrisePhoto({ onChanger }: { onChanger: (photo: Blob | null) => v
         {textes.titre}
       </h2>
 
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-marine sm:aspect-video">
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg bg-bandeau sm:aspect-video">
         <video ref={video} autoPlay playsInline muted aria-label={textes.video} className={estActif ? cn("size-full object-cover", miroir) : "hidden"} />
         {/* Aperçu local (adresse blob: du navigateur), envoyé seulement avec le pointage. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -110,7 +110,7 @@ export function ChiffresCles({ bilans, aujourdhui, cumul, periode, etiquettes, e
           />
         ))}
       </div>
-      <div className="grid gap-4 xl:grid-cols-[1fr_20rem]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
         {actif && (
           <div className="min-w-0 rounded-xl border border-bordure bg-surface p-4 shadow-carte">
             <CourbeIndicateur

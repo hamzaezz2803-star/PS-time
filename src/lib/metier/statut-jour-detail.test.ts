@@ -33,7 +33,7 @@ describe("statutJourDetail", () => {
   });
 
   it("l'événement retenu passe avant les pointages", () => {
-    assert.equal(statutJourDetail({ ...jour, entree: null, evenement: { code: "CP", nom: "Congé payé", type: "absence" } }), "absence_justifiee");
-    assert.equal(statutJourDetail({ ...jour, evenement: { code: "MIS", nom: "Mission", type: "presence" } }), "evenement_presence");
+    assert.equal(statutJourDetail({ ...jour, entree: null, evenement: { code: "CP", nom: "Congé payé", type: "absence", effet: "absence_justifiee", justification: null } }), "absence_justifiee");
+    assert.equal(statutJourDetail({ ...jour, evenement: { code: "MIS", nom: "Mission", type: "presence", effet: "presence", justification: null } }), "evenement_presence");
   });
 });

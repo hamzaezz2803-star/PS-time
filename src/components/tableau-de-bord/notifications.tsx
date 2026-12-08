@@ -7,6 +7,7 @@ import { useMenuDeroulant } from "@/components/ui/utiliser-menu-deroulant";
 import { lireNotifications, marquerLues, type EtatNotifications } from "@/lib/actions/notifications";
 import { INTERVALLE_NOTIFICATIONS_MS } from "@/lib/constantes";
 import { formaterDate, formaterHeure } from "@/lib/formats";
+import { PopUpsPointage } from "./pop-ups-pointage";
 import { TEXTES_NOTIFICATIONS as textes } from "@/lib/textes/notifications";
 import { cn } from "@/lib/utils";
 import type { Notification } from "@/types";
@@ -22,10 +23,10 @@ const ICONES: Record<Notification["action"], { Icone: LucideIcon; teinte: string
   suppression: { Icone: Trash2, teinte: "bg-erreur/10 text-erreur" },
 };
 
-/** Icône propre à certains éléments : mot de passe, pointage à distance, saisie manuelle de pointages. */
+/** Icône propre à certains éléments : mot de passe, pointage à distance ou sur badgeuse, saisie manuelle de pointages. */
 function iconeDe(notification: Notification): { Icone: LucideIcon; teinte: string } {
   if (notification.objet === "mot_de_passe") return { Icone: KeyRound, teinte: "bg-ciel text-primaire" };
-  if (notification.objet === "pointage_distance") return { Icone: Fingerprint, teinte: "bg-ciel text-primaire" };
+  if (notification.objet === "pointage_distance" || notification.objet === "pointage_badgeuse") return { Icone: Fingerprint, teinte: "bg-ciel text-primaire" };
   if (notification.objet === "pointage" && notification.action === "creation") return { Icone: Hand, teinte: "bg-succes/10 text-succes" };
   return ICONES[notification.action];
 }
@@ -68,7 +69,7 @@ function Element({ notification, estNouvelle, estDeMoi, maintenant, onOuvrir }: 
 
 /**
  * Cloche de la barre du haut : vraies notifications (chaque action dans les modules du compte),
- * actualisées toutes les 30 secondes. Ouvrir le panneau marque tout comme lu.
+ * actualisées toutes les 5 secondes, avec un pop-up par nouveau pointage. Ouvrir le panneau marque tout comme lu.
  */
 export function Notifications() {
   const { estOuvert, basculer, conteneur } = useMenuDeroulant();
@@ -118,6 +119,7 @@ export function Notifications() {
 
   return (
     <div ref={conteneur} className="relative">
+      <PopUpsPointage notifications={etat?.notifications ?? null} />
       <button
         type="button"
         onClick={ouvrir}
@@ -132,7 +134,7 @@ export function Notifications() {
       >
         <Bell className="size-[18px]" aria-hidden="true" />
         {nonLues > 0 && (
-          <span className="absolute end-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-erreur px-1 text-[11px] font-bold leading-none tabular-nums text-white ring-2 ring-surface lg:-end-1 lg:-top-1" aria-hidden="true">
+          <span className="absolute end-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-erreur px-1 text-[11px] font-bold leading-none tabular-nums text-sur-couleur ring-2 ring-surface lg:-end-1 lg:-top-1" aria-hidden="true">
             {nonLues > PASTILLE_MAX ? `${PASTILLE_MAX}+` : nonLues}
           </span>
         )}
@@ -140,7 +142,7 @@ export function Notifications() {
       {estOuvert && (
         <div
           id="panneau-notifications"
-          className="absolute end-0 top-full z-40 mt-2 flex max-h-[70vh] w-96 max-w-[calc(100vw-1rem)] animate-apparition flex-col overflow-hidden rounded-xl bg-surface shadow-flottant ring-1 ring-bordure motion-reduce:animate-none"
+          className="absolute end-0 top-full z-40 mt-2 flex max-h-[70vh] w-96 max-w-[calc(100vw-1rem)] animate-apparition max-sm:fixed max-sm:inset-x-2 max-sm:top-16 max-sm:w-auto max-sm:max-w-none flex-col overflow-hidden rounded-xl bg-surface shadow-flottant ring-1 ring-bordure motion-reduce:animate-none"
         >
           <div className="flex items-baseline justify-between gap-3 border-b border-bordure px-4 py-3">
             <p className="text-sm font-semibold text-marine">{textes.titre}</p>

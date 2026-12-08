@@ -2,6 +2,7 @@ import "server-only";
 
 import { asc, eq } from "drizzle-orm";
 import { LIMITE_EVENEMENTS } from "@/lib/constantes";
+import { lireEffet } from "@/lib/metier/evenements";
 import type { DonneesEvenement } from "@/lib/validation/evenement";
 import type { Evenement, UniteSaisieEvenement } from "@/types";
 import { obtenirBase } from "./base";
@@ -18,10 +19,12 @@ export async function listerEvenements(): Promise<Evenement[]> {
       code: evenements.code,
       nom: evenements.nom,
       type: evenements.type,
+      effet: evenements.effet,
       uniteSaisie: evenements.uniteSaisie,
       dureeMinutes: evenements.dureeMinutes,
       estPrioritaireSurPointages: evenements.estPrioritaireSurPointages,
       estSoumisDroits: evenements.estSoumisDroits,
+      estReligieux: evenements.estReligieux,
       estVisiblePlanning: evenements.estVisiblePlanning,
       priorite: evenements.priorite,
       codePaie: evenements.codePaie,
@@ -32,6 +35,7 @@ export async function listerEvenements(): Promise<Evenement[]> {
   return lignes.map((evenement) => ({
     ...evenement,
     type: evenement.type === "presence" ? "presence" : "absence",
+    effet: lireEffet(evenement.effet),
     uniteSaisie: lireUnite(evenement.uniteSaisie),
   }));
 }

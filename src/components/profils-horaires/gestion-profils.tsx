@@ -14,7 +14,7 @@ import { FormulaireProfil } from "./formulaire-profil";
 function Profil({ profil }: { profil: ProfilHoraire }) {
   return (
     <span className="flex items-center gap-3">
-      <span className="flex h-9 min-w-11 items-center justify-center rounded-md bg-marine px-2 font-mono text-sm font-semibold text-white">{profil.code}</span>
+      <span className="flex h-9 min-w-11 items-center justify-center rounded-md bg-bandeau px-2 font-mono text-sm font-semibold text-white">{profil.code}</span>
       <span className="flex min-w-0 flex-col gap-1">
         <span className="truncate font-medium text-texte">{profil.nom}</span>
         <span className="flex flex-wrap gap-1.5">

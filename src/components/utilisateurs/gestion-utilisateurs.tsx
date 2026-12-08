@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, CircleSlash, KeyRound, ShieldCheck, UserCog } from "lucide-react";
+import { UserCog } from "lucide-react";
 import { supprimerCompte } from "@/app/(connecte)/administration/utilisateurs/actions";
 import { GestionListe, type ColonneListe } from "@/components/liste/gestion-liste";
 import { Pastille } from "@/components/ui/pastille";
@@ -9,7 +9,9 @@ import { pagesProposees } from "@/lib/metier/droits";
 import { formaterDate } from "@/lib/formats";
 import { TEXTES_UTILISATEURS as textes } from "@/lib/textes/utilisateurs";
 import type { UtilisateurListe } from "@/types";
+import { ActiviteUtilisateur } from "./activite-utilisateur";
 import { FormulaireUtilisateur } from "./formulaire-utilisateur";
+import { EtatCompte, RoleCompte } from "./pastilles-compte";
 
 function Compte({ utilisateur, estVous }: { utilisateur: UtilisateurListe; estVous: boolean }) {
   return (
@@ -20,14 +22,6 @@ function Compte({ utilisateur, estVous }: { utilisateur: UtilisateurListe; estVo
       </span>
       <span className="font-mono text-sm text-texte-secondaire">{utilisateur.identifiant}</span>
     </span>
-  );
-}
-
-function Role({ utilisateur }: { utilisateur: UtilisateurListe }) {
-  return utilisateur.estSuperAdmin ? (
-    <Pastille Icone={ShieldCheck}>{textes.roles.superAdmin}</Pastille>
-  ) : (
-    <Pastille ton="neutre" Icone={UserCog}>{textes.roles.admin}</Pastille>
   );
 }
 
@@ -49,19 +43,14 @@ function Autorisations({ utilisateur }: { utilisateur: UtilisateurListe }) {
   );
 }
 
-function Etat({ utilisateur }: { utilisateur: UtilisateurListe }) {
-  if (!utilisateur.estActif) return <Pastille ton="attention" Icone={CircleSlash}>{textes.etats.desactive}</Pastille>;
-  if (utilisateur.doitChangerMotDePasse) return <Pastille ton="neutre" Icone={KeyRound}>{textes.etats.motDePasseProvisoire}</Pastille>;
-  return <Pastille ton="succes" Icone={CircleCheck}>{textes.etats.actif}</Pastille>;
-}
-
 /** Comptes de l'installation : création d'administrateurs, pages autorisées, état et suppression. */
 export function GestionUtilisateurs({ utilisateurs, idConnecte }: { utilisateurs: UtilisateurListe[]; idConnecte: string }) {
   const colonnes: ColonneListe<UtilisateurListe>[] = [
     { titre: textes.colonnes.compte, rendu: (u) => <Compte utilisateur={u} estVous={u.id === idConnecte} /> },
-    { titre: textes.colonnes.role, rendu: (u) => <Role utilisateur={u} /> },
+    { titre: textes.colonnes.role, rendu: (u) => <RoleCompte compte={u} /> },
     { titre: textes.colonnes.pages, rendu: (u) => <Autorisations utilisateur={u} /> },
-    { titre: textes.colonnes.etat, rendu: (u) => <Etat utilisateur={u} /> },
+    { titre: textes.colonnes.etat, rendu: (u) => <EtatCompte compte={u} /> },
+    { titre: textes.colonnes.activite, rendu: (u) => <ActiviteUtilisateur utilisateur={u} /> },
     {
       titre: textes.colonnes.modifie,
       estSecondaire: true,

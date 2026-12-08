@@ -68,7 +68,7 @@ export function ReperePriorite({ valeur }: { valeur: number }) {
   return (
     <span className="flex items-center gap-2">
       <span className="bande-priorite relative h-2 w-16 rounded-sm" aria-hidden="true">
-        <span className="absolute -top-1 h-4 w-1 -translate-x-1/2 rounded-sm bg-marine ring-2 ring-surface" style={{ left: `${position}%` }} />
+        <span className="absolute -top-1 h-4 w-1 -translate-x-1/2 rounded-sm bg-bandeau ring-2 ring-surface" style={{ left: `${position}%` }} />
       </span>
       <span className="text-sm tabular-nums text-texte">
         {valeur} · {niveauxPriorite[niveauPriorite(valeur)]}

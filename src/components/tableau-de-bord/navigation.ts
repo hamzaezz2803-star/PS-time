@@ -5,9 +5,11 @@ import {
   CalendarClock,
   CalendarDays,
   CalendarHeart,
+  CalendarPlus,
   Eye,
   CalendarRange,
   CalendarSearch,
+  Clock,
   CalendarX2,
   ClipboardClock,
   ClipboardList,
@@ -32,7 +34,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
+  CHEMIN_ABSENCES,
   CHEMIN_AFFECTATIONS,
+  CHEMIN_CONSULTATION_EVENEMENTS,
   CHEMIN_APPAREILS,
   CHEMIN_APPARENCE,
   CHEMIN_ENTREPRISE,
@@ -64,7 +68,6 @@ import { TEXTES_NAVIGATION as T } from "@/lib/textes/navigation";
 /** Une page du menu. Visible si sa `page` est accordée, ou réservée au super administrateur. */
 export type LienNavigation = {
   libelle: string;
-  description: string;
   icone: LucideIcon;
   href: string;
   page?: Page;
@@ -85,41 +88,81 @@ export type MenuNavigation = {
 export const MENUS_NAVIGATION: MenuNavigation[] = [
   { libelle: T.tableauDeBord, icone: LayoutDashboard, href: CHEMIN_ESPACE },
   {
+    libelle: T.administration,
+    icone: ShieldCheck,
+    sections: [
+      {
+        // Motifs d'absence et de présence (08/12/2026, demande du responsable : sortis du menu Présence).
+        titre: T.parametrage,
+        liens: [{ libelle: T.evenements, icone: CalendarX2, href: CHEMIN_EVENEMENTS, page: "evenements" }],
+      },
+      {
+        // Chaque page garde son propre droit : un administrateur ne voit que celles qui lui sont accordées.
+        titre: T.congesEtCompteurs,
+        liens: [
+          { libelle: T.droitsConges, icone: CalendarCheck, href: CHEMIN_DROITS_CONGES, page: "droits_conges" },
+          { libelle: T.gestionCompteurs, icone: ListChecks, href: CHEMIN_COMPTEURS, page: "compteurs" },
+        ],
+      },
+      {
+        titre: T.systeme,
+        liens: [
+          { libelle: T.utilisateurs, icone: ShieldCheck, href: CHEMIN_UTILISATEURS, reserveSuperAdmin: true },
+          { libelle: T.historique, icone: History, href: CHEMIN_HISTORIQUE, reserveSuperAdmin: true },
+          { libelle: T.apparence, icone: Palette, href: CHEMIN_APPARENCE, reserveSuperAdmin: true },
+          { libelle: T.entreprise, icone: Landmark, href: CHEMIN_ENTREPRISE, reserveSuperAdmin: true },
+          { libelle: T.joursFeries, icone: CalendarHeart, href: CHEMIN_JOURS_FERIES, reserveSuperAdmin: true },
+          { libelle: T.sauvegarde, icone: DatabaseBackup, href: CHEMIN_SAUVEGARDE, reserveSuperAdmin: true },
+        ],
+      },
+    ],
+  },
+  {
     libelle: T.personnel,
     icone: Users,
     sections: [
       {
         // Ordre de saisie : un site, ses départements, ses postes, puis ses employés.
         liens: [
-          { libelle: T.sites, description: T.descriptions.sites, icone: Factory, href: CHEMIN_SITES, page: "sites" },
-          { libelle: T.departements, description: T.descriptions.departements, icone: Building2, href: CHEMIN_DEPARTEMENTS, page: "departements" },
-          { libelle: T.postes, description: T.descriptions.postes, icone: Briefcase, href: CHEMIN_POSTES, page: "postes" },
-          { libelle: T.personnes, description: T.descriptions.personnes, icone: UserRound, href: CHEMIN_PERSONNES, page: "personnes" },
+          { libelle: T.sites, icone: Factory, href: CHEMIN_SITES, page: "sites" },
+          { libelle: T.departements, icone: Building2, href: CHEMIN_DEPARTEMENTS, page: "departements" },
+          { libelle: T.postes, icone: Briefcase, href: CHEMIN_POSTES, page: "postes" },
+          { libelle: T.personnes, icone: UserRound, href: CHEMIN_PERSONNES, page: "personnes" },
         ],
       },
     ],
   },
   {
-    // Sur le modèle de Gestor : Consultation > Planning, puis le paramétrage du programme.
+    // Sur le modèle de Gestor : Consultation > Planning.
     libelle: T.consultation,
     icone: Eye,
     sections: [
       {
         titre: T.planning,
         liens: [
-          { libelle: T.planningMensuel, description: T.descriptions.planningMensuel, icone: CalendarDays, href: CHEMIN_PLANNING_VUE("mensuel"), page: "planning" },
-          { libelle: T.planningAnnuel, description: T.descriptions.planningAnnuel, icone: CalendarRange, href: CHEMIN_PLANNING_VUE("annuel"), page: "planning" },
+          { libelle: T.planningHebdomadaire, icone: CalendarClock, href: CHEMIN_PLANNING_VUE("hebdomadaire"), page: "planning" },
+          { libelle: T.planningMensuel, icone: CalendarDays, href: CHEMIN_PLANNING_VUE("mensuel"), page: "planning" },
+          { libelle: T.planningAnnuel, icone: CalendarRange, href: CHEMIN_PLANNING_VUE("annuel"), page: "planning" },
         ],
       },
       {
-        titre: T.programme,
+        titre: T.evenements,
+        liens: [{ libelle: T.consultationEvenements, icone: CalendarSearch, href: CHEMIN_CONSULTATION_EVENEMENTS, page: "consultation_evenements" }],
+      },
+    ],
+  },
+  {
+    // Paramétrage des horaires, dans l'ordre de mise en place (adresses /programme/... inchangées).
+    libelle: T.horaire,
+    icone: Clock,
+    sections: [
+      {
         liens: [
-          { libelle: T.profilsHoraires, description: T.descriptions.profilsHoraires, icone: CalendarClock, href: CHEMIN_PROFILS_HORAIRES, page: "profils_horaires" },
-          { libelle: T.rotations, description: T.descriptions.rotations, icone: Repeat, href: CHEMIN_ROTATIONS, page: "rotations" },
-          { libelle: T.groupes, description: T.descriptions.groupes, icone: UsersRound, href: CHEMIN_GROUPES, page: "groupes" },
-          { libelle: T.affectations, description: T.descriptions.affectations, icone: CalendarRange, href: CHEMIN_AFFECTATIONS, page: "affectations" },
-          { libelle: T.horaireDynamique, description: T.descriptions.horaireDynamique, icone: ClockArrowUp, href: CHEMIN_HORAIRE_DYNAMIQUE, page: "horaire_dynamique" },
-          { libelle: T.rapportPresences, description: T.descriptions.rapportPresences, icone: FileClock, href: CHEMIN_RAPPORT_PRESENCES, page: "rapport_presences" },
+          { libelle: T.profilsHoraires, icone: CalendarClock, href: CHEMIN_PROFILS_HORAIRES, page: "profils_horaires" },
+          { libelle: T.rotations, icone: Repeat, href: CHEMIN_ROTATIONS, page: "rotations" },
+          { libelle: T.horaireDynamique, icone: ClockArrowUp, href: CHEMIN_HORAIRE_DYNAMIQUE, page: "horaire_dynamique" },
+          { libelle: T.groupes, icone: UsersRound, href: CHEMIN_GROUPES, page: "groupes" },
+          { libelle: T.affectations, icone: CalendarRange, href: CHEMIN_AFFECTATIONS, page: "affectations" },
         ],
       },
     ],
@@ -131,13 +174,13 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
       {
         titre: T.gestionExceptions,
         liens: [
-          { libelle: T.pointagesManuels, description: T.descriptions.pointagesManuels, icone: ClipboardClock, href: CHEMIN_POINTAGES_MANUELS, page: "pointages_manuels" },
-          { libelle: T.evenements, description: T.descriptions.evenements, icone: CalendarX2, href: CHEMIN_EVENEMENTS, page: "evenements" },
+          { libelle: T.pointagesManuels, icone: ClipboardClock, href: CHEMIN_POINTAGES_MANUELS, page: "pointages_manuels" },
+          { libelle: T.saisieEvenements, icone: CalendarPlus, href: CHEMIN_ABSENCES, page: "absences" },
         ],
       },
       {
         titre: T.compteurs,
-        liens: [{ libelle: T.detailJour, description: T.descriptions.detailJour, icone: CalendarSearch, href: CHEMIN_DETAIL_JOUR, page: "detail_jour" }],
+        liens: [{ libelle: T.detailJour, icone: CalendarSearch, href: CHEMIN_DETAIL_JOUR, page: "detail_jour" }],
       },
     ],
   },
@@ -147,10 +190,11 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
     sections: [
       {
         liens: [
-          { libelle: T.etatPresences, description: T.descriptions.etatPresences, icone: ClockAlert, href: CHEMIN_ETAT("presences"), page: "etat_presences" },
-          { libelle: T.etatEvenements, description: T.descriptions.etatEvenements, icone: CalendarX2, href: CHEMIN_ETAT("evenements"), page: "etat_evenements" },
-          { libelle: T.etatConges, description: T.descriptions.etatConges, icone: CalendarCheck, href: CHEMIN_ETAT("conges"), page: "etat_conges" },
-          { libelle: T.etatPointages, description: T.descriptions.etatPointages, icone: ClipboardList, href: CHEMIN_ETAT("pointages-manuels"), page: "etat_pointages" },
+          { libelle: T.etatPresences, icone: ClockAlert, href: CHEMIN_ETAT("presences"), page: "etat_presences" },
+          { libelle: T.etatEvenements, icone: CalendarX2, href: CHEMIN_ETAT("evenements"), page: "etat_evenements" },
+          { libelle: T.etatConges, icone: CalendarCheck, href: CHEMIN_ETAT("conges"), page: "etat_conges" },
+          { libelle: T.etatPointages, icone: ClipboardList, href: CHEMIN_ETAT("pointages-manuels"), page: "etat_pointages" },
+          { libelle: T.rapportPresences, icone: FileClock, href: CHEMIN_RAPPORT_PRESENCES, page: "rapport_presences" },
         ],
       },
     ],
@@ -158,32 +202,7 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
   {
     libelle: T.appareils,
     icone: Fingerprint,
-    sections: [{ liens: [{ libelle: T.badgeuses, description: T.descriptions.badgeuses, icone: ScanLine, href: CHEMIN_APPAREILS, reserveSuperAdmin: true }] }],
-  },
-  {
-    libelle: T.administration,
-    icone: ShieldCheck,
-    sections: [
-      {
-        // Chaque page garde son propre droit : un administrateur ne voit que celles qui lui sont accordées.
-        titre: T.congesEtCompteurs,
-        liens: [
-          { libelle: T.droitsConges, description: T.descriptions.droitsConges, icone: CalendarCheck, href: CHEMIN_DROITS_CONGES, page: "droits_conges" },
-          { libelle: T.gestionCompteurs, description: T.descriptions.gestionCompteurs, icone: ListChecks, href: CHEMIN_COMPTEURS, page: "compteurs" },
-        ],
-      },
-      {
-        titre: T.systeme,
-        liens: [
-          { libelle: T.utilisateurs, description: T.descriptions.utilisateurs, icone: ShieldCheck, href: CHEMIN_UTILISATEURS, reserveSuperAdmin: true },
-          { libelle: T.historique, description: T.descriptions.historique, icone: History, href: CHEMIN_HISTORIQUE, reserveSuperAdmin: true },
-          { libelle: T.apparence, description: T.descriptions.apparence, icone: Palette, href: CHEMIN_APPARENCE, reserveSuperAdmin: true },
-          { libelle: T.entreprise, description: T.descriptions.entreprise, icone: Landmark, href: CHEMIN_ENTREPRISE, reserveSuperAdmin: true },
-          { libelle: T.joursFeries, description: T.descriptions.joursFeries, icone: CalendarHeart, href: CHEMIN_JOURS_FERIES, reserveSuperAdmin: true },
-          { libelle: T.sauvegarde, description: T.descriptions.sauvegarde, icone: DatabaseBackup, href: CHEMIN_SAUVEGARDE, reserveSuperAdmin: true },
-        ],
-      },
-    ],
+    sections: [{ liens: [{ libelle: T.badgeuses, icone: ScanLine, href: CHEMIN_APPAREILS, reserveSuperAdmin: true }] }],
   },
 ];
 

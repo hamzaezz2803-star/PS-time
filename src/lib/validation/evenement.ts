@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LONGUEUR_MAX_NOM_EVENEMENT, PRIORITE_EVENEMENT_MAX, TYPES_EVENEMENT, UNITES_SAISIE_EVENEMENT } from "@/lib/constantes";
+import { EFFETS_EVENEMENT, EFFETS_PRESENCE, LONGUEUR_MAX_NOM_EVENEMENT, PRIORITE_EVENEMENT_MAX, UNITES_SAISIE_EVENEMENT } from "@/lib/constantes";
 import { heuresEnMinutes } from "@/lib/metier/evenements";
 import { TEXTES_EVENEMENTS } from "@/lib/textes/evenements";
 import type { Evenement, Resultat } from "@/types";
@@ -10,10 +10,11 @@ const { erreurs } = TEXTES_EVENEMENTS;
 const schemaEvenement = z.object({
   code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{1,3}$/, { error: erreurs.codeInvalide }),
   nom: nomObligatoire(LONGUEUR_MAX_NOM_EVENEMENT, erreurs.nomVide, TEXTES_EVENEMENTS.nomTropLong),
-  type: z.enum(TYPES_EVENEMENT, { error: erreurs.typeInvalide }),
+  effet: z.enum(EFFETS_EVENEMENT, { error: erreurs.effetInvalide }),
   uniteSaisie: z.enum(UNITES_SAISIE_EVENEMENT, { error: erreurs.uniteInvalide }),
   estPrioritaireSurPointages: z.boolean(),
   estSoumisDroits: z.boolean(),
+  estReligieux: z.boolean(),
   estVisiblePlanning: z.boolean(),
   priorite: entierBorne(0, PRIORITE_EVENEMENT_MAX, erreurs.prioriteInvalide),
   codePaie: z
@@ -31,10 +32,11 @@ export function validerEvenement(formulaire: FormData): ResultatValidation {
   const analyse = schemaEvenement.safeParse({
     code: lireTexte(formulaire.get("code")),
     nom: lireTexte(formulaire.get("nom")),
-    type: lireTexte(formulaire.get("type")),
+    effet: lireTexte(formulaire.get("effet")),
     uniteSaisie: lireTexte(formulaire.get("uniteSaisie")),
     estPrioritaireSurPointages: formulaire.get("estPrioritaireSurPointages") === "oui",
     estSoumisDroits: formulaire.get("estSoumisDroits") === "oui",
+    estReligieux: formulaire.get("estReligieux") === "oui",
     estVisiblePlanning: formulaire.get("estVisiblePlanning") === "oui",
     priorite: lireTexte(formulaire.get("priorite")),
     codePaie: lireTexte(formulaire.get("codePaie")),
@@ -46,5 +48,7 @@ export function validerEvenement(formulaire: FormData): ResultatValidation {
     const erreursChamps = analyse.success ? {} : premieresErreurs(analyse.error);
     return { ok: false, erreur: "validation", erreursChamps: dureeManquante ? { ...erreursChamps, dureeHeures: erreurs.dureeInvalide } : erreursChamps };
   }
-  return { ok: true, donnees: { ...analyse.data, dureeMinutes } };
+  // Le type découle de l'effet : jamais choisi à part, donc jamais incohérent (contrainte en base).
+  const type = EFFETS_PRESENCE.includes(analyse.data.effet) ? "presence" : "absence";
+  return { ok: true, donnees: { ...analyse.data, type, dureeMinutes } };
 }

@@ -1,7 +1,8 @@
 /**
  * Fichier de sauvegarde de PS Time : en-tête, signature HMAC et relecture complète avant import.
- * Seul un fichier produit par une installation qui a le même secret, à la même version de base,
- * est accepté. Fonctions pures, testées dans sauvegarde.test.ts.
+ * Par défaut, seul un fichier produit par une installation qui a le même secret, à la même version
+ * de base, est accepté ; celui d'une autre installation l'est sur demande explicite (même version).
+ * Fonctions pures, testées dans sauvegarde.test.ts.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { FORMAT_SAUVEGARDE, FUSEAU_HORAIRE } from "../constantes.ts";
@@ -60,13 +61,25 @@ export function creerSignataire(secret: string) {
   return { ajouter: (morceau: string) => hmac.update(morceau), ligneFinale: () => `${PREFIXE_SIGNATURE}${hmac.digest("hex")}\n` };
 }
 
-function signatureValide(texte: string, secret: string): string | null {
+/** Sépare le contenu de la ligne de signature finale (64 chiffres hexadécimaux, rien après). */
+function separerSignature(texte: string): { contenu: string; signature: string } | null {
   const debut = texte.lastIndexOf(`\n${PREFIXE_SIGNATURE}`) + 1;
   if (debut <= 0) return null;
-  const contenu = texte.slice(0, debut);
-  const recue = Buffer.from(texte.slice(debut + PREFIXE_SIGNATURE.length).trim(), "utf8");
-  const attendue = Buffer.from(signerSauvegarde(contenu, secret), "utf8");
-  return recue.length === attendue.length && timingSafeEqual(recue, attendue) ? contenu : null;
+  const signature = texte.slice(debut + PREFIXE_SIGNATURE.length).trim();
+  return /^[0-9a-f]{64}$/.test(signature) ? { contenu: texte.slice(0, debut), signature } : null;
+}
+
+/**
+ * Contenu à relire. Fichier d'une autre installation (autre secret) : la signature n'est pas
+ * vérifiable, mais elle doit être présente (export PS Time complet) ; les autres contrôles s'appliquent.
+ */
+function contenuAccepte(texte: string, secret: string, autreInstallation: boolean): string | null {
+  const separe = separerSignature(texte);
+  if (!separe) return null;
+  if (autreInstallation) return separe.contenu;
+  const recue = Buffer.from(separe.signature, "utf8");
+  const attendue = Buffer.from(signerSauvegarde(separe.contenu, secret), "utf8");
+  return recue.length === attendue.length && timingSafeEqual(recue, attendue) ? separe.contenu : null;
 }
 
 function lireEnTete(lignes: readonly string[]): EnTeteSauvegarde | null {
@@ -105,14 +118,16 @@ function lireInstructions(lignes: readonly string[], colonnesParTable: Readonly<
 /**
  * Vérifie et relit une sauvegarde. `tablesAttendues` : tables et colonnes que la base actuelle
  * sauvegarde avec et sans comptes ; le fichier doit en contenir exactement la liste.
+ * `autreInstallation` : fichier exporté par une autre installation, signature non vérifiée.
  */
 export function lireSauvegarde(
   texte: string,
   secret: string,
   migrationActuelle: string,
   tablesAttendues: { avecComptes: Record<string, readonly string[]>; sansComptes: Record<string, readonly string[]> },
+  autreInstallation = false,
 ): SauvegardeLue {
-  const contenu = signatureValide(texte.replace(/\r\n/g, "\n"), secret);
+  const contenu = contenuAccepte(texte.replace(/\r\n/g, "\n"), secret, autreInstallation);
   if (contenu === null) return { ok: false, erreur: "signature" };
   const lignes = contenu.split("\n");
   const enTete = lireEnTete(lignes.filter((ligne) => ligne.startsWith("-- ")));

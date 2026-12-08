@@ -1,15 +1,13 @@
 /**
- * Périodes des compteurs : le jour, la semaine (lundi → dimanche) et le mois qui contiennent une
- * date, limités aux jours écoulés (jamais au-delà d'aujourd'hui). Jours du calendrier AAAA-MM-JJ,
- * sans effet de fuseau. Fonctions pures, testées dans periodes.test.ts.
+ * Jours du calendrier des compteurs (AAAA-MM-JJ, sans effet de fuseau) : décalage, semaine
+ * (lundi → dimanche), mois, et début du cumul selon sa remise à zéro (mois et année comptables
+ * qui commencent au premier jour du mois comptable de l'entreprise). Fonctions pures, testées
+ * dans compteurs.test.ts.
  */
+import type { REMISES_CUMUL } from "../../constantes.ts";
 import { jourDeSemaine } from "../programme.ts";
 
-export const PERIODICITES = ["JOUR", "SEMAINE", "MOIS"] as const;
-export type Periodicite = (typeof PERIODICITES)[number];
-
-/** Période complète (`debut`, `fin`) et partie déjà écoulée (`debut` → `finCalcul`). */
-export type Periode = { periodicite: Periodicite; debut: string; fin: string; finCalcul: string };
+export type RemiseCumul = (typeof REMISES_CUMUL)[number];
 
 const versDate = (jour: string) => new Date(`${jour}T12:00:00Z`);
 const versJour = (date: Date) => date.toISOString().slice(0, 10);
@@ -41,18 +39,30 @@ export function moisDe(jour: string): { debut: string; fin: string } {
   return { debut: `${jour.slice(0, 7)}-01`, fin: versJour(dernier) };
 }
 
+/** Premier jour du mois comptable saisi (« 26 ») : un entier de 1 à `maximum`, sinon null. */
+export function lireJourDuMois(texte: string, maximum: number): number | null {
+  if (!/^[0-9]{1,2}$/.test(texte.trim())) return null;
+  const jour = Number(texte.trim());
+  return jour >= 1 && jour <= maximum ? jour : null;
+}
+
+const deuxChiffres = (nombre: number) => String(nombre).padStart(2, "0");
+
 /**
- * Jour, semaine et mois contenant `date`, chacun calculé jusqu'à `aujourdhui` au plus.
- * Une date future ne donne aucune période (rien n'est calculé à l'avance).
+ * Premier jour du cumul qui contient `jour` : lundi ; pour le mois, le `premierJourMois` du mois
+ * (ou du mois précédent s'il n'est pas encore atteint) ; pour l'année, le `premierJourMois` de
+ * janvier (ou de janvier précédent). Avec 1 : 1er du mois et 1er janvier.
  */
-export function periodesDeLaDate(date: string, aujourdhui: string): Periode[] {
-  if (date > aujourdhui) return [];
-  const borne = (fin: string) => (fin < aujourdhui ? fin : aujourdhui);
-  const semaine = semaineDe(date);
-  const mois = moisDe(date);
-  return [
-    { periodicite: "JOUR", debut: date, fin: date, finCalcul: date },
-    { periodicite: "SEMAINE", ...semaine, finCalcul: borne(semaine.fin) },
-    { periodicite: "MOIS", ...mois, finCalcul: borne(mois.fin) },
-  ];
+export function debutDuCumul(jour: string, remise: RemiseCumul, premierJourMois = 1): string {
+  if (remise === "SEMAINE") return semaineDe(jour).debut;
+  const annee = Number(jour.slice(0, 4));
+  const quantieme = deuxChiffres(premierJourMois);
+  if (remise === "ANNEE") {
+    const debut = `${annee}-01-${quantieme}`;
+    return jour >= debut ? debut : `${annee - 1}-01-${quantieme}`;
+  }
+  const debut = `${jour.slice(0, 7)}-${quantieme}`;
+  if (jour >= debut) return debut;
+  const mois = Number(jour.slice(5, 7));
+  return mois === 1 ? `${annee - 1}-12-${quantieme}` : `${annee}-${deuxChiffres(mois - 1)}-${quantieme}`;
 }

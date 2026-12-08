@@ -2,30 +2,40 @@ import "server-only";
 
 import { and, asc, eq, gte, lt } from "drizzle-orm";
 import { DETAIL_POINTAGES_MAX, FUSEAU_HORAIRE, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
-import { calculerCompteurs, historiqueJournalier, type CacheFormules, type ValeurCompteur } from "@/lib/metier/compteurs/calcul";
-import { ajouterJours, periodesDeLaDate, type Periodicite } from "@/lib/metier/compteurs/periodes";
+import { calculerJours, debutDuChargement, type CacheFormules, type Calcul, type ValeurCompteur } from "@/lib/metier/compteurs/calcul";
 import { estJourDeRepos } from "@/lib/metier/compteurs/variables";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
 import { jourDeService } from "@/lib/metier/planning-jour";
 import { messageErreurFormule } from "@/lib/textes/formules";
+import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 import { evenementRetenu } from "@/lib/metier/evenements";
-import type { DetailJour, EvenementDuJour, ValeurAffichee } from "@/types";
-import { resumerJour } from "@/lib/metier/resume-jour";
-import { evenementsDuJour, evenementsEnJourneesDeLEmploye } from "./absences";
+import type { DetailJour, EvenementDuJour, NombreAffiche, ValeurAffichee } from "@/types";
+import { evenementsDuJour } from "./absences";
 import { obtenirBase } from "./base";
 import { aujourdhuiLocal, chargerJoursService, estJourValide } from "./compteurs-calcul";
 import { chargerContexteEmploye } from "./compteurs-contexte";
 import { listerCompteursActifs } from "./compteurs";
+import { lirePremierJourMois } from "./entreprise";
 import { chargerPlanning, evaluerPointages } from "./planning";
-import { departements, employes, photosPointages, pointages, utilisateurs } from "./schema";
+import { departements, employes, photosPointages, pointages } from "./schema";
 
 // Formules compilées gardées d'une demande à l'autre (la clé contient la version : jamais périmées).
 const cache: CacheFormules = new Map();
 
+// Un droit aux congés couvre 366 jours au plus : on remonte d'autant pour trouver son début.
+const JOURS_DROIT_MAX = 366;
+
+function nombreAffiche(calcul: Calcul): NombreAffiche {
+  if (calcul.ok) return { valeur: calcul.valeur, message: null };
+  if ("erreur" in calcul) return { valeur: null, message: messageErreurFormule(calcul.erreur) };
+  return { valeur: null, message: TEXTES_DETAIL_JOUR.compteurs.raisons[calcul.raison] };
+}
+
 const versAffichee = (valeur: ValeurCompteur): ValeurAffichee => ({
   idCompteur: valeur.idCompteur,
-  valeur: valeur.ok ? valeur.valeur : null,
-  message: valeur.ok ? null : messageErreurFormule(valeur.erreur),
+  variation: nombreAffiche(valeur.variation),
+  cumul: nombreAffiche(valeur.cumul),
+  debutCumul: valeur.debutCumul,
 });
 
 async function employeDuDetail(employeId: string) {
@@ -48,10 +58,8 @@ async function pointagesDuJour(employe: { id: string; groupeId: string | null },
       horodatage: pointages.horodatage,
       etat: pointages.etat,
       source: pointages.source,
+      moyen: pointages.moyen,
       remarque: pointages.remarque,
-      // Auteur d’une saisie manuelle : nom et identifiant de connexion (jamais de donnée sensible).
-      saisiParNom: utilisateurs.nom,
-      saisiParIdentifiant: utilisateurs.identifiant,
       // Pointage à distance : appareil, position et présence d'une photo (servie à part).
       appareil: pointages.appareil,
       latitude: pointages.latitude,
@@ -59,7 +67,6 @@ async function pointagesDuJour(employe: { id: string; groupeId: string | null },
       photoId: photosPointages.pointageId,
     })
     .from(pointages)
-    .leftJoin(utilisateurs, eq(utilisateurs.id, pointages.saisiPar))
     .leftJoin(photosPointages, eq(photosPointages.pointageId, pointages.id))
     .where(and(eq(pointages.employeId, employe.id), gte(pointages.horodatage, depuis), lt(pointages.horodatage, jusqua)))
     .orderBy(asc(pointages.horodatage))
@@ -87,42 +94,34 @@ function validerEvenements(evenementsJour: Omit<EvenementDuJour, "estValide">[],
 export type ResultatDetailJour = { ok: true; detail: DetailJour } | { ok: false; erreur: "date" | "futur" | "employe" };
 
 /**
- * Détail d'un employé pour une date : identité, horaire prévu et réel, pointages du jour,
- * compteurs actifs (jour, semaine et mois de la date, jours écoulés) et historique journalier
- * des `nombreJours` derniers jours. Tout est lu en une fois (62 jours au plus).
+ * Détail d'un employé pour une date : identité, horaire prévu et réel, pointages du jour, et pour
+ * la date la variation (V) et le
+ * cumul (C) de chaque compteur actif. Les journées sont lues depuis le plus ancien début de cumul.
  */
-export async function chargerDetailJour(employeId: string, date: string, nombreJours: number): Promise<ResultatDetailJour> {
+export async function chargerDetailJour(employeId: string, date: string): Promise<ResultatDetailJour> {
   if (!estJourValide(date)) return { ok: false, erreur: "date" };
-  const periodes = periodesDeLaDate(date, aujourdhuiLocal());
-  if (periodes.length === 0) return { ok: false, erreur: "futur" };
+  if (date > aujourdhuiLocal()) return { ok: false, erreur: "futur" };
 
-  const employe = await employeDuDetail(employeId);
+  const [employe, compteurs, premierJourMois] = await Promise.all([employeDuDetail(employeId), listerCompteursActifs(), lirePremierJourMois()]);
   if (!employe) return { ok: false, erreur: "employe" };
 
-  const debutHistorique = ajouterJours(date, -(nombreJours - 1));
-  const debut = periodes.reduce((plusTot, periode) => (periode.debut < plusTot ? periode.debut : plusTot), debutHistorique);
-  const fin = periodes.reduce((plusTard, periode) => (periode.finCalcul > plusTard ? periode.finCalcul : plusTard), date);
-  const [chargement, compteurs, pointagesJour, evenementsJour, evenementsPeriode, contexteEmploye] = await Promise.all([
+  const debut = debutDuChargement(compteurs, date, JOURS_DROIT_MAX, premierJourMois);
+  const fin = date;
+  const [chargement, pointagesJour, evenementsJour, contexteEmploye] = await Promise.all([
     chargerJoursService(employeId, debut, fin),
-    listerCompteursActifs(),
     pointagesDuJour(employe, date),
     evenementsDuJour(employeId, date),
-    evenementsEnJourneesDeLEmploye(employeId, debut, fin),
     chargerContexteEmploye(employeId, debut, fin, aujourdhuiLocal()),
   ]);
   if (!chargement.ok) return { ok: false, erreur: chargement.erreur === "employe" ? "employe" : "date" };
 
   // Événements et droits aux congés de l'employé : variables JOURS_, MIN_, PRIS_, SOLDE_ des formules.
-  const { contexte } = contexteEmploye;
+  const contexte = { ...contexteEmploye.contexte, premierJourMois };
   const joursCalcul = contexteEmploye.avecEvenements(chargement.jours);
-  const valeurs = calculerCompteurs(compteurs, periodes, joursCalcul, cache, contexte);
-  const parPeriodicite = (periodicite: Periodicite) => valeurs.filter((valeur) => valeur.periodicite === periodicite).map(versAffichee);
-  // Chaque jour chargé (historique, semaine et mois) : résumé et compteurs journaliers.
-  const valeursJours = historiqueJournalier(compteurs, joursCalcul, cache, contexte);
-  const jours = chargement.jours.map((jour, rang) => ({ ...resumerJour(jour, evenementsPeriode), valeurs: valeursJours[rang].valeurs.map(versAffichee) }));
+  // V et C de chaque compteur pour la date.
+  const valeurs = (calculerJours(compteurs, joursCalcul, date, cache, contexte).at(-1)?.valeurs ?? []).map(versAffichee);
   const jourDetail = chargement.jours.find((jour) => jour.jour === date);
   const tries = jourDetail ? [...jourDetail.pointages].sort((a, b) => a - b) : [];
-  const [jour, semaine, mois] = periodes;
 
   return {
     ok: true,
@@ -143,10 +142,7 @@ export async function chargerDetailJour(employeId: string, date: string, nombreJ
       pointages: pointagesJour,
       evenements: validerEvenements(evenementsJour, tries.length > 0, jourDetail ? estJourDeRepos(jourDetail) : false),
       compteurs,
-      valeurs: { JOUR: parPeriodicite("JOUR"), SEMAINE: parPeriodicite("SEMAINE"), MOIS: parPeriodicite("MOIS") },
-      periodes: { JOUR: jour, SEMAINE: semaine, MOIS: mois },
-      jours,
-      debutHistorique,
+      valeurs,
     },
   };
 }

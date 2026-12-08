@@ -99,6 +99,111 @@
       "when": 1795961538775,
       "tag": "0013_plages_service_de_nuit",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796123907449,
+      "tag": "0014_badgeuses",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796125204377,
+      "tag": "0015_envois_badgeuses",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796125845938,
+      "tag": "0016_enrolements_badgeuses",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796139298960,
+      "tag": "0017_identifiants_badgeuses",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796146371391,
+      "tag": "0018_moyen_pointage_gestion_badgeuses",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796223185124,
+      "tag": "0019_evenements_effet_justification",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796226149738,
+      "tag": "0020_couleurs_planning_fond_texte",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796226761991,
+      "tag": "0021_suppression_ancienne_couleur_planning",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796292558676,
+      "tag": "0022_compteurs_variation_cumul",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796292589922,
+      "tag": "0023_compteurs_retrait_periodicites",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796299594278,
+      "tag": "0024_compteurs_nom_court",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796307310109,
+      "tag": "0025_entreprise_premier_jour_mois",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796729073964,
+      "tag": "0026_page_consultation_evenements",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796730538093,
+      "tag": "0027_evenements_religieux",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796730757249,
+      "tag": "0028_evenements_religieux_exemples",
+      "breakpoints": true
     }
   ]
 }

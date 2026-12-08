@@ -24,6 +24,74 @@ export const PLAGES_JOURNEE_TYPE: Plage[] = [
   { debut: 1140, fin: MINUTES_PAR_JOUR, type: "interdite" },
 ];
 
+/** Nuit de 22:00 à 06:00, de midi à midi (la nuit compte pour le jour où elle commence). */
+export const PLAGES_NUIT_TYPE: Plage[] = [
+  { debut: 0, fin: 720, type: "neutralisee" },
+  { debut: 720, fin: 1260, type: "interdite" },
+  { debut: 1260, fin: 1320, type: "variable" },
+  { debut: 1320, fin: 1800, type: "fixe" },
+  { debut: 1800, fin: 1860, type: "variable" },
+  { debut: 1860, fin: 2160, type: "interdite" },
+];
+
+/** Vue de 24 h d'un profil : de minuit à minuit, ou de midi à midi le lendemain (service de nuit). */
+export type Fenetre = "jour" | "nuit";
+export const BORNES_FENETRE: Record<Fenetre, { debut: number; fin: number }> = {
+  jour: { debut: 0, fin: MINUTES_PAR_JOUR },
+  nuit: { debut: MINUTES_PAR_JOUR / 2, fin: MINUTES_PAR_JOUR * 1.5 },
+};
+
+/** De midi à midi si le profil déborde sur le lendemain, sans rien d'attendu avant midi ni après midi le lendemain. */
+export function fenetreDesPlages(plages: readonly Plage[]): Fenetre {
+  const { debut, fin } = BORNES_FENETRE.nuit;
+  const derniere = plages.at(-1)?.fin ?? 0;
+  const matinLibre = plages.every((plage) => plage.debut >= debut || plage.type === "neutralisee" || plage.type === "interdite");
+  return derniere > MINUTES_PAR_JOUR && derniere <= fin && matinLibre ? "nuit" : "jour";
+}
+
+/** Plages coupées au début de la fenêtre (la matinée libre d'une nuit n'est pas montrée). */
+export function plagesDansFenetre(plages: readonly Plage[], fenetre: Fenetre): Plage[] {
+  const { debut } = BORNES_FENETRE[fenetre];
+  return plages.filter((plage) => plage.fin > debut).map((plage) => ({ ...plage, debut: Math.max(plage.debut, debut) }));
+}
+
+export type HoraireSimple = { debut: number | null; fin: number | null; repas: { debut: number | null; fin: number | null } | null; marge: number | null };
+
+/**
+ * Plages d'un horaire donné en clair. Une fin avant le début est une nuit (de midi à midi) ; la marge
+ * est une plage variable avant et après. Null si l'horaire ne tient pas dans 24 h.
+ */
+export function genererPlages({ debut, fin: finSaisie, repas, marge }: HoraireSimple): Plage[] | null {
+  // Finir à minuit, c'est finir la journée à 24:00.
+  const fin = finSaisie === 0 ? MINUTES_PAR_JOUR : finSaisie;
+  if (debut === null || fin === null || marge === null || debut === fin || debut >= MINUTES_PAR_JOUR || fin > MINUTES_PAR_JOUR) return null;
+  const fenetre: Fenetre = fin < debut ? "nuit" : "jour";
+  const bornes = BORNES_FENETRE[fenetre];
+  const placer = (minute: number) => (fenetre === "nuit" && minute <= bornes.debut ? minute + MINUTES_PAR_JOUR : minute);
+  const [du, au] = [placer(debut), placer(fin)];
+  if (du < bornes.debut || au > bornes.fin || du >= au) return null;
+  const pause = repas && (repas.debut === null || repas.fin === null ? null : { debut: placer(repas.debut), fin: placer(repas.fin) });
+  if (repas && (!pause || pause.debut <= du || pause.fin >= au || pause.debut >= pause.fin)) return null;
+
+  const avant = Math.max(bornes.debut, du - marge);
+  const apres = Math.min(bornes.fin, au + marge);
+  const etapes: [number, TypePlage][] = [
+    ...(fenetre === "nuit" ? [[bornes.debut, "neutralisee"] as [number, TypePlage]] : []),
+    [avant, "interdite"],
+    [du, "variable"],
+    ...(pause ? ([[pause.debut, "fixe"], [pause.fin, "repas"]] as [number, TypePlage][]) : []),
+    [au, "fixe"],
+    [apres, "variable"],
+    [bornes.fin, "interdite"],
+  ];
+  const plages: Plage[] = [];
+  for (const [jusqua, type] of etapes) {
+    const depuis = plages.at(-1)?.fin ?? 0;
+    if (jusqua > depuis) plages.push({ debut: depuis, fin: jusqua, type });
+  }
+  return plages;
+}
+
 export type ErreurPlages = "vide" | "trou" | "duree_nulle" | "pas_de_fixe";
 
 /**

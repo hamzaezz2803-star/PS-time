@@ -2,7 +2,7 @@
 
 import { refresh, updateTag } from "next/cache";
 import { notifier } from "@/lib/actions/notifier";
-import { CHEMIN_APPARENCE, LIMITE_EVENEMENTS } from "@/lib/constantes";
+import { CATEGORIES_COULEUR_PLANNING, CHEMIN_APPARENCE, LIMITE_EVENEMENTS } from "@/lib/constantes";
 import { ETIQUETTE_APPARENCE, enregistrerApparence } from "@/lib/donnees/apparence";
 import { enregistrerCouleursPlanning } from "@/lib/donnees/couleurs-planning";
 import { lireChoixCouleurs } from "@/lib/metier/couleurs-planning";
@@ -33,10 +33,10 @@ export async function modifierApparence(_etat: EtatFormulaire, formulaire: FormD
   return { succes: { message: textes.enregistre, idSelectionne: null } };
 }
 
-/** Couleurs envoyées au plus en une fois : tous les événements et tous les profils horaires. */
-const COULEURS_PLANNING_MAX = LIMITE_EVENEMENTS * 2;
+/** Codes envoyés au plus en une fois : tous les événements, tous les profils horaires et les catégories. */
+const COULEURS_PLANNING_MAX = LIMITE_EVENEMENTS * 2 + CATEGORIES_COULEUR_PLANNING.length;
 
-/** Enregistre la couleur de chaque événement et profil horaire dans le planning (super administrateur seulement). */
+/** Enregistre le fond et le texte de chaque code et les couleurs par défaut du planning (super administrateur seulement). */
 export async function modifierCouleursPlanning(_etat: EtatFormulaire, formulaire: FormData): Promise<EtatFormulaire> {
   const auteur = await obtenirUtilisateurPourEspace();
   if (!auteur.estSuperAdmin) return { message: textes.droits };
@@ -46,7 +46,7 @@ export async function modifierCouleursPlanning(_etat: EtatFormulaire, formulaire
 
   let modifiees: number;
   try {
-    modifiees = await enregistrerCouleursPlanning(lecture.choix);
+    modifiees = await enregistrerCouleursPlanning(lecture.choix, auteur.id);
   } catch (erreur) {
     console.error("Échec de l'enregistrement des couleurs du planning", { type: erreur instanceof Error ? erreur.name : "inconnu" });
     return { message: textes.echec };

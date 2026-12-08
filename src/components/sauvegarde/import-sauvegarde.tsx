@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Upload } from "lucide-react";
 import { Bouton } from "@/components/ui/bouton";
+import { CaseACocher } from "@/components/ui/case-a-cocher";
 import { ChampFormulaire } from "@/components/ui/champ-formulaire";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { MessageSucces } from "@/components/ui/message-succes";
@@ -63,6 +64,7 @@ export function ImportSauvegarde() {
           <ChampFormulaire nom="fichier" type="file" accept=".sql" required libelle={textes.import.fichier} aria-describedby="aide-fichier" className="py-2 lg:py-1.5" />
           <p id="aide-fichier" className="text-sm text-texte-secondaire">{textes.import.aideFichier}</p>
         </div>
+        <CaseACocher nom="autreInstallation" libelle={textes.import.autreInstallation} />
         <div className="flex flex-col gap-2">
           <ChampFormulaire
             nom="confirmation"

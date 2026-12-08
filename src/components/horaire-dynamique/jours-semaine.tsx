@@ -16,7 +16,7 @@ export function JoursSemaine({ jours }: { jours: number[] }) {
             aria-hidden="true"
             className={cn(
               "flex size-6 items-center justify-center rounded-md text-sm font-semibold",
-              estActif ? "bg-primaire text-white" : "bg-fond text-texte-secondaire/60 ring-1 ring-inset ring-bordure line-through",
+              estActif ? "bg-primaire text-sur-couleur" : "bg-fond text-texte-secondaire/60 ring-1 ring-inset ring-bordure line-through",
             )}
           >
             {textes.joursCourts[jour - 1]}

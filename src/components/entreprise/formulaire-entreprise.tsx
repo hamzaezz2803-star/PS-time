@@ -5,6 +5,7 @@ import { LoaderCircle } from "lucide-react";
 import { modifierEntreprise } from "@/app/(connecte)/administration/entreprise/actions";
 import { Bouton } from "@/components/ui/bouton";
 import { ChampFormulaire } from "@/components/ui/champ-formulaire";
+import { ChampSelection } from "@/components/ui/champ-selection";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { MessageSucces } from "@/components/ui/message-succes";
 import {
@@ -13,6 +14,8 @@ import {
   LONGUEUR_MAX_EMAIL,
   LONGUEUR_MAX_NOM_ENTREPRISE,
   LONGUEUR_MAX_RC,
+  PREMIER_JOUR_MOIS_DEFAUT,
+  PREMIER_JOUR_MOIS_MAX,
 } from "@/lib/constantes";
 import type { FicheEntreprise } from "@/lib/donnees/entreprise";
 import { formaterTelephone } from "@/lib/metier/employes";
@@ -22,6 +25,11 @@ import type { EtatFormulaire } from "@/types";
 import { CHOIX_LOGO_INITIAL, ChampLogo, type ChoixLogo } from "./champ-logo";
 
 const ETAT_INITIAL: EtatFormulaire = {};
+
+const JOURS_MOIS_COMPTABLE = Array.from({ length: PREMIER_JOUR_MOIS_MAX }, (_, indice) => {
+  const jour = indice + 1;
+  return { valeur: String(jour), libelle: textes.periodeMois(jour) };
+});
 
 /** Valeurs affichées dans les champs (téléphone lisible), vides sans fiche. */
 function valeursInitiales(fiche: FicheEntreprise | null): Record<ChampEntreprise, string> {
@@ -34,6 +42,7 @@ function valeursInitiales(fiche: FicheEntreprise | null): Record<ChampEntreprise
     registreCommerce: fiche?.registreCommerce ?? "",
     identifiantFiscal: fiche?.identifiantFiscal ?? "",
     numeroCnss: fiche?.numeroCnss ?? "",
+    premierJourMois: String(fiche?.premierJourMois ?? PREMIER_JOUR_MOIS_DEFAUT),
   };
 }
 
@@ -93,6 +102,19 @@ export function FormulaireEntreprise({ actuelle }: { actuelle: FicheEntreprise |
           {champ("registreCommerce", { maxLength: LONGUEUR_MAX_RC })}
           {champ("identifiantFiscal", { inputMode: "numeric" })}
           {champ("numeroCnss", { inputMode: "numeric" })}
+        </div>
+      </Carte>
+
+      <Carte titre={textes.sections.moisComptable}>
+        <div className="sm:max-w-sm">
+          <ChampSelection
+            nom="premierJourMois"
+            libelle={textes.champs.premierJourMois}
+            options={JOURS_MOIS_COMPTABLE}
+            erreur={erreurs?.premierJourMois}
+            value={valeurs.premierJourMois}
+            onChange={(evenement) => setValeurs((actuel) => ({ ...actuel, premierJourMois: evenement.target.value }))}
+          />
         </div>
       </Carte>
 

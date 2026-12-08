@@ -75,7 +75,7 @@ describe("menu État", () => {
     assert.equal(statutEtat(resume, "sans_horaire"), "repos");
     assert.equal(statutEtat({ ...resume, entree: 480 }, "sans_horaire"), "repos_travaille");
     assert.equal(statutEtat({ ...resume, estSansPlanning: true, entree: 480 }, "sans_horaire"), "aucun_horaire");
-    assert.equal(statutEtat({ ...resume, evenement: { code: "MIS", nom: "Mission", type: "presence" } }, "a_l_heure"), "evenement_presence");
+    assert.equal(statutEtat({ ...resume, evenement: { code: "MIS", nom: "Mission", type: "presence", effet: "presence", justification: null } }, "a_l_heure"), "evenement_presence");
     assert.equal(statutEtat(resume, "absent"), "absent");
   });
 });

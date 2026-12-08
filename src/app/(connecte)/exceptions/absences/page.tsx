@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { GestionAbsences } from "@/components/absences/gestion-absences";
 import { ListeAbsences } from "@/components/absences/liste-absences";
 import { CadrePageProgramme, refusSiNonAutorise } from "@/components/programme/cadre-page-programme";
-import { ABSENCES_PAR_PAGE } from "@/lib/constantes";
+import { ABSENCES_PAR_PAGE, CHEMIN_ABSENCES } from "@/lib/constantes";
 import { compterAbsences, listerAbsences, listerEvenementsSaisissables } from "@/lib/donnees/absences";
 import { listerDepartements } from "@/lib/donnees/departements";
-import { listerEmployesSelection } from "@/lib/donnees/groupes";
+import { listerEmployesSelection, listerGroupes } from "@/lib/donnees/groupes";
 import { lirePage } from "@/lib/metier/pagination";
 import { TEXTES_ABSENCES as textes } from "@/lib/textes/absences";
 import { lireRechercheAbsences } from "@/lib/validation/absence";
@@ -23,15 +23,16 @@ export default function PageAbsences({ searchParams }: { searchParams: Parametre
 }
 
 async function ContenuAbsences({ searchParams }: { searchParams: ParametresRecherche }) {
-  // Noms d'employés et motifs d'absence : page accordée seulement (moindre privilège).
+  // Présence > Saisie des événements. Noms d'employés et motifs d'absence : page accordée seulement.
   const refus = await refusSiNonAutorise("absences");
   if (refus) return refus;
 
   const parametres = await searchParams;
   const recherche = lireRechercheAbsences(parametres);
-  const [total, employes, departements, evenements] = await Promise.all([
+  const [total, employes, groupes, departements, evenements] = await Promise.all([
     compterAbsences(recherche),
     listerEmployesSelection(),
+    listerGroupes(),
     listerDepartements(),
     listerEvenementsSaisissables(),
   ]);
@@ -40,8 +41,8 @@ async function ContenuAbsences({ searchParams }: { searchParams: ParametresReche
   const absences = await listerAbsences(page, ABSENCES_PAR_PAGE, recherche);
 
   return (
-    <GestionAbsences employes={employes} departements={departements} evenements={evenements}>
-      <ListeAbsences absences={absences} total={total} page={page} nombrePages={nombrePages} recherche={recherche} />
+    <GestionAbsences absences={absences} employes={employes} groupes={groupes.map(({ id, nom }) => ({ id, nom }))} departements={departements} evenements={evenements}>
+      <ListeAbsences absences={absences} total={total} page={page} nombrePages={nombrePages} recherche={recherche} chemin={CHEMIN_ABSENCES} />
     </GestionAbsences>
   );
 }

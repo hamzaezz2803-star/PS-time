@@ -13,7 +13,7 @@ import { chargerHoraireDynamique } from "./horaire-dynamique";
 import { chargerPlanning } from "./planning";
 import { departements, employes, pointages } from "./schema";
 
-export type DonneesStatistiques = { employes: EmployeStatistiques[]; jours: string[]; maintenant: Maintenant; estTronque: boolean };
+export type DonneesStatistiques = { employes: EmployeEquipe[]; jours: string[]; maintenant: Maintenant; estTronque: boolean };
 
 /** Employé de l'équipe, avec ce qu'il faut pour l'afficher dans un état (matricule, nom). */
 export type EmployeEquipe = EmployeStatistiques & { matricule: string; nomComplet: string };
@@ -88,8 +88,10 @@ export async function chargerJourneesEquipe(debut: string, fin: string, filtre?:
     employes: equipe.map((employe) => {
       // Un pointage après minuit peut appartenir au service de nuit de la veille.
       const siens = (pointagesParEmploye.get(employe.id) ?? []).map((pointage) => ({ ...pointage, ...jourDeService(employe, pointage, donnees) }));
-      const evenements: EvenementEnJournees[] = (evenementsParEmploye.get(employe.id) ?? []).map(({ id, debut: du, fin: au, code, nom, type, priorite, neutralisePointage }) => ({
+      const evenements: EvenementEnJournees[] = (evenementsParEmploye.get(employe.id) ?? []).map(({ id, debut: du, fin: au, code, nom, type, priorite, neutralisePointage, effet, estJustification }) => ({
         id,
+        effet,
+        estJustification,
         debut: du,
         fin: au,
         code,

@@ -1,6 +1,5 @@
 import { AlarmClock, CalendarCheck2, CalendarX2, Clock, Hourglass, Sparkles, type LucideIcon } from "lucide-react";
 import { initiales } from "@/lib/formats";
-import type { EmployePlanning } from "@/lib/donnees/planning-consultation";
 import { formaterDuree } from "@/lib/metier/programme";
 import type { TotauxPlanning } from "@/lib/metier/planning-consultation";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
@@ -22,17 +21,17 @@ function Chiffre({ libelle, valeur, Icone, estAlerte = false }: { libelle: strin
   );
 }
 
-/** Employé affiché et chiffres de la période : jours planifiés, théorique, réalisé, anomalies, événements. */
-export function ResumePlanning({ employe, totaux }: { employe: EmployePlanning; totaux: TotauxPlanning }) {
+/** Employé ou équipe affiché, et chiffres de la période : jours planifiés, théorique, réalisé, anomalies, événements. */
+export function ResumePlanning({ titre, sousTitre, totaux }: { titre: string; sousTitre: string; totaux: TotauxPlanning }) {
   return (
     <section className="flex flex-col gap-4 rounded-xl border border-bordure bg-surface p-4 shadow-carte sm:p-5 lg:flex-row lg:items-center lg:gap-6">
       <div className="flex items-center gap-3 lg:min-w-60">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-marine text-base font-bold text-white" aria-hidden="true">
-          {initiales(employe.nomComplet)}
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-bandeau text-base font-bold text-white" aria-hidden="true">
+          {initiales(titre)}
         </span>
         <div className="flex flex-col">
-          <h2 className="text-lg font-semibold text-marine">{employe.nomComplet}</h2>
-          <p className="text-sm text-texte-secondaire">{`${employe.matricule} · ${employe.departement}`}</p>
+          <h2 className="text-lg font-semibold text-marine">{titre}</h2>
+          <p className="text-sm text-texte-secondaire">{sousTitre}</p>
         </div>
       </div>
       <div className="grid flex-1 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">

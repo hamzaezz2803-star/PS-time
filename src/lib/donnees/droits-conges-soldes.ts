@@ -44,7 +44,9 @@ export type DroitACalculer = {
   estReporte: boolean;
 };
 type AbsenceSaisie = SaisieEvenement & { id: string; employeId: string; evenementId: string; remarque: string | null };
-type Ajout = { employeIds: string[]; evenementId: string; saisie: SaisieEvenement };
+/** Absence pas encore enregistrée ; `estJustification` : affectée depuis le Planning (passe devant tout). */
+/** `remplace` : saisie modifiée, qui ne compte plus (elle est remplacée par `saisie`). */
+type Ajout = { employeIds: string[]; evenementId: string; saisie: SaisieEvenement; estJustification?: boolean; remplace?: string };
 
 /** Unité lue en base (contrainte `check`), ramenée à la journée si elle était inconnue. */
 export const lireUniteDroit = (unite: string): UniteDroit => (unite === "heures" || unite === "demi_journee" ? unite : "journee");
@@ -144,7 +146,7 @@ export async function calculerSoldes(droits: readonly DroitACalculer[], aujourdh
   ]);
 
   const bilan = (droit: DroitACalculer, report: number): BilanCalcule => {
-    const siennes = absences.filter((absence) => absence.employeId === droit.employeId && absence.evenementId === droit.evenementId);
+    const siennes = absences.filter((absence) => absence.employeId === droit.employeId && absence.evenementId === droit.evenementId && absence.id !== ajout?.remplace);
     if (ajout && ajout.evenementId === droit.evenementId && ajout.employeIds.includes(droit.employeId)) {
       siennes.push({ ...ajout.saisie, id: "", employeId: droit.employeId, evenementId: droit.evenementId, remarque: null });
     }
@@ -164,7 +166,7 @@ export async function calculerSoldes(droits: readonly DroitACalculer[], aujourdh
  * Employés dont un droit « bloquant » (solde positif obligatoire) de cet événement deviendrait
  * négatif avec cette absence.
  */
-export async function employesAuSoldeInsuffisant(employeIds: string[], evenementId: string, saisie: SaisieEvenement, aujourdhui: string): Promise<string[]> {
+export async function employesAuSoldeInsuffisant(employeIds: string[], evenementId: string, saisie: SaisieEvenement, aujourdhui: string, estJustification = false, remplace?: string): Promise<string[]> {
   const droits = await obtenirBase()
     .select(COLONNES_SOLDE)
     .from(droitsConges)
@@ -177,6 +179,6 @@ export async function employesAuSoldeInsuffisant(employeIds: string[], evenement
         gte(droitsConges.dateFin, saisie.debut),
       ),
     );
-  const soldes = await calculerSoldes(droits, aujourdhui, { employeIds, evenementId, saisie });
+  const soldes = await calculerSoldes(droits, aujourdhui, { employeIds, evenementId, saisie, estJustification, remplace });
   return [...new Set(droits.filter((_, rang) => soldes[rang].soldePrevisionnel < 0).map((droit) => droit.employeId))];
 }

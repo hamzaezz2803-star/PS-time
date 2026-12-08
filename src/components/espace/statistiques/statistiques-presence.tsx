@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import { ChoixPeriode } from "@/components/ui/choix-periode";
 import { CHEMIN_ESPACE, STATISTIQUES_EMPLOYES_MAX, STATISTIQUES_PERIODES } from "@/lib/constantes";
 import type { DonneesStatistiques } from "@/lib/donnees/statistiques-presence";
 import { formaterJour, formaterJourCourt } from "@/lib/formats";
@@ -11,33 +11,24 @@ import { BarresEvenements } from "./barres-evenements";
 import { ChiffresCles } from "./chiffres-cles";
 import { GraphiqueColonnes } from "./graphique-colonnes";
 
+
 const textes = TEXTES_PRESENCE.statistiques;
 const CARTE = "rounded-xl border border-bordure bg-surface p-4 shadow-carte";
 
-function ChoixPeriode({ periode }: { periode: number }) {
-  return (
-    // Contrôle segmenté : un seul groupe, la période active en relief.
-    <nav aria-label={textes.periode} className="inline-flex rounded-lg border border-bordure bg-canevas p-1">
-      {STATISTIQUES_PERIODES.map((jours) => (
-        <Link
-          key={jours}
-          href={`${CHEMIN_ESPACE}?periode=${jours}`}
-          scroll={false}
-          aria-current={jours === periode ? "true" : undefined}
-          className={cn(
-            "inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-8",
-            jours === periode ? "bg-surface text-marine shadow-carte" : "text-texte-secondaire hover:text-texte",
-          )}
-        >
-          {textes.joursPeriode(jours)}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 /** Statistiques de présence calculées sur les vrais pointages : chiffres clés puis graphiques. */
-export function StatistiquesPresence({ donnees, periode, derniers }: { donnees: DonneesStatistiques; periode: number; /** Derniers pointages du jour, déjà mis en forme (null : non affichés). */ derniers?: ReactNode }) {
+export function StatistiquesPresence({
+  donnees,
+  periode,
+  derniers,
+  anomalies,
+}: {
+  donnees: DonneesStatistiques;
+  periode: number;
+  /** Derniers pointages du jour, déjà mis en forme (null : non affichés). */
+  derniers?: ReactNode;
+  /** Anomalies à corriger de la période, déjà mises en forme. */
+  anomalies?: ReactNode;
+}) {
   const { employes, jours, maintenant } = donnees;
   const bilans = jours.map((jour) => bilanDuJour(employes, jour, maintenant));
   const aujourdhui = bilans[bilans.length - 1] ?? bilanDuJour(employes, maintenant.jour, maintenant);
@@ -53,12 +44,14 @@ export function StatistiquesPresence({ donnees, periode, derniers }: { donnees: 
           <h2 id="titre-statistiques" className="text-lg font-semibold text-marine">{textes.titre}</h2>
           {donnees.estTronque && <p className="text-sm text-attention">{textes.tronque(STATISTIQUES_EMPLOYES_MAX)}</p>}
         </div>
-        <ChoixPeriode periode={periode} />
+        <ChoixPeriode periodes={STATISTIQUES_PERIODES} periode={periode} lien={(jours) => `${CHEMIN_ESPACE}?periode=${jours}`} libelle={textes.periode} texte={textes.joursPeriode} />
       </div>
 
       <ChiffresCles bilans={bilans} aujourdhui={aujourdhui} cumul={cumul} periode={periode} etiquettes={jours.map(formaterJourCourt)} etiquettesLongues={jours.map(formaterJour)} aCote={derniers} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      {anomalies && <div className={CARTE}>{anomalies}</div>}
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className={cn(CARTE, "lg:col-span-2")}>
           <GraphiqueColonnes
             id="presence-jours"

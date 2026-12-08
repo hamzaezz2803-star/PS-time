@@ -15,7 +15,8 @@ const originesDeDeveloppement = [
 ];
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Installateur Windows (installateur/construire.ps1) : dossier autonome, sans npm install chez le client.
+  output: process.env.PS_TIME_PAQUET === "1" ? "standalone" : undefined,
   cacheComponents: true,
   // Bouton « N » des outils de Next.js masqué (développement seulement) : les erreurs restent affichées.
   devIndicators: false,

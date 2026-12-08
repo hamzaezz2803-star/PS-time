@@ -27,9 +27,11 @@ export type JourPlanning = ResumeJour & {
   teinte: TeinteCase;
 };
 
+
 /** Anomalies d'une journée : seulement pour un jour passé (aujourd'hui n'est pas terminé), sauf le retard. */
 export function anomaliesDuJour(journee: JourService, resume: ResumeJour, aujourdhui: string): Anomalie[] {
-  if (journee.jour > aujourdhui) return [];
+  // Journée justifiée par un événement affecté depuis le Planning : plus aucune anomalie.
+  if (journee.jour > aujourdhui || resume.evenement?.justification) return [];
   const anomalies: Anomalie[] = [];
   const estPasse = journee.jour < aujourdhui;
   const estBadge = journee.horaire?.estBadge === true;
@@ -77,15 +79,26 @@ export type SemaineDuMois = { numero: number; debut: string; jours: (string | nu
 /** Semaines (lundi → dimanche) qui couvrent le mois ; les jours hors du mois valent null. */
 export function semainesDuMois(mois: string): SemaineDuMois[] {
   const { debut, fin } = bornesDuMois(mois);
-  const rangPremier = (new Date(`${debut}T12:00:00Z`).getUTCDay() + 6) % 7;
   const semaines: SemaineDuMois[] = [];
-  for (let lundi = ajouterJours(debut, -rangPremier); lundi <= fin; lundi = ajouterJours(lundi, 7)) {
+  for (let lundi = lundiDe(debut); lundi <= fin; lundi = ajouterJours(lundi, 7)) {
     const jours = Array.from({ length: 7 }, (_, rang) => ajouterJours(lundi, rang)).map((jour) => (jour >= debut && jour <= fin ? jour : null));
     semaines.push({ numero: numeroSemaine(lundi), debut: lundi, jours });
   }
   return semaines;
 }
 
+
+/** Lundi de la semaine d'un jour. */
+export const lundiDe = (jour: string): string => ajouterJours(jour, -((new Date(`${jour}T12:00:00Z`).getUTCDay() + 6) % 7));
+
+/** Semaine entière qui commence le lundi donné. */
+export const semaineDu = (lundi: string): SemaineDuMois => ({ numero: numeroSemaine(lundi), debut: lundi, jours: Array.from({ length: 7 }, (_, rang) => ajouterJours(lundi, rang)) });
+
+/** Premier et dernier jour affichés selon la vue. */
+export function bornesDeLaVue({ vue, semaine, mois, annee }: { vue: "hebdomadaire" | "mensuel" | "annuel"; semaine: string; mois: string; annee: number }): { debut: string; fin: string } {
+  if (vue === "hebdomadaire") return { debut: semaine, fin: ajouterJours(semaine, 6) };
+  return vue === "mensuel" ? bornesDuMois(mois) : { debut: `${annee}-01-01`, fin: `${annee}-12-31` };
+}
 
 export type TotauxPlanning = {
   joursPlanifies: number;

@@ -8,7 +8,7 @@
  * saisie en heures compte toujours pour ses heures. Un jour retenu sans horaire prévu (aucune
  * affectation) a une durée inconnue (null, jamais 0).
  */
-import { evenementRetenu, type EvenementCandidat, type SaisieEvenement } from "../evenements.ts";
+import { effetDe, evenementRetenu, type EvenementCandidat, type SaisieEvenement } from "../evenements.ts";
 
 /** Valeurs des variables (null = donnée inconnue, jamais remplacée par 0). */
 type ValeursVariables = Record<string, number | null>;
@@ -45,7 +45,7 @@ type JourneeEvenements = { jour: string; dureePrevue: number | null; aPointe: bo
 const ajouter = (total: number | null, minutes: number | null) => (total === null || minutes === null ? null : total + minutes);
 
 /** Événement retenu en journée entière et saisies en heures de la journée. */
-function evenementsDeLaJournee({ jour, aPointe, estRepos, evenements }: JourneeEvenements) {
+export function evenementsDeLaJournee({ jour, aPointe, estRepos, evenements }: JourneeEvenements) {
   const entieres = evenements.filter((evenement) => evenement.debutMinutes === null && evenement.debut <= jour && jour <= evenement.fin);
   const enHeures = evenements.filter((evenement) => evenement.debutMinutes !== null && evenement.finMinutes !== null && evenement.debut === jour);
   return { retenu: evenementRetenu(entieres, aPointe, estRepos), enHeures };
@@ -62,7 +62,7 @@ function minutesSelon(journee: JourneeEvenements, filtre: (evenement: EvenementC
 /** Variables d'événement d'une journée ; `evenements` absent (non chargés) : toutes inconnues. */
 export function variablesEvenementsDuJour(journee: Omit<JourneeEvenements, "evenements"> & { evenements?: readonly EvenementCompteur[] }, codes: CodesCompteurs): ValeursVariables {
   const { evenements } = journee;
-  const noms = ["DUREE_ABSENCE_MIN", "DUREE_EVT_PRESENCE_MIN", "JOURS_ABSENCE", ...variablesJourDesCodes(codes)];
+  const noms = ["DUREE_ABSENCE_MIN", "DUREE_EVT_PRESENCE_MIN", "JOURS_ABSENCE", "JOURS_NON_PAYES", ...variablesJourDesCodes(codes)];
   if (!evenements) return Object.fromEntries(noms.map((nom) => [nom, null]));
 
   const complete = { ...journee, evenements };
@@ -71,6 +71,7 @@ export function variablesEvenementsDuJour(journee: Omit<JourneeEvenements, "even
     DUREE_ABSENCE_MIN: minutesSelon(complete, (evenement) => evenement.type === "absence"),
     DUREE_EVT_PRESENCE_MIN: minutesSelon(complete, (evenement) => evenement.type === "presence"),
     JOURS_ABSENCE: retenu?.type === "absence" ? 1 : 0,
+    JOURS_NON_PAYES: retenu && effetDe(retenu) === "absence_non_payee" ? 1 : 0,
   };
   for (const code of codes.evenements) {
     valeurs[variableJours(code)] = retenu?.code === code ? 1 : 0;

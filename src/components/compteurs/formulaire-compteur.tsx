@@ -10,14 +10,12 @@ import { ChampFormulaire } from "@/components/ui/champ-formulaire";
 import { ChampSelection } from "@/components/ui/champ-selection";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { PiedFormulaire } from "@/components/ui/pied-formulaire";
-import { LONGUEUR_MAX_DESCRIPTION_COMPTEUR } from "@/lib/constantes";
+import { LONGUEUR_MAX_DESCRIPTION_COMPTEUR, REMISES_CUMUL } from "@/lib/constantes";
 import { changeLaVersion, UNITES_COMPTEUR, type UniteCompteur } from "@/lib/metier/compteurs/format";
-import { PERIODICITES, type Periodicite } from "@/lib/metier/compteurs/periodes";
+import type { RemiseCumul } from "@/lib/metier/compteurs/periodes";
 import { variablesPour } from "@/lib/metier/compteurs/variables";
 import { TEXTES_COMPTEURS as textes } from "@/lib/textes/compteurs";
-import { TEXTES_PERIODICITES } from "@/lib/textes/variables-compteurs";
-import { erreurFormule } from "@/lib/validation/compteur";
-import { cn } from "@/lib/utils";
+import { erreurDepart, erreurFormule } from "@/lib/validation/compteur";
 import type { Compteur } from "@/types";
 import { AideFormule } from "./aide-formule";
 import { useCodesEvenements } from "./contexte-codes";
@@ -27,6 +25,7 @@ import { TestFormule } from "./test-formule";
 import { VersionsCompteur } from "./versions-compteur";
 
 const OPTIONS_UNITES = UNITES_COMPTEUR.map((unite) => ({ valeur: unite, libelle: textes.unites[unite] }));
+const OPTIONS_REMISES = REMISES_CUMUL.map((remise) => ({ valeur: remise, libelle: textes.remises[remise] }));
 
 /**
  * Fenêtre d'un compteur : fiche en lecture seule pour un compteur standard (fixe), sinon création
@@ -49,25 +48,22 @@ function EditionCompteur({ element, onTermine, onAnnuler }: ProprietesFormulaire
   );
 }
 
-function periodicitesInitiales(etat: EtatFormulaireListe, compteur?: Compteur): Periodicite[] {
-  if (etat.saisie) return PERIODICITES.filter((periodicite) => etat.saisie?.getAll("periodicites").includes(periodicite));
-  return compteur?.periodicites ?? ["JOUR"];
-}
-
 function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compteur?: Compteur }) {
-  const [periodicites, setPeriodicites] = useState(() => periodicitesInitiales(etat, compteur));
+  const [remiseCumul, setRemiseCumul] = useState(() => valeurSaisie(etat, "remiseCumul", compteur?.remiseCumul ?? "MOIS") as RemiseCumul);
+  const [departDroit, setDepartDroit] = useState(() => valeurSaisie(etat, "departDroit", compteur?.departDroit ?? ""));
   const [unite, setUnite] = useState<UniteCompteur>(() => (valeurSaisie(etat, "unite", compteur?.unite ?? "minutes") as UniteCompteur));
   const [formule, setFormule] = useState(() => valeurSaisie(etat, "formule", compteur?.formule ?? ""));
   const zone = useRef<HTMLTextAreaElement>(null);
   const erreurs = etat.erreursChamps;
-  const { codes } = useCodesEvenements();
+  const { codes, liste } = useCodesEvenements();
 
-  const variablesConnues = useMemo(() => new Set(periodicites.flatMap((periodicite) => variablesPour(periodicite, codes))), [periodicites, codes]);
-  const erreurDirecte = formule.trim() === "" ? null : erreurFormule(formule, periodicites, codes);
-  const versionChangera = compteur !== undefined && changeLaVersion(compteur, { formule: formule.trim(), unite, periodicites });
-
-  const basculer = (periodicite: Periodicite) =>
-    setPeriodicites((actuelles) => PERIODICITES.filter((p) => (p === periodicite ? !actuelles.includes(p) : actuelles.includes(p))));
+  const variablesConnues = useMemo(() => new Set<string>(variablesPour(codes)), [codes]);
+  const erreurDirecte = formule.trim() === "" ? null : erreurFormule(formule, codes);
+  // Un cumul parti d'un droit suit la période du droit (remise enregistrée : ANNEE).
+  const remiseRetenue: RemiseCumul = departDroit ? "ANNEE" : remiseCumul;
+  const versionChangera = compteur !== undefined && changeLaVersion(compteur, { formule: formule.trim(), unite, remiseCumul: remiseRetenue, departDroit: departDroit || null });
+  const optionsDepart = liste.filter((evenement) => evenement.estSoumisDroits).map((evenement) => ({ valeur: evenement.code, libelle: textes.departDuDroit(evenement.code, evenement.nom) }));
+  const erreurDuDepart = erreurs?.departDroit ?? erreurDepart(departDroit || null, codes) ?? undefined;
 
   /** Insère le texte au curseur ; le curseur se place dans les parenthèses d'une fonction. */
   const inserer = (texte: string) => {
@@ -90,26 +86,17 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
           <ChampFormulaire nom="libelle" libelle={textes.libelle} defaultValue={valeurSaisie(etat, "libelle", compteur?.nom ?? "")} erreur={erreurs?.libelle} data-focus-initial={compteur ? true : undefined} maxLength={100} required />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-medium text-texte">{textes.periodicites}</legend>
-            <div className="flex flex-wrap gap-2">
-              {PERIODICITES.map((periodicite) => {
-                const estCoche = periodicites.includes(periodicite);
-                return (
-                  <label key={periodicite} className={cn("flex min-h-11 cursor-pointer items-center rounded-lg border px-3.5 text-base font-medium transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primaire lg:min-h-10", estCoche ? "border-primaire bg-primaire text-white" : "border-bordure-champ text-texte hover:bg-fond")}>
-                    <input type="checkbox" name="periodicites" value={periodicite} checked={estCoche} onChange={() => basculer(periodicite)} className="sr-only" />
-                    {TEXTES_PERIODICITES[periodicite]}
-                  </label>
-                );
-              })}
-            </div>
-            <MessageErreur message={erreurs?.periodicites} />
-          </fieldset>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <ChampSelection nom="departDroit" libelle={textes.departDroit} options={optionsDepart} optionVide={textes.departZero} value={departDroit} onChange={(e) => setDepartDroit(e.target.value)} erreur={erreurDuDepart} />
+          {departDroit ? (
+            <input type="hidden" name="remiseCumul" value="ANNEE" />
+          ) : (
+            <ChampSelection nom="remiseCumul" libelle={textes.remiseCumul} options={OPTIONS_REMISES} value={remiseCumul} onChange={(e) => setRemiseCumul(e.target.value as RemiseCumul)} erreur={erreurs?.remiseCumul} />
+          )}
           <ChampSelection nom="unite" libelle={textes.unite} options={OPTIONS_UNITES} value={unite} onChange={(e) => setUnite(e.target.value as UniteCompteur)} erreur={erreurs?.unite} />
         </div>
 
-        <EditeurFormule valeur={formule} onChange={setFormule} variablesConnues={variablesConnues} erreur={erreurs?.formule && formule === valeurSaisie(etat, "formule", "") ? erreurs.formule : erreurDirecte} zoneRef={zone} estVerifiable={periodicites.length > 0} />
+        <EditeurFormule valeur={formule} onChange={setFormule} variablesConnues={variablesConnues} erreur={erreurs?.formule && formule === valeurSaisie(etat, "formule", "") ? erreurs.formule : erreurDirecte} zoneRef={zone} />
         {versionChangera && (
           <p className="flex items-start gap-2 rounded-lg bg-ciel px-3 py-2 text-sm text-marine">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -127,12 +114,12 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
           <MessageErreur message={erreurs?.estActif} />
         </div>
 
-        <TestFormule formule={formule} periodicites={periodicites} unite={unite} />
+        <TestFormule formule={formule} unite={unite} />
         {compteur && <VersionsCompteur compteurId={compteur.id} versionActuelle={compteur.version} />}
       </div>
 
       <div className="lg:sticky lg:top-0 lg:self-start">
-        <AideFormule periodicites={periodicites} onInserer={inserer} />
+        <AideFormule onInserer={inserer} />
       </div>
     </div>
   );

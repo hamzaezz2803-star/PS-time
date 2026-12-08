@@ -1,0 +1,1 @@
+ALTER TABLE "evenements" ADD COLUMN "est_religieux" boolean DEFAULT false NOT NULL;

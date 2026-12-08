@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { calculerCompteurs } from "./calcul.ts";
-import { agregerJours, variablesDuJour, variablesPour, type JourService } from "./variables.ts";
+import { calculerJours } from "./calcul.ts";
+import { variablesDuJour, variablesPour, type JourService } from "./variables.ts";
 import { minutesDeNuit, variablesEvenementsDuJour, type CodesCompteurs, type EvenementCompteur } from "./variables-evenements.ts";
 
 const CODES: CodesCompteurs = { evenements: ["CP", "MAL", "FOR", "REC"], droits: ["CP"] };
@@ -70,28 +70,21 @@ describe("variables d'événement d'une journée", () => {
     assert.equal(valeurs.JOURS_MAL, null);
   });
 
-  it("additionne les variables des codes sur la semaine", () => {
-    const jours = [variablesDuJour(journee([evenement("MAL", "absence")]), CODES), variablesDuJour(journee([], { jour: "2026-11-17" }), CODES)];
-    const cumul = agregerJours(jours, CODES);
-    assert.equal(cumul.JOURS_MAL, 1);
-    assert.equal(cumul.MIN_MAL, 480);
-  });
 });
 
 describe("variables des codes et des droits", () => {
   it("existent seulement pour les codes connus", () => {
-    const noms = variablesPour("MOIS", CODES);
+    const noms = variablesPour(CODES);
     assert.ok(noms.includes("JOURS_MAL") && noms.includes("PRIS_CP") && noms.includes("SOLDE_CP"));
     assert.ok(!noms.includes("PRIS_MAL"));
-    assert.ok(!variablesPour("MOIS").includes("JOURS_MAL"));
+    assert.ok(!variablesPour().includes("JOURS_MAL"));
   });
 
-  it("lit l'état des droits à la fin de la période, sans l'additionner", () => {
-    const compteur = { id: "c", version: 1, formule: "SOLDE_CP", periodicites: ["MOIS"] as const };
-    const periode = { periodicite: "MOIS" as const, debut: "2026-11-01", fin: "2026-11-30", finCalcul: "2026-11-16" };
+  it("lit l'état des droits du jour, sans l'additionner", () => {
+    const compteur = { id: "c", version: 1, formule: "SOLDE_CP", remiseCumul: "MOIS" as const, departDroit: null };
     const contexte = { codes: CODES, droitsAu: (jour: string) => ({ PRIS_CP: 2, SOLDE_CP: jour === "2026-11-16" ? 16 : 0 }) };
-    const [valeur] = calculerCompteurs([compteur], [periode], [journee([])], new Map(), contexte);
-    assert.equal(valeur.ok && valeur.valeur, 16);
+    const [resultat] = calculerJours([compteur], [journee([])], "2026-11-16", new Map(), contexte);
+    assert.equal(resultat.valeurs[0].variation.ok && resultat.valeurs[0].variation.valeur, 16);
   });
 });
 

@@ -2,11 +2,12 @@ import "server-only";
 
 import { hashPassword } from "better-auth/crypto";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
-import { DOMAINE_EMAIL_INTERNE, LIMITE_UTILISATEURS } from "@/lib/constantes";
+import { DOMAINE_EMAIL_INTERNE, LIMITE_UTILISATEURS, SUIVI_JOURS_DEFAUT } from "@/lib/constantes";
 import { nettoyerPages, type Page } from "@/lib/metier/droits";
 import type { UtilisateurListe } from "@/types";
 import { obtenirBase } from "./base";
 import { autorisationsPages, comptes, sessions, utilisateurs } from "./schema";
+import { ACTIVITE_VIDE, chargerActiviteComptes } from "./suivi-utilisateurs";
 
 /** Nom imposé par Better Auth pour une connexion par mot de passe. */
 export const FOURNISSEUR_MOT_DE_PASSE = "credential";
@@ -56,7 +57,7 @@ export async function listerPagesAccordees(utilisateurId: string): Promise<Page[
  */
 export async function listerUtilisateurs(): Promise<UtilisateurListe[]> {
   const base = obtenirBase();
-  const [lignes, autorisations] = await Promise.all([
+  const [lignes, autorisations, activites] = await Promise.all([
     base
       .select({
         id: utilisateurs.id,
@@ -72,6 +73,7 @@ export async function listerUtilisateurs(): Promise<UtilisateurListe[]> {
       .orderBy(desc(utilisateurs.estSuperAdmin), asc(utilisateurs.identifiant))
       .limit(LIMITE_UTILISATEURS),
     base.select({ utilisateurId: autorisationsPages.utilisateurId, page: autorisationsPages.page }).from(autorisationsPages),
+    chargerActiviteComptes(SUIVI_JOURS_DEFAUT),
   ]);
   return lignes
     .map((ligne) => ({
@@ -79,6 +81,7 @@ export async function listerUtilisateurs(): Promise<UtilisateurListe[]> {
       // `nom` sert aux titres des fenêtres de la liste : l'identifiant, unique et toujours connu.
       nom: ligne.identifiant,
       pages: nettoyerPages(autorisations.filter((a) => a.utilisateurId === ligne.id).map((a) => a.page)),
+      activite: activites.get(ligne.id) ?? ACTIVITE_VIDE,
     }));
 }
 

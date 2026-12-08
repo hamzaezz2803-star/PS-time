@@ -1,118 +1,118 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useMemo, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { modifierCouleursPlanning } from "@/app/(connecte)/administration/apparence/actions";
 import { Bouton } from "@/components/ui/bouton";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { MessageSucces } from "@/components/ui/message-succes";
-import { CLASSES_PALETTE } from "@/components/ui/palette";
-import { COULEURS_REGLE } from "@/lib/constantes";
-import { TEINTES_PAR_DEFAUT, cleChoixCouleur, estCouleurRegle, type ChoixCouleur, type CodeAColorer, type CodesAColorer } from "@/lib/metier/couleurs-planning";
+import { ListeOnglets, PanneauOnglet } from "@/components/ui/onglets";
+import { CATEGORIES_COULEUR_PLANNING, NUANCIER_PLANNING, type CategorieCouleurPlanning } from "@/lib/constantes";
+import { cleChoixCouleur, estLisible, TEINTES_DES_CATEGORIES, TEINTES_PAR_DEFAUT, type CodeAColorer, type CodesAColorer } from "@/lib/metier/couleurs-planning";
 import { TEXTES_APPARENCE } from "@/lib/textes/apparence";
-import { cn } from "@/lib/utils";
 import type { EtatFormulaire } from "@/types";
+import { ChoixCouleur } from "./choix-couleur";
+import { ListeCouleurs, type Couleurs, type LigneCouleur } from "./liste-couleurs";
 
 const textes = TEXTES_APPARENCE.couleursPlanning;
 const ETAT_INITIAL: EtatFormulaire = {};
-const CHAMP = "h-11 w-full rounded-lg border border-bordure-champ bg-surface px-3 text-base text-texte focus-visible:border-primaire focus-visible:outline-2 focus-visible:outline-primaire lg:h-10";
-const GRILLE = "grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 sm:grid-cols-[4rem_minmax(0,1fr)_11rem_5rem]";
+const BASE_ONGLETS = "couleurs-planning";
+const cleDefaut = (categorie: CategorieCouleurPlanning) => cleChoixCouleur("defaut", categorie);
 
-/** Classes de l'aperçu : la couleur choisie, sinon celle du type (comme dans le planning). */
-function classesApercu(genre: ChoixCouleur["genre"], code: CodeAColorer, couleur: string): string {
-  if (estCouleurRegle(couleur)) return cn(CLASSES_PALETTE[couleur].teinte, CLASSES_PALETTE[couleur].bordure);
-  if (genre === "evenement" && (code.type === "absence" || code.type === "presence")) {
-    const teinte = TEINTES_PAR_DEFAUT[code.type];
-    return cn(CLASSES_PALETTE[teinte].teinte, CLASSES_PALETTE[teinte].bordure);
-  }
-  return "border-bordure bg-surface text-marine";
-}
-
-function LigneCode({ genre, code, couleur, onChange }: { genre: ChoixCouleur["genre"]; code: CodeAColorer; couleur: string; onChange: (valeur: string) => void }) {
-  const nom = cleChoixCouleur(genre, code.id);
-  return (
-    <li className={cn(GRILLE, "border-t border-bordure py-3 first:border-t-0")}>
-      <span className="font-mono text-base font-semibold text-marine">{code.code}</span>
-      <span className="flex min-w-0 flex-col">
-        <span className="truncate text-base text-texte">{code.nom}</span>
-        <span className="text-sm text-texte-secondaire">{textes.types[code.type] ?? code.type}</span>
-      </span>
-      <select name={nom} value={couleur} onChange={(evenement) => onChange(evenement.target.value)} aria-label={textes.couleurDe(code.code, code.nom)} className={cn(CHAMP, "col-start-2 sm:col-start-auto")}>
-        <option value="">{textes.selonType}</option>
-        {COULEURS_REGLE.map((teinte) => (
-          <option key={teinte} value={teinte}>{TEXTES_APPARENCE.nomsCouleurs[teinte]}</option>
-        ))}
-      </select>
-      <span className={cn("col-start-2 flex h-9 w-16 items-center justify-center rounded border text-sm font-bold sm:col-start-auto", classesApercu(genre, code, couleur))} aria-hidden="true">
-        {code.code}
-      </span>
-    </li>
-  );
-}
-
-function ListeCodes({ titre, vide, genre, codes, couleurs, onChange }: {
-  titre: string;
-  vide: string;
-  genre: ChoixCouleur["genre"];
-  codes: readonly CodeAColorer[];
-  couleurs: Record<string, string>;
-  onChange: (cle: string, valeur: string) => void;
-}) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-base font-semibold text-marine">{titre}</h3>
-      {codes.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-bordure-champ px-4 py-3 text-sm text-texte-secondaire">{vide}</p>
-      ) : (
-        <>
-          <p className={cn(GRILLE, "hidden text-sm font-semibold text-texte-secondaire sm:grid")} aria-hidden="true">
-            <span>{textes.colonneCode}</span>
-            <span>{textes.colonneLibelle}</span>
-            <span>{textes.colonneCouleur}</span>
-            <span>{textes.colonneApercu}</span>
-          </p>
-          <ul className="rounded-xl border border-bordure bg-surface px-4">
-            {codes.map((code) => {
-              const cle = cleChoixCouleur(genre, code.id);
-              return <LigneCode key={code.id} genre={genre} code={code} couleur={couleurs[cle] ?? ""} onChange={(valeur) => onChange(cle, valeur)} />;
-            })}
-          </ul>
-        </>
-      )}
-    </section>
-  );
-}
-
-const couleursDepart = ({ evenements, profils }: CodesAColorer): Record<string, string> =>
+/** Couleurs au départ : celles enregistrées pour chaque code et chaque catégorie. */
+const couleursDepart = ({ evenements, profils, defauts }: CodesAColorer): Couleurs =>
   Object.fromEntries([
-    ...evenements.map((code) => [cleChoixCouleur("evenement", code.id), code.couleur ?? ""]),
-    ...profils.map((code) => [cleChoixCouleur("profil", code.id), code.couleur ?? ""]),
+    ...evenements.map(({ id, fond, texte }) => [cleChoixCouleur("evenement", id), { fond, texte }]),
+    ...profils.map(({ id, fond, texte }) => [cleChoixCouleur("profil", id), { fond, texte }]),
+    ...CATEGORIES_COULEUR_PLANNING.map((categorie) => [cleDefaut(categorie), defauts[categorie]]),
   ]);
 
-/** Couleur de chaque événement et profil horaire dans le planning (palette fixe, aperçu en direct). */
+const ligneDefaut = (categorie: CategorieCouleurPlanning): LigneCouleur => ({
+  cle: cleDefaut(categorie),
+  code: textes.types[categorie],
+  nom: textes.categories[categorie],
+  detail: "",
+  teinteOrigine: TEINTES_DES_CATEGORIES[categorie],
+  cleDefaut: null,
+});
+
+function ligneEvenement(code: CodeAColorer): LigneCouleur {
+  const type = code.type === "presence" ? "presence" : "absence";
+  return { cle: cleChoixCouleur("evenement", code.id), code: code.code, nom: code.nom, detail: textes.types[type], teinteOrigine: TEINTES_PAR_DEFAUT[type], cleDefaut: cleDefaut(type) };
+}
+
+// Comme dans le planning, un profil horaire prend la couleur par défaut « Travail ».
+const ligneProfil = (code: CodeAColorer): LigneCouleur => ({
+  cle: cleChoixCouleur("profil", code.id),
+  code: code.code,
+  nom: code.nom,
+  detail: textes.types[code.type] ?? code.type,
+  teinteOrigine: "travail",
+  cleDefaut: cleDefaut("travail"),
+});
+
+/**
+ * Couleurs du planning, sur le modèle de « Couleur des codes par défaut » de Gestor : un onglet
+ * par sorte de code, une couleur choisie dans le nuancier, appliquée d'un clic sur la case Fond
+ * ou Texte d'un code ou d'une catégorie, puis « Appliquer » enregistre le tout.
+ */
 export function CouleursPlanning({ codes }: { codes: CodesAColorer }) {
   const [etat, action, enCours] = useActionState(modifierCouleursPlanning, ETAT_INITIAL);
-  const [couleurs, setCouleurs] = useState(() => couleursDepart(codes));
-  const changer = (cle: string, valeur: string) => setCouleurs((actuelles) => ({ ...actuelles, [cle]: valeur }));
-  const aDesCodes = codes.evenements.length + codes.profils.length > 0;
+  // Relu après « Appliquer » (la page est rafraîchie) : ce qui est enregistré devient le point de départ.
+  const depart = useMemo(() => couleursDepart(codes), [codes]);
+  const [couleurs, setCouleurs] = useState(depart);
+  const [choisie, setChoisie] = useState<string | null>(NUANCIER_PLANNING[2]);
+  const [onglet, setOnglet] = useState("evenements");
+
+  const appliquer = (cle: string, partie: "fond" | "texte") => setCouleurs((actuelles) => ({ ...actuelles, [cle]: { ...actuelles[cle], [partie]: choisie } }));
+  const nombreIllisibles = Object.values(couleurs).filter(({ fond, texte }) => fond && texte && !estLisible(fond, texte)).length;
+  const aChange = JSON.stringify(couleurs) !== JSON.stringify(depart);
+  const onglets = [
+    { id: "evenements", libelle: textes.evenements },
+    { id: "profils", libelle: textes.profils },
+  ];
 
   return (
     <form action={action} className="flex flex-col gap-4 border-t border-bordure pt-8" aria-labelledby="titre-couleurs-planning">
       <h2 id="titre-couleurs-planning" className="text-lg font-semibold text-marine">{textes.titre}</h2>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ListeCodes titre={textes.evenements} vide={textes.aucunEvenement} genre="evenement" codes={codes.evenements} couleurs={couleurs} onChange={changer} />
-        <ListeCodes titre={textes.profils} vide={textes.aucunProfil} genre="profil" codes={codes.profils} couleurs={couleurs} onChange={changer} />
+      <div className="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <ChoixCouleur couleur={choisie} onChanger={setChoisie} />
+        <div className="min-w-0">
+          <ListeOnglets base={BASE_ONGLETS} onglets={onglets} actif={onglet} onChanger={setOnglet} libelle={textes.libelleOnglets} />
+          <PanneauOnglet base={BASE_ONGLETS} id="evenements" actif={onglet}>
+            <div className="flex flex-col gap-6">
+              <ListeCouleurs titre={textes.parDefaut} lignes={[ligneDefaut("absence"), ligneDefaut("presence")]} couleurs={couleurs} onAppliquer={appliquer} />
+              <ListeCouleurs titre={textes.codes} lignes={codes.evenements.map(ligneEvenement)} vide={textes.aucunEvenement} couleurs={couleurs} onAppliquer={appliquer} />
+            </div>
+          </PanneauOnglet>
+          <PanneauOnglet base={BASE_ONGLETS} id="profils" actif={onglet}>
+            <div className="flex flex-col gap-6">
+              <ListeCouleurs titre={textes.parDefaut} lignes={[ligneDefaut("travail"), ligneDefaut("repos")]} couleurs={couleurs} onAppliquer={appliquer} />
+              <ListeCouleurs titre={textes.codes} lignes={codes.profils.map(ligneProfil)} vide={textes.aucunProfil} couleurs={couleurs} onAppliquer={appliquer} />
+            </div>
+          </PanneauOnglet>
+        </div>
       </div>
+
+      {Object.entries(couleurs).flatMap(([cle, { fond, texte }]) => [
+        <input key={`${cle}:fond`} type="hidden" name={`${cle}:fond`} value={fond ?? ""} />,
+        <input key={`${cle}:texte`} type="hidden" name={`${cle}:texte`} value={texte ?? ""} />,
+      ])}
+
       <div role="alert" aria-live="polite" className="flex flex-col gap-2">
+        {nombreIllisibles > 0 && <MessageErreur message={textes.aDesIllisibles} className="rounded-lg border border-erreur/30 bg-erreur/5 p-3" />}
         <MessageErreur message={etat.message} className="rounded-lg border border-erreur/30 bg-erreur/5 p-3" />
-        <MessageSucces message={etat.succes?.message} />
+        {!aChange && <MessageSucces message={etat.succes?.message} />}
       </div>
-      {aDesCodes && (
-        <Bouton type="submit" variante="contour" disabled={enCours} className="w-full sm:w-fit">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Bouton type="submit" variante="contour" disabled={enCours || nombreIllisibles > 0 || !aChange} className="w-full sm:w-fit">
           {enCours && <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
           {enCours ? TEXTES_APPARENCE.enregistrementEnCours : textes.enregistrer}
         </Bouton>
-      )}
+        <Bouton variante="fantome" onClick={() => setCouleurs(depart)} disabled={enCours || !aChange} className="w-full sm:w-fit">
+          {textes.annuler}
+        </Bouton>
+      </div>
     </form>
   );
 }

@@ -32,15 +32,12 @@ export function EditeurFormule({
   variablesConnues,
   erreur,
   zoneRef,
-  estVerifiable,
 }: {
   valeur: string;
   onChange: (valeur: string) => void;
   variablesConnues: ReadonlySet<string>;
   erreur: string | null;
   zoneRef: RefObject<HTMLTextAreaElement | null>;
-  /** Faux tant qu'aucune périodicité n'est cochée. */
-  estVerifiable: boolean;
 }) {
   const fond = useRef<HTMLPreElement>(null);
   const aligner = () => {
@@ -76,9 +73,7 @@ export function EditeurFormule({
         />
       </div>
       <p id="etat-formule" aria-live="polite" className={cn("flex items-start gap-2 text-sm", erreur ? "text-erreur" : "text-succes")}>
-        {!estVerifiable ? (
-          <span className="text-texte-secondaire">{textes.choisirPeriodicite}</span>
-        ) : valeur.trim() === "" && !erreur ? null : erreur ? (
+        {valeur.trim() === "" && !erreur ? null : erreur ? (
           <>
             <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {erreur}

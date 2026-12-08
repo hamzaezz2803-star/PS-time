@@ -7,7 +7,7 @@ import { motifContient } from "@/lib/metier/recherche";
 import type { DonneesPointages, RecherchePointages } from "@/lib/validation/pointage";
 import type { PointageListe } from "@/types";
 import { obtenirBase } from "./base";
-import { departements, employes, photosEmployes, pointages, utilisateurs } from "./schema";
+import { departements, employes, photosEmployes, pointages } from "./schema";
 
 const MILLISECONDES_PAR_JOUR = 86_400_000;
 
@@ -41,13 +41,11 @@ export async function listerPointagesManuels(page: number, parPage: number, rech
       horodatage: pointages.horodatage,
       etat: pointages.etat,
       remarque: pointages.remarque,
-      saisiPar: utilisateurs.nom,
     })
     .from(pointages)
     .innerJoin(employes, eq(employes.id, pointages.employeId))
     .innerJoin(departements, eq(departements.id, employes.departementId))
     .leftJoin(photosEmployes, eq(photosEmployes.employeId, employes.id))
-    .leftJoin(utilisateurs, eq(utilisateurs.id, pointages.saisiPar))
     .where(conditionRecherche(recherche))
     .orderBy(desc(pointages.horodatage), desc(pointages.creeLe))
     .limit(parPage)
@@ -105,14 +103,14 @@ export async function supprimerPointageManuel(id: string): Promise<boolean> {
 }
 
 
-export type DernierPointage = { id: string; employeId: string; prenom: string; nom: string; horodatage: Date; etat: string; source: string };
+export type DernierPointage = { id: string; employeId: string; prenom: string; nom: string; horodatage: Date; creeLe: Date; etat: string; source: string; moyen: string | null };
 
 /** Derniers pointages du jour local `jour` (AAAA-MM-JJ), toutes origines, du plus récent au plus ancien. */
 export async function listerDerniersPointages(jour: string, limite: number): Promise<DernierPointage[]> {
   const debut = heureLocaleVersUtc(jour, "00:00", FUSEAU_HORAIRE);
   if (!debut) return [];
   return obtenirBase()
-    .select({ id: pointages.id, employeId: employes.id, prenom: employes.prenom, nom: employes.nom, horodatage: pointages.horodatage, etat: pointages.etat, source: pointages.source })
+    .select({ id: pointages.id, employeId: employes.id, prenom: employes.prenom, nom: employes.nom, horodatage: pointages.horodatage, creeLe: pointages.creeLe, etat: pointages.etat, source: pointages.source, moyen: pointages.moyen })
     .from(pointages)
     .innerJoin(employes, eq(employes.id, pointages.employeId))
     .where(and(gte(pointages.horodatage, debut), lt(pointages.horodatage, new Date(debut.getTime() + MILLISECONDES_PAR_JOUR))))

@@ -3,9 +3,9 @@ import { describe, it } from "node:test";
 import type { ProfilHoraire } from "../../../types/index.ts";
 import { TEXTES_VARIABLES } from "../../textes/variables-compteurs.ts";
 import { PLAGES_JOURNEE_TYPE } from "../profil-horaire.ts";
-import { calculerCompteurs, type CacheFormules, type DefinitionCompteur } from "./calcul.ts";
-import { joursEntre, moisDe, periodesDeLaDate, semaineDe } from "./periodes.ts";
-import { agregerJours, horaireDuProfil, VARIABLES_COMPTEURS, variablesDuJour, variablesPour, type HorairePrevu, type JourService } from "./variables.ts";
+import { calculerJours, debutDuChargement, type CacheFormules, type Calcul, type DefinitionCompteur } from "./calcul.ts";
+import { debutDuCumul, joursEntre, lireJourDuMois, moisDe, semaineDe } from "./periodes.ts";
+import { horaireDuProfil, VARIABLES_COMPTEURS, variablesDuJour, variablesPour, type HorairePrevu, type JourService } from "./variables.ts";
 
 // Données fictives. 08:00-12:00 et 14:00-18:00 fixes (journée type) : 480 minutes prévues.
 const h = (heures: number, minutes = 0) => heures * 60 + minutes;
@@ -25,15 +25,26 @@ describe("périodes", () => {
     assert.equal(joursEntre("2026-12-30", "2027-01-02").length, 4);
   });
 
-  it("s'arrête aux jours écoulés et ne calcule rien pour une date future", () => {
-    const periodes = periodesDeLaDate("2026-11-17", "2026-11-18");
-    assert.deepEqual(periodes.map((p) => [p.periodicite, p.debut, p.finCalcul]), [
-      ["JOUR", "2026-11-17", "2026-11-17"],
-      ["SEMAINE", "2026-11-16", "2026-11-18"],
-      ["MOIS", "2026-11-01", "2026-11-18"],
-    ]);
-    assert.equal(periodesDeLaDate("2026-10-05", "2026-11-18")[2].finCalcul, "2026-10-31");
-    assert.deepEqual(periodesDeLaDate("2026-11-19", "2026-11-18"), []);
+  it("début du cumul : lundi, 1er du mois ou 1er janvier", () => {
+    assert.equal(debutDuCumul("2026-12-03", "SEMAINE"), "2026-11-30");
+    assert.equal(debutDuCumul("2026-12-03", "MOIS"), "2026-12-01");
+    assert.equal(debutDuCumul("2026-12-03", "ANNEE"), "2026-01-01");
+  });
+
+  it("début du cumul selon le mois comptable (26 au 25)", () => {
+    assert.equal(debutDuCumul("2026-12-10", "MOIS", 26), "2026-11-26");
+    assert.equal(debutDuCumul("2026-12-25", "MOIS", 26), "2026-11-26");
+    assert.equal(debutDuCumul("2026-12-26", "MOIS", 26), "2026-12-26");
+    assert.equal(debutDuCumul("2027-01-05", "MOIS", 26), "2026-12-26");
+    assert.equal(debutDuCumul("2027-01-20", "ANNEE", 26), "2026-01-26");
+    assert.equal(debutDuCumul("2027-01-26", "ANNEE", 26), "2027-01-26");
+    assert.equal(debutDuCumul("2026-12-03", "SEMAINE", 26), "2026-11-30");
+  });
+
+  it("lit le premier jour du mois comptable saisi", () => {
+    assert.equal(lireJourDuMois("26", 28), 26);
+    assert.equal(lireJourDuMois(" 1 ", 28), 1);
+    assert.deepEqual(["0", "29", "d", "", "2.5", "-3"].map((texte) => lireJourDuMois(texte, 28)), [null, null, null, null, null, null]);
   });
 });
 
@@ -55,6 +66,12 @@ describe("variables d'une journée", () => {
       DUREE_ABSENCE_MIN: null,
       DUREE_EVT_PRESENCE_MIN: null,
       JOURS_ABSENCE: null,
+      JOURS_NON_PAYES: null,
+      NB_JOURS: 1,
+      NB_JOURS_PLANIFIES: 1,
+      NB_JOURS_TRAVAILLES: 1,
+      NB_ABSENCES: 0,
+      NB_JOURS_INCOMPLETS: 0,
     });
   });
 
@@ -96,89 +113,97 @@ describe("variables d'une journée", () => {
   });
 });
 
-describe("cumuls semaine et mois", () => {
-  it("additionne les seuls jours connus et compte les jours", () => {
-    const jours = [
-      variablesDuJour(jour("2026-11-16", [h(8, 10), h(18)])),
-      variablesDuJour(jour("2026-11-17", [h(8, 5)])),
-      variablesDuJour(jour("2026-11-18", [])),
-      variablesDuJour(jour("2026-11-21", [], null)),
-    ];
-    const cumul = agregerJours(jours);
-    assert.equal(cumul.RETARD_MIN, 15);
-    assert.equal(cumul.DUREE_TRAVAILLEE_MIN, 590);
-    assert.equal(cumul.DUREE_PREVUE_MIN, 1440);
-    assert.equal(cumul.NB_JOURS, 4);
-    assert.equal(cumul.NB_JOURS_PLANIFIES, 3);
-    assert.equal(cumul.NB_JOURS_TRAVAILLES, 2);
-    assert.equal(cumul.NB_ABSENCES, 1);
-    assert.equal(cumul.NB_JOURS_INCOMPLETS, 1);
+describe("variables du jour", () => {
+  it("compte le jour (NB_ à 1 ou 0)", () => {
+    const incomplet = variablesDuJour(jour("2026-11-17", [h(8, 5)]));
+    assert.equal(incomplet.NB_JOURS_INCOMPLETS, 1);
+    const absent = variablesDuJour(jour("2026-11-18", []));
+    assert.equal(absent.NB_ABSENCES, 1);
+    const repos = variablesDuJour(jour("2026-11-21", [], null));
+    assert.equal(repos.NB_JOURS_PLANIFIES, 0);
+    assert.equal(repos.NB_ABSENCES, 0);
   });
 
-  it("reste inconnu si aucun jour n'est connu", () => {
-    const cumul = agregerJours([variablesDuJour(jour("2026-11-16", [], null))]);
-    assert.equal(cumul.RETARD_MIN, null);
-    assert.equal(cumul.NB_POINTAGES, 0);
-  });
-
-  it("chaque variable existe dans sa périodicité et a un texte d'aide", () => {
-    assert.ok(variablesPour("JOUR").includes("PRESENT"));
-    assert.ok(!variablesPour("SEMAINE").includes("PRESENT"));
-    assert.ok(variablesPour("MOIS").includes("NB_ABSENCES"));
-    assert.ok(!variablesPour("JOUR").includes("NB_ABSENCES"));
+  it("chaque variable a un texte d'aide", () => {
+    assert.ok(variablesPour().includes("NB_ABSENCES"));
     for (const variable of VARIABLES_COMPTEURS) assert.ok(TEXTES_VARIABLES[variable.nom].libelle);
   });
 });
 
-describe("calcul des compteurs", () => {
-  const periodes = periodesDeLaDate("2026-11-18", "2026-11-18");
+const valeur = (calcul: Calcul) => (calcul.ok ? calcul.valeur : "erreur" in calcul ? calcul.erreur.code : calcul.raison);
+
+describe("variation et cumul", () => {
+  // Lundi 16 au mercredi 18 novembre, après une première quinzaine sans horaire.
   const jours = [
+    ...joursEntre("2026-11-01", "2026-11-15").map((date) => jour(date, [], null)),
     jour("2026-11-16", [h(8, 10), h(18)]),
     jour("2026-11-17", [h(8, 20), h(17)]),
     jour("2026-11-18", [h(9)]),
-    ...joursEntre("2026-11-01", "2026-11-15").map((date) => jour(date, [], null)),
   ];
-  const compteur = (id: string, formule: string, periodicites: DefinitionCompteur["periodicites"]): DefinitionCompteur => ({ id, version: 1, formule, periodicites });
+  const compteur = (id: string, formule: string, remiseCumul: DefinitionCompteur["remiseCumul"] = "MOIS", departDroit: string | null = null): DefinitionCompteur => ({ id, version: 1, formule, remiseCumul, departDroit });
 
-  it("calcule chaque compteur sur ses périodicités", () => {
-    const valeurs = calculerCompteurs([compteur("RETARD", "RETARD_MIN", ["JOUR", "SEMAINE", "MOIS"])], periodes, jours);
+  it("donne V du jour et C = cumul de la veille + V", () => {
+    const resultat = calculerJours([compteur("RETARD", "RETARD_MIN")], jours, "2026-11-16");
     assert.deepEqual(
-      valeurs.map((v) => [v.periodicite, v.ok && v.valeur]),
-      [["JOUR", 60], ["SEMAINE", 90], ["MOIS", 90]],
+      resultat.map((j) => [j.jour, valeur(j.valeurs[0].variation), valeur(j.valeurs[0].cumul)]),
+      [["2026-11-16", 10, 10], ["2026-11-17", 20, 30], ["2026-11-18", 60, 90]],
     );
+    assert.equal(resultat[0].valeurs[0].debutCumul, "2026-11-01");
   });
 
-  it("signale une donnée manquante au lieu d'inventer 0", () => {
-    const [valeur] = calculerCompteurs([compteur("DUREE", "DUREE_TRAVAILLEE_MIN", ["JOUR"])], periodes, jours);
-    assert.equal(!valeur.ok && valeur.erreur.code, "DONNEE_MANQUANTE");
+  it("remet le cumul du mois à zéro au premier jour du mois comptable", () => {
+    const resultat = calculerJours([compteur("PRESENTS", "PRESENT")], jours, "2026-11-16", new Map(), { codes: { evenements: [], droits: [] }, premierJourMois: 17 });
+    assert.deepEqual(resultat.map((j) => [j.valeurs[0].debutCumul, valeur(j.valeurs[0].cumul)]), [["2026-10-17", "sans_donnee"], ["2026-11-17", 1], ["2026-11-17", 2]]);
   });
 
-  it("refuse une variable qui n'existe pas pour la périodicité", () => {
-    const valeurs = calculerCompteurs([compteur("ABS", "NB_ABSENCES", ["JOUR", "MOIS"])], periodes, jours);
-    assert.equal(!valeurs[0].ok && valeurs[0].erreur.code, "VARIABLE_INCONNUE");
-    assert.equal(valeurs[1].ok && valeurs[1].valeur, 0);
+  it("remet le cumul à zéro au début de la semaine", () => {
+    const resultat = calculerJours([compteur("PRESENTS", "PRESENT", "SEMAINE")], jours, "2026-11-15");
+    assert.deepEqual(resultat.map((j) => valeur(j.valeurs[0].cumul)), [0, 1, 2, 3]);
   });
 
-  it("arrondit à 4 décimales et réutilise les formules compilées", () => {
+  it("ne compte pas une variation inconnue, sans inventer 0", () => {
+    const [, , mercredi] = calculerJours([compteur("DUREE", "DUREE_TRAVAILLEE_MIN")], jours, "2026-11-16");
+    assert.equal(valeur(mercredi.valeurs[0].variation), "DONNEE_MANQUANTE");
+    assert.equal(valeur(mercredi.valeurs[0].cumul), 1110);
+    const [premier] = calculerJours([compteur("DUREE", "DUREE_TRAVAILLEE_MIN")], jours, "2026-11-01");
+    assert.equal(valeur(premier.valeurs[0].cumul), "sans_donnee");
+  });
+
+  it("part du droit aux congés sur sa période", () => {
+    const contexte = {
+      codes: { evenements: ["CP"], droits: ["CP"] },
+      droitAu: (code: string, date: string) => (code === "CP" && date >= "2026-11-10" ? { debut: "2026-11-10", acquis: 18 } : null),
+    };
+    const resultat = calculerJours([compteur("SOLDE", "-NB_ABSENCES", "ANNEE", "CP")], jours, "2026-11-09", new Map(), contexte);
+    assert.equal(valeur(resultat[0].valeurs[0].cumul), "sans_droit");
+    assert.equal(valeur(resultat.at(-1)!.valeurs[0].cumul), 18);
+    assert.equal(resultat.at(-1)!.valeurs[0].debutCumul, "2026-11-10");
+  });
+
+  it("sait franchir un seuil de la semaine (travaillé du lundi à la veille)", () => {
+    // Au-delà de 1 000 minutes dans la semaine : 590 + 520 = 1 110, soit 110 le mardi.
+    const resultat = calculerJours([compteur("SEUIL", "MAX(TRAVAILLE_SEMAINE_AVANT_MIN + DUREE_TRAVAILLEE_MIN - 1000, 0) - MAX(TRAVAILLE_SEMAINE_AVANT_MIN - 1000, 0)", "SEMAINE")], jours, "2026-11-16");
+    assert.deepEqual(resultat.slice(0, 2).map((j) => [valeur(j.valeurs[0].variation), valeur(j.valeurs[0].cumul)]), [[0, 0], [110, 110]]);
+  });
+
+  it("donne le débit / crédit de la veille", () => {
+    // Lundi : 590 travaillées pour 480 prévues (+110) ; mardi : 520 (+40).
+    const resultat = calculerJours([compteur("VEILLE", "DEBIT_CREDIT_VEILLE_MIN")], jours, "2026-11-17");
+    assert.deepEqual(resultat.map((j) => valeur(j.valeurs[0].variation)), [110, 40]);
+  });
+
+  it("signale une formule fausse sur V et C, et réutilise les formules compilées", () => {
     const cache: CacheFormules = new Map();
-    const [valeur] = calculerCompteurs([compteur("TIERS", "RETARD_MIN / 7", ["JOUR"])], periodes, jours, cache);
-    assert.equal(valeur.ok && valeur.valeur, 8.5714);
-    calculerCompteurs([compteur("TIERS", "RETARD_MIN / 7", ["JOUR"])], periodes, jours, cache);
+    const [jourCalcule] = calculerJours([compteur("FAUX", "INCONNUE + 1")], jours, "2026-11-18", cache);
+    assert.equal(valeur(jourCalcule.valeurs[0].cumul), "VARIABLE_INCONNUE");
+    calculerJours([compteur("FAUX", "INCONNUE + 1")], jours, "2026-11-18", cache);
     assert.equal(cache.size, 1);
   });
-});
 
-describe("historique journalier", () => {
-  it("calcule chaque jour les seuls compteurs journaliers", async () => {
-    const { historiqueJournalier } = await import("./calcul.ts");
-    const compteurs: DefinitionCompteur[] = [
-      { id: "RETARD", version: 1, formule: "RETARD_MIN", periodicites: ["JOUR", "MOIS"] },
-      { id: "ABSENCES", version: 1, formule: "NB_ABSENCES", periodicites: ["MOIS"] },
-    ];
-    const historique = historiqueJournalier(compteurs, [jour("2026-11-16", [h(8, 10), h(18)]), jour("2026-11-17", [])]);
-    assert.deepEqual(historique.map((j) => [j.jour, j.valeurs.map((v) => [v.idCompteur, v.ok ? v.valeur : v.erreur.code])]), [
-      ["2026-11-16", [["RETARD", 10]]],
-      ["2026-11-17", [["RETARD", "DONNEE_MANQUANTE"]]],
-    ]);
+  it("charge depuis le plus ancien début de cumul", () => {
+    assert.equal(debutDuChargement([compteur("A", "1", "SEMAINE")], "2026-12-03", 366), "2026-11-29");
+    assert.equal(debutDuChargement([compteur("A", "1", "ANNEE")], "2026-12-03", 366), "2025-12-31");
+    assert.equal(debutDuChargement([compteur("A", "1", "MOIS", "CP")], "2026-12-03", 366), "2025-12-01");
+    assert.equal(debutDuChargement([compteur("A", "1", "MOIS")], "2026-12-03", 366, 26), "2026-11-25");
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Clock, Fingerprint, FlaskConical, LoaderCircle, RefreshCw, ScanLine, ShieldAlert, Unplug, Wifi } from "lucide-react";
+import { Clock, Fingerprint, FlaskConical, LoaderCircle, MessageSquareOff, RefreshCw, ScanLine, ShieldAlert, Unplug, Wifi } from "lucide-react";
 import { synchroniserUneBadgeuse, verifierBadgeuse } from "@/app/(connecte)/appareils/actions";
 import { Bouton } from "@/components/ui/bouton";
 import { MessageErreur } from "@/components/ui/message-erreur";
@@ -18,6 +18,7 @@ const textes = TEXTES_APPAREILS;
 const PASTILLES_STATUT = {
   en_ligne: { ton: "succes", Icone: Wifi },
   protegee: { ton: "attention", Icone: ShieldAlert },
+  muette: { ton: "attention", Icone: MessageSquareOff },
   injoignable: { ton: "erreur", Icone: Unplug },
   non_reconnue: { ton: "neutre", Icone: ScanLine },
 } as const satisfies Record<StatutBadgeuse, { ton: string; Icone: unknown }>;
@@ -123,7 +124,7 @@ export function CarteBadgeuse({
 
       <div className="flex flex-col gap-3 border-t border-bordure pt-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Bouton variante="contour" onClick={() => lancer("synchroniser")} disabled={enCours || badgeuse.statut === "non_reconnue"} className="flex-1 sm:flex-none">
+          <Bouton variante="contour" onClick={() => lancer("synchroniser")} disabled={enCours || badgeuse.statut === "non_reconnue" || badgeuse.statut === "muette"} className="flex-1 sm:flex-none">
             {enCours && operation === "synchroniser" ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
             {enCours && operation === "synchroniser" ? textes.actions.synchronisation : textes.actions.synchroniser}
           </Bouton>

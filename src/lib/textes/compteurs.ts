@@ -1,5 +1,7 @@
 /** Textes de la page Présence > Compteurs > Gestion des compteurs. */
 
+const REMISES = { SEMAINE: "Chaque semaine", MOIS: "Chaque mois", ANNEE: "Chaque année" } as const;
+
 export const TEXTES_COMPTEURS = {
   titrePage: "Gestion des compteurs",
   chargement: "Chargement des compteurs...",
@@ -29,8 +31,11 @@ export const TEXTES_COMPTEURS = {
   actions: "Actions",
   fermer: "Fermer",
   annuler: "Annuler",
-  colonnes: { compteur: "Compteur", periodicites: "Périodicités", unite: "Unité", etat: "État" },
-  filtres: { libelle: "Filtrer les compteurs", type: "Type", types: { tous: "Tous", standards: "Standards", personnalises: "Personnalisés" }, periodicite: "Périodicité", toutes: "Toutes", etat: "État", tous: "Tous", actifs: "Actifs", inactifs: "Inactifs" },
+  colonnes: { numero: "Numéro", libelle: "Libellé", nomCourt: "Nom court", famille: "Famille", cumul: "Cumul", unite: "Unité", etat: "État" },
+  personnalise: "Personnalisé",
+  /** Libellé d'une ligne de la liste : « Temps badgé Jour », « Temps badgé cumul ». */
+  libelleLigne: (libelle: string, sorte: "V" | "C") => `${libelle} ${sorte === "V" ? "Jour" : "cumul"}`,
+  filtres: { libelle: "Filtrer les compteurs", type: "Type", types: { tous: "Tous", standards: "Standards", personnalises: "Personnalisés" }, cumul: "Cumul", toutes: "Toutes", etat: "État", tous: "Tous", actifs: "Actifs", inactifs: "Inactifs" },
   actif: "Actif",
   inactif: "Inactif",
   activer: (nom: string) => `Activer ${nom}`,
@@ -43,7 +48,14 @@ export const TEXTES_COMPTEURS = {
   sectionFormule: "Formule",
   code: "Identifiant",
   libelle: "Libellé",
-  periodicites: "Calculé pour",
+  remiseCumul: "Remise à zéro du cumul",
+  remises: REMISES,
+  departDroit: "Départ du cumul",
+  departZero: "0",
+  departDuDroit: (code: string, nom: string) => `Droit aux congés ${code} (${nom})`,
+  /** Cumul d'un compteur : remise à zéro, ou droit aux congés de départ. */
+  cumul: (remise: "SEMAINE" | "MOIS" | "ANNEE", departDroit: string | null) =>
+    departDroit ? `Depuis le droit ${departDroit}` : REMISES[remise],
   unite: "Unité du résultat",
   unites: { minutes: "Minutes (vues en h et min)", heures: "Heures", jours: "Jours", nombre: "Nombre", pourcentage: "Pourcentage" },
   unitesCourtes: { minutes: "Minutes", heures: "Heures", jours: "Jours", nombre: "Nombre", pourcentage: "%" },
@@ -51,9 +63,7 @@ export const TEXTES_COMPTEURS = {
   estActif: "Compteur actif",
   formule: "Formule",
   formuleValide: "Formule valide",
-  erreurPour: (periode: string, message: string) => `${periode} : ${message}`,
-  choisirPeriodicite: "Cochez au moins une périodicité pour vérifier la formule.",
-  versionChangera: "Formule, unité ou périodicités modifiées : une nouvelle version sera créée.",
+  versionChangera: "Formule, unité ou cumul modifiés : une nouvelle version sera créée.",
   enregistrer: "Enregistrer",
   enregistrementEnCours: "Enregistrement...",
   cree: "Compteur créé.",
@@ -61,12 +71,11 @@ export const TEXTES_COMPTEURS = {
   modifieVersion: (version: number) => `Modifications enregistrées (version ${version}).`,
 
   // Aide
-  aide: { titre: "Aide", variables: "Variables", fonctions: "Fonctions", operateurs: "Opérateurs", inserer: (nom: string) => `Insérer ${nom}`, indisponible: "Pas disponible pour les périodicités cochées" },
+  aide: { titre: "Aide", variables: "Variables", fonctions: "Fonctions", operateurs: "Opérateurs", inserer: (nom: string) => `Insérer ${nom}` },
 
   // Test
   test: {
     titre: "Tester la formule",
-    periodicite: "Variables de",
     aucuneVariable: "Cette formule n'utilise aucune variable.",
     resultat: "Résultat",
     formuleInvalide: "Corrigez d'abord la formule.",
@@ -86,14 +95,14 @@ export const TEXTES_COMPTEURS = {
   // Compteurs standards (livrés avec l'application, désactivés à l'installation, fixes)
   standard: {
     badge: "Standard",
-    familles: { presence: "Présence et temps de travail", absences: "Absences", heures_sup: "Heures supplémentaires", conges: "Congés et RTT", autres: "Autres" },
+    familles: { theorique: "Théorique", presence: "Présence et temps de travail", debit_credit: "Débit / crédit", absences: "Absences", heures_sup: "Heures supplémentaires", conges: "Congés et RTT", autres: "Autres" },
     formule: "Formule",
     fonctionnement: "Fonctionnement",
     adaptation: "Calcul dans PS Time",
     remiseAZero: "Remise à zéro",
     aAdapter: "Formule à écrire",
     aCompleter: "Événement à créer",
-    formuleIncomplete: (detail: string) => `Activation impossible : ${detail} Créez l'événement manquant (Présence > Gestion des exceptions > Événements).`,
+    formuleIncomplete: (detail: string) => `Activation impossible : ${detail} Créez l'événement manquant (Administration > Paramétrage > Événements).`,
     activationRefusee: "Ce compteur n'a pas encore de formule : il ne peut pas être activé.",
     modificationRefusee: "Un compteur standard ne se modifie pas. Créez votre propre compteur avec « Nouveau compteur ».",
     suppressionRefusee: "Un compteur standard ne se supprime pas. Désactivez-le s'il ne sert pas.",
@@ -105,7 +114,8 @@ export const TEXTES_COMPTEURS = {
     libelleVide: "Saisissez le libellé.",
     libelleTropLong: "Ce libellé est trop long (100 caractères maximum).",
     libelleDejaPris: "Un compteur porte déjà ce libellé (majuscules et accents ne comptent pas).",
-    periodicitesVides: "Cochez au moins une périodicité.",
+    remiseInvalide: "Choisissez la remise à zéro du cumul.",
+    departInvalide: "Choisissez un événement soumis aux droits aux congés.",
     uniteInvalide: "Choisissez une unité.",
     descriptionTropLongue: "Cette description est trop longue (500 caractères maximum).",
   },

@@ -66,6 +66,12 @@ export function construirePaquet(commande: number, session: number, numeroPreced
 
 export type ReponseZk = { commande: number; session: number; numero: number; donnees: Uint8Array };
 
+/** Nombre d'octets du premier paquet reçu (en-tête compris), null s'il n'est pas encore lisible. */
+export function longueurPaquet(octets: Uint8Array): number | null {
+  if (octets.length < TAILLE_ENTETE_TCP) return null;
+  return TAILLE_ENTETE_TCP + new DataView(octets.buffer, octets.byteOffset, octets.byteLength).getUint32(4, true);
+}
+
 /**
  * Lit une réponse reçue. Renvoie « incomplet » tant que tous les octets annoncés ne sont pas
  * arrivés, null si ce n'est pas une réponse de badgeuse.

@@ -15,20 +15,21 @@ import { PLAGES_JOURNEE_TYPE, TYPES_PLAGE, type TypePlage } from "@/lib/metier/p
 import { TEXTES_PROFILS } from "@/lib/textes/profils-horaires";
 import { lireTexte } from "@/lib/validation/commun";
 import type { ProfilHoraire } from "@/types";
-import { EditeurPlages, versLignes, type LignePlage } from "./editeur-plages";
+import { EditeurPlages, heureALHorloge, versSaisie, type SaisiePlages } from "./editeur-plages";
 
 const { champs, types } = TEXTES_PROFILS;
 
-/** Lignes de plages : la dernière saisie après une erreur, sinon le profil, sinon le modèle de 8 h. */
-function lignesInitiales(saisie: FormData | undefined, profil: ProfilHoraire | undefined): LignePlage[] {
-  if (saisie) {
-    const types = saisie.getAll("plageType").map(lireTexte);
-    return saisie.getAll("plageFin").map((fin, rang) => ({
-      fin: lireTexte(fin),
-      type: TYPES_PLAGE.find((type) => type === types[rang]) ?? ("interdite" as TypePlage),
-    }));
-  }
-  return versLignes(profil && profil.plages.length > 0 ? profil.plages : PLAGES_JOURNEE_TYPE);
+/** Plages de départ : la dernière saisie après une erreur, sinon le profil, sinon le modèle de 8 h. */
+function plagesInitiales(saisie: FormData | undefined, profil: ProfilHoraire | undefined): SaisiePlages {
+  if (!saisie) return versSaisie(profil && profil.plages.length > 0 ? profil.plages : PLAGES_JOURNEE_TYPE);
+  const fenetre = lireTexte(saisie.get("fenetre")) === "nuit" ? "nuit" : "jour";
+  const types = saisie.getAll("plageType").map(lireTexte);
+  const lignes = saisie.getAll("plageFin").map((fin, rang) => ({
+    fin: heureALHorloge(lireTexte(fin), fenetre),
+    type: TYPES_PLAGE.find((type) => type === types[rang]) ?? ("interdite" as TypePlage),
+  }));
+  // De midi à midi, la première plage est la matinée libre, ajoutée à l'envoi.
+  return { fenetre, lignes: fenetre === "nuit" ? lignes.slice(1) : lignes };
 }
 
 const OPTIONS_TYPE: OptionCarte<"travail" | "repos">[] = [
@@ -59,7 +60,7 @@ export function FormulaireProfil({ element, onTermine, onAnnuler }: ProprietesFo
         {type === "travail" ? (
           <>
             <CaseACocher nom="estBadge" libelle={champs.estBadge} defaultChecked={caseSaisie(etat, "estBadge", element?.estBadge ?? true)} />
-            <EditeurPlages initiales={lignesInitiales(etat.saisie, element)} erreur={erreurs?.plages} />
+            <EditeurPlages initiales={plagesInitiales(etat.saisie, element)} erreur={erreurs?.plages} />
             <fieldset className="grid gap-4 sm:grid-cols-2">
               <legend className="mb-2 text-base font-semibold text-marine">{champs.repas}</legend>
               <ChampFormulaire nom="repasMinimumMinutes" libelle={champs.repasMinimum} defaultValue={repas("repasMinimumMinutes")} inputMode="numeric" maxLength={3} erreur={erreurs?.repasMinimumMinutes} className="tabular-nums" />

@@ -22,8 +22,8 @@ const MOITIE = "absolute inset-x-0 h-1/2 overflow-hidden";
 
 /** Couleurs : cartes marine sur un fond clair (par défaut), cartes blanches sur un fond marine. */
 const TEINTES = {
-  clair: { carte: "bg-marine text-white", moitie: "bg-marine", pliure: "bg-white/15", separateur: "text-marine/40", attente: "bg-canevas" },
-  sombre: { carte: "bg-white text-marine", moitie: "bg-white", pliure: "bg-marine/15", separateur: "text-white/50", attente: "bg-white/10" },
+  clair: { carte: "bg-bandeau text-white", moitie: "bg-bandeau", pliure: "bg-white/15", separateur: "text-marine/40", attente: "bg-canevas" },
+  sombre: { carte: "bg-white text-bandeau", moitie: "bg-white", pliure: "bg-bandeau/15", separateur: "text-white/50", attente: "bg-white/10" },
 } as const;
 type Teinte = keyof typeof TEINTES;
 

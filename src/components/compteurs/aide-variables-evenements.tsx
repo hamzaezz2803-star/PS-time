@@ -2,11 +2,10 @@
 
 import { variableJours, variableMinutes, variablePris, variableSolde } from "@/lib/metier/compteurs/variables-evenements";
 import { TEXTES_COMPTEURS } from "@/lib/textes/compteurs";
-import { TEXTES_PERIODICITES, TEXTES_VARIABLES_CODES as textes } from "@/lib/textes/variables-compteurs";
+import { TEXTES_VARIABLES_CODES as textes } from "@/lib/textes/variables-compteurs";
 import { useCodesEvenements } from "./contexte-codes";
 
 const BOUTON = "flex w-full flex-col items-start gap-0.5 rounded-md px-2.5 py-2 text-start transition-colors duration-150 hover:bg-ciel focus-visible:outline-2 focus-visible:outline-primaire";
-const TOUTES = (["JOUR", "SEMAINE", "MOIS"] as const).map((periodicite) => TEXTES_PERIODICITES[periodicite]).join(" · ");
 
 /** Variables propres à chaque événement de l'installation (JOURS_, MIN_, et PRIS_, SOLDE_ si soumis aux droits). */
 export function VariablesEvenements({ onInserer }: { onInserer: (texte: string) => void }) {
@@ -30,7 +29,6 @@ export function VariablesEvenements({ onInserer }: { onInserer: (texte: string) 
                 <span className="font-mono text-sm text-primaire">{variable.nom}</span>
                 <span className="text-sm text-texte">{variable.libelle}</span>
                 <span className="text-sm text-texte-secondaire">{variable.regle}</span>
-                <span className="text-sm text-texte-secondaire">{TOUTES}</span>
               </button>
             </li>
           ))}

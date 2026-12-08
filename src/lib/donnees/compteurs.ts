@@ -1,9 +1,10 @@
 import "server-only";
 
-import { and, asc, desc, eq } from "drizzle-orm";
-import { FAMILLES_COMPTEUR, LIMITE_COMPTEURS } from "@/lib/constantes";
+import { and, asc, desc, eq, max, sql } from "drizzle-orm";
+import { FAMILLES_COMPTEUR, LIMITE_COMPTEURS, REMISES_CUMUL } from "@/lib/constantes";
 import type { DefinitionCompteur } from "@/lib/metier/compteurs/calcul";
-import { changeLaVersion, colonnesDesPeriodicites, periodicitesDesColonnes, resteAAdapter, type UniteCompteur } from "@/lib/metier/compteurs/format";
+import { changeLaVersion, resteAAdapter, type UniteCompteur } from "@/lib/metier/compteurs/format";
+import type { RemiseCumul } from "@/lib/metier/compteurs/periodes";
 import type { DonneesCompteur } from "@/lib/validation/compteur";
 import type { Compteur, FichePackCompteur, VersionCompteur } from "@/types";
 import { obtenirBase } from "./base";
@@ -14,10 +15,10 @@ const colonnes = {
   id: compteurs.id,
   code: compteurs.code,
   nom: compteurs.libelle,
+  nomCourt: compteurs.nomCourt,
   formule: compteurs.formule,
-  journalier: compteurs.journalier,
-  hebdomadaire: compteurs.hebdomadaire,
-  mensuel: compteurs.mensuel,
+  remiseCumul: compteurs.remiseCumul,
+  departDroit: compteurs.departDroit,
   unite: compteurs.unite,
   description: compteurs.description,
   estActif: compteurs.estActif,
@@ -31,16 +32,17 @@ const colonnes = {
 };
 
 type LigneCompteur = {
-  journalier: boolean;
-  hebdomadaire: boolean;
-  mensuel: boolean;
+  remiseCumul: string;
   unite: string;
   numeroPack: number | null;
   famille: string | null;
   fonctionnement: string | null;
   adaptation: string | null;
   remiseAZero: string | null;
-} & Omit<Compteur, "periodicites" | "unite" | "pack">;
+} & Omit<Compteur, "remiseCumul" | "unite" | "pack">;
+
+// La contrainte « check » de la base garantit une remise connue ; « MOIS » sinon.
+const lireRemise = (valeur: string): RemiseCumul => REMISES_CUMUL.find((remise) => remise === valeur) ?? "MOIS";
 
 /** Fiche du pack standard, ou null pour un compteur créé par le client. */
 function fichePack({ numeroPack, famille, fonctionnement, adaptation, remiseAZero }: LigneCompteur): FichePackCompteur | null {
@@ -54,6 +56,7 @@ const versCompteur = (ligne: LigneCompteur): Compteur => ({
   id: ligne.id,
   code: ligne.code,
   nom: ligne.nom,
+  nomCourt: ligne.nomCourt,
   formule: ligne.formule,
   description: ligne.description,
   estActif: ligne.estActif,
@@ -61,28 +64,26 @@ const versCompteur = (ligne: LigneCompteur): Compteur => ({
   estAAdapter: ligne.estAAdapter,
   // La contrainte « check » de la base garantit une unité connue.
   unite: ligne.unite as UniteCompteur,
-  periodicites: periodicitesDesColonnes(ligne),
+  remiseCumul: lireRemise(ligne.remiseCumul),
+  departDroit: ligne.departDroit,
   pack: fichePack(ligne),
 });
 
 /** Compteurs triés par libellé. */
 export async function listerCompteurs(): Promise<Compteur[]> {
-  const lignes = await obtenirBase().select(colonnes).from(compteurs).orderBy(asc(compteurs.libelle)).limit(LIMITE_COMPTEURS);
+  const lignes = await obtenirBase().select(colonnes).from(compteurs).orderBy(asc(compteurs.nomCourt)).limit(LIMITE_COMPTEURS);
   return lignes.map(versCompteur);
 }
 
-/** Formule et périodicités d'un compteur (contrôle avant son activation), ou null s'il n'existe plus. */
-export async function formuleDuCompteur(id: string): Promise<Pick<Compteur, "formule" | "periodicites"> | null> {
-  const [ligne] = await obtenirBase()
-    .select({ formule: compteurs.formule, journalier: compteurs.journalier, hebdomadaire: compteurs.hebdomadaire, mensuel: compteurs.mensuel })
-    .from(compteurs)
-    .where(eq(compteurs.id, id));
-  return ligne ? { formule: ligne.formule, periodicites: periodicitesDesColonnes(ligne) } : null;
+/** Formule et départ du cumul d'un compteur (contrôle avant son activation), ou null s'il n'existe plus. */
+export async function formuleDuCompteur(id: string): Promise<Pick<Compteur, "formule" | "departDroit"> | null> {
+  const [ligne] = await obtenirBase().select({ formule: compteurs.formule, departDroit: compteurs.departDroit }).from(compteurs).where(eq(compteurs.id, id));
+  return ligne ?? null;
 }
 
 /** Compteurs actifs, prêts à être calculés. */
 export async function listerCompteursActifs(): Promise<(DefinitionCompteur & Compteur)[]> {
-  const lignes = await obtenirBase().select(colonnes).from(compteurs).where(eq(compteurs.estActif, true)).orderBy(asc(compteurs.libelle)).limit(LIMITE_COMPTEURS);
+  const lignes = await obtenirBase().select(colonnes).from(compteurs).where(eq(compteurs.estActif, true)).orderBy(asc(compteurs.nomCourt)).limit(LIMITE_COMPTEURS);
   return lignes.map(versCompteur);
 }
 
@@ -92,9 +93,8 @@ export async function listerVersions(compteurId: string): Promise<VersionCompteu
     .select({
       version: compteursVersions.version,
       formule: compteursVersions.formule,
-      journalier: compteursVersions.journalier,
-      hebdomadaire: compteursVersions.hebdomadaire,
-      mensuel: compteursVersions.mensuel,
+      remiseCumul: compteursVersions.remiseCumul,
+      departDroit: compteursVersions.departDroit,
       unite: compteursVersions.unite,
       auteur: utilisateurs.nom,
       date: compteursVersions.creeLe,
@@ -103,23 +103,19 @@ export async function listerVersions(compteurId: string): Promise<VersionCompteu
     .leftJoin(utilisateurs, eq(utilisateurs.id, compteursVersions.modifiePar))
     .where(eq(compteursVersions.compteurId, compteurId))
     .orderBy(desc(compteursVersions.version));
-  return lignes.map(({ journalier, hebdomadaire, mensuel, date, ...reste }) => ({
-    ...reste,
-    periodicites: periodicitesDesColonnes({ journalier, hebdomadaire, mensuel }),
-    date: date.toISOString(),
-  }));
+  return lignes.map(({ remiseCumul, date, ...reste }) => ({ ...reste, remiseCumul: lireRemise(remiseCumul), date: date.toISOString() }));
 }
 
 export type ResultatCompteur =
   | { ok: true; id: string; version: number }
   | { ok: false; erreur: "introuvable" | "code" | "libelle" | "a_adapter" | "standard" };
 
-/** Champs d'une version (formule, unité, périodicités) : copiés dans `compteurs_versions`. */
-const champsVersion = (donnees: DonneesCompteur) => ({ formule: donnees.formule, unite: donnees.unite, ...colonnesDesPeriodicites(donnees.periodicites) });
+/** Champs d'une version (formule, unité, cumul) : copiés dans `compteurs_versions`. */
+const champsVersion = (donnees: DonneesCompteur) => ({ formule: donnees.formule, unite: donnees.unite, remiseCumul: donnees.remiseCumul, departDroit: donnees.departDroit });
 
 /**
  * Crée un compteur (version 1) ou le modifie, dans une transaction. Changer la formule, l'unité
- * ou les périodicités crée une nouvelle version, archivée. L'identifiant (`code`) ne change pas.
+ * ou le cumul (remise à zéro, départ) crée une nouvelle version, archivée. L'identifiant (`code`) ne change pas.
  */
 export async function enregistrerCompteur(id: string | null, donnees: DonneesCompteur, auteurId: string): Promise<ResultatCompteur> {
   try {
@@ -127,7 +123,10 @@ export async function enregistrerCompteur(id: string | null, donnees: DonneesCom
       const champs = { libelle: donnees.libelle, description: donnees.description, estActif: donnees.estActif, ...champsVersion(donnees), modifiePar: auteurId };
       if (!id) {
         const nouvelId = crypto.randomUUID();
-        await transaction.insert(compteurs).values({ id: nouvelId, code: donnees.code, ...champs, version: 1, creePar: auteurId });
+        // Nom court suivant (V30, C30...) : la table est verrouillée pour que deux créations ne prennent pas le même.
+        await transaction.execute(sql`LOCK TABLE ${compteurs} IN SHARE ROW EXCLUSIVE MODE`);
+        const [{ dernier }] = await transaction.select({ dernier: max(compteurs.nomCourt) }).from(compteurs);
+        await transaction.insert(compteurs).values({ id: nouvelId, code: donnees.code, nomCourt: (dernier ?? 0) + 1, ...champs, version: 1, creePar: auteurId });
         await transaction.insert(compteursVersions).values({ compteurId: nouvelId, version: 1, ...champsVersion(donnees), modifiePar: auteurId });
         return { ok: true, id: nouvelId, version: 1 };
       }

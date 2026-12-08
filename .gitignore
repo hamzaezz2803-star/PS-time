@@ -45,3 +45,9 @@ next-env.d.ts
 /sauvegardes/
 
 certificates
+# Binaires de l'installateur (PostgreSQL...) : trop lourds pour Git (limite GitHub 100 Mo), téléchargés à la construction
+installateur/telechargements/
+
+# installateur Windows : archives téléchargées et paquet construit (jamais dans Git)
+/installateur/telechargements/
+/installateur/sortie/

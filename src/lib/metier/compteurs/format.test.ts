@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { changeLaVersion, colonnesDesPeriodicites, formaterMinutes, formaterValeur, periodicitesDesColonnes, resteAAdapter } from "./format.ts";
+import { changeLaVersion, formaterMinutes, formaterValeur, nomCourt, resteAAdapter, type ChampsVersion } from "./format.ts";
 
 describe("affichage des valeurs", () => {
   it("écrit les minutes en heures et minutes", () => {
@@ -21,18 +21,22 @@ describe("affichage des valeurs", () => {
   });
 });
 
-describe("périodicités et versions", () => {
-  it("passe des colonnes de la base à la liste et inversement", () => {
-    assert.deepEqual(periodicitesDesColonnes({ journalier: true, hebdomadaire: false, mensuel: true }), ["JOUR", "MOIS"]);
-    assert.deepEqual(colonnesDesPeriodicites(["SEMAINE"]), { journalier: false, hebdomadaire: true, mensuel: false });
+describe("nom court", () => {
+  it("écrit V01 pour la variation et C01 pour le cumul", () => {
+    assert.equal(nomCourt(1, "V"), "V01");
+    assert.equal(nomCourt(12, "C"), "C12");
+    assert.equal(nomCourt(105, "V"), "V105");
   });
+});
 
-  it("crée une version seulement si la formule, l'unité ou les périodicités changent", () => {
-    const avant = { formule: "RETARD_MIN", unite: "minutes", periodicites: ["JOUR"] as const };
+describe("versions", () => {
+  it("crée une version seulement si la formule, l'unité ou le cumul changent", () => {
+    const avant: ChampsVersion = { formule: "RETARD_MIN", unite: "minutes", remiseCumul: "MOIS", departDroit: null };
     assert.equal(changeLaVersion(avant, { ...avant }), false);
     assert.equal(changeLaVersion(avant, { ...avant, formule: "RETARD_MIN + 1" }), true);
     assert.equal(changeLaVersion(avant, { ...avant, unite: "heures" }), true);
-    assert.equal(changeLaVersion(avant, { ...avant, periodicites: ["JOUR", "MOIS"] }), true);
+    assert.equal(changeLaVersion(avant, { ...avant, remiseCumul: "ANNEE" }), true);
+    assert.equal(changeLaVersion(avant, { ...avant, departDroit: "CP" }), true);
   });
 });
 

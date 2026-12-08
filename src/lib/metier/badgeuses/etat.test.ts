@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { etatHeure, fusionnerBadgeuse, heureLocale, heureVraisemblable, texteHeureLocale, trierBadgeuses, type EtatBadgeuse } from "./etat.ts";
+import { estAAfficher, etatHeure, fusionnerBadgeuse, heureLocale, heureVraisemblable, texteHeureLocale, trierBadgeuses, type EtatBadgeuse } from "./etat.ts";
 
 const badgeuse = (adresse: string, statut: EtatBadgeuse["statut"]): EtatBadgeuse => ({
   adresse,
@@ -34,6 +34,16 @@ describe("heureVraisemblable", () => {
   it("refuse une heure hors des bornes du calendrier", () => {
     assert.equal(heureVraisemblable({ annee: 2026, mois: 11, jour: 27, heures: 8, minutes: 0, secondes: 0 }), true);
     assert.equal(heureVraisemblable({ annee: 2026, mois: 13, jour: 1, heures: 8, minutes: 0, secondes: 0 }), false);
+  });
+});
+
+describe("estAAfficher", () => {
+  it("montre une badgeuse muette après une recherche, jamais un autre appareil", () => {
+    assert.equal(estAAfficher("en_ligne"), true);
+    assert.equal(estAAfficher("protegee"), true);
+    assert.equal(estAAfficher("muette"), true);
+    assert.equal(estAAfficher("non_reconnue"), false);
+    assert.equal(estAAfficher("injoignable"), false);
   });
 });
 

@@ -15,6 +15,7 @@
     "admin:creer": "node scripts/creer-administrateur.mts",
     "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON \"src/**/*.test.ts\"",
     "sql:utilisateur": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/generer-sql-utilisateur.mts",
+    "pointages:service": "esbuild scripts/service-pointages.mts --bundle --platform=node --format=esm --target=node22 --conditions=react-server --packages=external --outfile=.next/service-pointages/service.mjs --log-level=warning && node --conditions=react-server --env-file=.env.local .next/service-pointages/service.mjs",
     "sauvegarde:exporter": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sauvegarde.mts exporter",
     "sauvegarde:importer": "node --conditions=react-server --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sauvegarde.mts importer"
   },

@@ -121,7 +121,7 @@ export function ChoixEmployes({
                   onChange={(e) => modifier([employe.id], e.target.checked)}
                   className="size-5 shrink-0 cursor-pointer accent-primaire focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaire"
                 />
-                <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md text-sm font-semibold", estCoche ? "bg-primaire text-white" : "bg-canevas text-texte-secondaire")} aria-hidden="true">
+                <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md text-sm font-semibold", estCoche ? "bg-primaire text-sur-couleur" : "bg-canevas text-texte-secondaire")} aria-hidden="true">
                   {initiales(employe.nomComplet)}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">

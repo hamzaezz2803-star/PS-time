@@ -7,7 +7,10 @@ import {
   LONGUEUR_MAX_NOM_ENTREPRISE,
   LONGUEUR_MAX_NUMERO_CNSS,
   LONGUEUR_MAX_RC,
+  PREMIER_JOUR_MOIS_DEFAUT,
+  PREMIER_JOUR_MOIS_MAX,
 } from "@/lib/constantes";
+import { lireJourDuMois } from "@/lib/metier/compteurs/periodes";
 import { normaliserTelephone } from "@/lib/metier/employes";
 import { TEXTES_ENTREPRISE } from "@/lib/textes/entreprise";
 import type { Resultat } from "@/types";
@@ -16,7 +19,7 @@ import { lireChamps, nomObligatoire, premieresErreurs, texteFacultatif } from ".
 const { erreurs } = TEXTES_ENTREPRISE;
 
 /** Champs texte du formulaire, sous leurs noms d'envoi. */
-export const CHAMPS_ENTREPRISE = ["nom", "adresse", "telephone", "email", "ice", "registreCommerce", "identifiantFiscal", "numeroCnss"] as const;
+export const CHAMPS_ENTREPRISE = ["nom", "adresse", "telephone", "email", "ice", "registreCommerce", "identifiantFiscal", "numeroCnss", "premierJourMois"] as const;
 export type ChampEntreprise = (typeof CHAMPS_ENTREPRISE)[number];
 
 /** Suite de chiffres saisie avec ou sans espaces (« 001 234 567 000 089 »), enregistrée sans espace. */
@@ -49,6 +52,11 @@ const schemaEntreprise = z.object({
   registreCommerce: texteFacultatif.pipe(z.string().max(LONGUEUR_MAX_RC, { error: erreurs.registreCommerceTropLong }).nullable()),
   identifiantFiscal: chiffres(1, LONGUEUR_MAX_IDENTIFIANT_FISCAL, erreurs.identifiantFiscalInvalide),
   numeroCnss: chiffres(1, LONGUEUR_MAX_NUMERO_CNSS, erreurs.numeroCnssInvalide),
+  premierJourMois: z.string().transform((valeur, contexte) => {
+    const jour = lireJourDuMois(valeur, PREMIER_JOUR_MOIS_MAX);
+    if (jour === null) contexte.addIssue({ code: "custom", message: erreurs.premierJourMoisInvalide });
+    return jour ?? PREMIER_JOUR_MOIS_DEFAUT;
+  }),
 });
 
 export type DonneesEntreprise = z.infer<typeof schemaEntreprise>;

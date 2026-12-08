@@ -20,7 +20,7 @@ export const TEXTES_DROITS_CONGES = {
   vide: "Aucun droit aux congés attribué pour l'instant.",
   videAction: "Cliquez sur « Consulter les droits » pour attribuer des droits.",
   aucunResultat: "Aucun droit ne correspond à ces critères.",
-  aucunEvenement: "Aucun événement soumis à la gestion des droits. Créez d'abord le motif dans Présence > Gestion des exceptions > Événements, et cochez « Cet événement est-il soumis à la gestion des droits ? ».",
+  aucunEvenement: "Aucun événement soumis à la gestion des droits. Créez d'abord le motif dans Administration > Paramétrage > Événements, et cochez « Cet événement est-il soumis à la gestion des droits ? ».",
   // Ligne d'un droit
   colonnes: { employe: "Employé", evenement: "Événement et période", consommation: "Consommation", reste: "Solde" },
   annee: (annee: number) => `Année ${annee}`,

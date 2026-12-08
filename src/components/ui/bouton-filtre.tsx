@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-/** Bouton d'un filtre de la page des compteurs (état pressé annoncé aux lecteurs d'écran). */
+/** Bouton d'un filtre de liste, compteurs ou événements (état pressé annoncé aux lecteurs d'écran). */
 export function BoutonFiltre({ estChoisi, onClick, children }: { estChoisi: boolean; onClick: () => void; children: string }) {
   return (
     <button

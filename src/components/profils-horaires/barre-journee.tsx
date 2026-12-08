@@ -1,5 +1,5 @@
-import { heureLisible, MINUTES_PAR_JOUR } from "@/lib/metier/programme";
-import { TYPES_PLAGE, type Plage, type TypePlage } from "@/lib/metier/profil-horaire";
+import { heureLisible, minutesVersHeure, MINUTES_PAR_JOUR } from "@/lib/metier/programme";
+import { BORNES_FENETRE, fenetreDesPlages, plagesDansFenetre, TYPES_PLAGE, type Fenetre, type Plage, type TypePlage } from "@/lib/metier/profil-horaire";
 import { TEXTES_PROFILS } from "@/lib/textes/profils-horaires";
 import { cn } from "@/lib/utils";
 
@@ -15,16 +15,18 @@ export const COULEURS_PLAGE: Record<TypePlage, string> = {
 
 const libelle = (type: TypePlage) => TEXTES_PROFILS.typesPlage[type].libelle;
 
-/** Journée de 00:00 à 24:00 (ou jusqu'au lendemain pour un service de nuit) : une bande par plage, proportionnelle à sa durée. */
-export function BarreJournee({ plages, avecReperes = false, className }: { plages: Plage[]; avecReperes?: boolean; className?: string }) {
-  const total = Math.max(MINUTES_PAR_JOUR, plages.at(-1)?.fin ?? 0);
-  // Repères toutes les 6 h sur une journée, toutes les 12 h quand elle déborde sur le lendemain.
+/** 24 h de minuit à minuit, ou de midi à midi (nuit) : une bande par plage, proportionnelle à sa durée. */
+export function BarreJournee({ plages, fenetre = fenetreDesPlages(plages), avecReperes = false, className }: { plages: Plage[]; fenetre?: Fenetre; avecReperes?: boolean; className?: string }) {
+  const { debut, fin } = BORNES_FENETRE[fenetre];
+  const visibles = plagesDansFenetre(plages, fenetre);
+  // Un profil plus long que 24 h (hors des deux vues) garde toute sa durée.
+  const total = Math.max(fin, visibles.at(-1)?.fin ?? 0) - debut;
   const pas = total > MINUTES_PAR_JOUR ? 720 : 360;
   const reperes = Array.from({ length: Math.floor(total / pas) + 1 }, (_, rang) => rang * pas);
   return (
     <div className={cn("flex w-full flex-col gap-1", className)}>
-      <div className="flex h-4 w-full overflow-hidden rounded-md ring-1 ring-inset ring-bordure" role="img" aria-label={plages.map((p) => `${heureLisible(p.debut)}-${heureLisible(p.fin)} ${libelle(p.type)}`).join(", ")}>
-        {plages.map((plage) => (
+      <div className="flex h-4 w-full overflow-hidden rounded-md ring-1 ring-inset ring-bordure" role="img" aria-label={visibles.map((p) => `${heureLisible(p.debut)}-${heureLisible(p.fin)} ${libelle(p.type)}`).join(", ")}>
+        {visibles.map((plage) => (
           <span
             key={plage.debut}
             title={`${heureLisible(plage.debut)} – ${heureLisible(plage.fin)} · ${libelle(plage.type)}`}
@@ -37,7 +39,7 @@ export function BarreJournee({ plages, avecReperes = false, className }: { plage
         <div className="relative h-4 text-xs tabular-nums text-texte-secondaire" aria-hidden="true">
           {reperes.map((minute) => (
             <span key={minute} className={cn("absolute whitespace-nowrap", minute === 0 ? "" : minute === total ? "-translate-x-full" : "-translate-x-1/2")} style={{ left: `${(minute / total) * 100}%` }}>
-              {heureLisible(minute)}
+              {heureRepere(debut + minute, fenetre)}
             </span>
           ))}
         </div>
@@ -45,6 +47,9 @@ export function BarreJournee({ plages, avecReperes = false, className }: { plage
     </div>
   );
 }
+
+/** « 24:00 » à minuit en fin de journée, sinon l'heure de l'horloge. */
+const heureRepere = (minute: number, fenetre: Fenetre) => minutesVersHeure(minute > MINUTES_PAR_JOUR || (minute === MINUTES_PAR_JOUR && fenetre === "nuit") ? minute - MINUTES_PAR_JOUR : minute);
 
 /** Légende des types de plage. */
 export function LegendePlages() {

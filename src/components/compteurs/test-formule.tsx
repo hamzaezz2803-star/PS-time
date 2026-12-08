@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { FlaskConical } from "lucide-react";
 import { formaterValeur, type UniteCompteur } from "@/lib/metier/compteurs/format";
-import type { Periodicite } from "@/lib/metier/compteurs/periodes";
 import { variablesPour } from "@/lib/metier/compteurs/variables";
 import { calculerFormule, compilerFormule } from "@/lib/metier/formules/formule";
 import { TEXTES_COMPTEURS } from "@/lib/textes/compteurs";
 import { messageErreurFormule } from "@/lib/textes/formules";
-import { TEXTES_PERIODICITES, TEXTES_VARIABLES } from "@/lib/textes/variables-compteurs";
+import { TEXTES_VARIABLES } from "@/lib/textes/variables-compteurs";
 import { cn } from "@/lib/utils";
 import { useCodesEvenements } from "./contexte-codes";
 
@@ -22,14 +21,12 @@ const lireNombre = (saisie: string | undefined): number | null => {
 };
 
 /** Essai de la formule avec des valeurs saisies, calculé directement dans le navigateur. */
-export function TestFormule({ formule, periodicites, unite }: { formule: string; periodicites: readonly Periodicite[]; unite: UniteCompteur }) {
-  const [choisie, setChoisie] = useState<Periodicite | null>(null);
+export function TestFormule({ formule, unite }: { formule: string; unite: UniteCompteur }) {
   const [saisies, setSaisies] = useState<Record<string, string>>({});
-  const periodicite = choisie && periodicites.includes(choisie) ? choisie : (periodicites[0] ?? null);
   const { codes } = useCodesEvenements();
 
-  const compilation = periodicite ? compilerFormule(formule, variablesPour(periodicite, codes)) : null;
-  const resultat = compilation?.ok
+  const compilation = compilerFormule(formule, variablesPour(codes));
+  const resultat = compilation.ok
     ? calculerFormule(compilation.formule, Object.fromEntries(compilation.formule.variables.map((nom) => [nom, lireNombre(saisies[nom])])))
     : null;
 
@@ -40,23 +37,7 @@ export function TestFormule({ formule, periodicites, unite }: { formule: string;
         {textes.titre}
       </summary>
       <div className="flex flex-col gap-3 border-t border-bordure p-3.5">
-        {periodicites.length > 1 && (
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={textes.periodicite}>
-            <span className="text-sm text-texte-secondaire">{textes.periodicite}</span>
-            {periodicites.map((valeur) => (
-              <button
-                key={valeur}
-                type="button"
-                aria-pressed={valeur === periodicite}
-                onClick={() => setChoisie(valeur)}
-                className={cn("min-h-11 rounded-md border px-3 text-sm font-medium lg:min-h-9", valeur === periodicite ? "border-primaire bg-ciel text-marine" : "border-bordure text-texte-secondaire hover:bg-fond")}
-              >
-                {TEXTES_PERIODICITES[valeur]}
-              </button>
-            ))}
-          </div>
-        )}
-        {!compilation?.ok ? (
+        {!compilation.ok ? (
           <p className="text-sm text-texte-secondaire">{textes.formuleInvalide}</p>
         ) : compilation.formule.variables.length === 0 ? (
           <p className="text-sm text-texte-secondaire">{textes.aucuneVariable}</p>

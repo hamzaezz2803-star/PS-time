@@ -1,22 +1,12 @@
 import "server-only";
 
-import { enregistrerHistorique, type NouvelleEntreeHistorique } from "@/lib/donnees/historique";
 import { enregistrerNotification } from "@/lib/donnees/notifications";
 import { obtenirUtilisateurConnecte } from "@/lib/donnees/session";
 import type { ActionHistorique, ObjetHistorique } from "@/lib/metier/historique";
 import type { ActionNotification, ObjetNotification } from "@/lib/metier/notifications";
+import { enregistrerTrace, journaliserEchec } from "./notifier-badgeuse";
 
-const journaliserEchec = (quoi: string, erreur: unknown) =>
-  console.error(`Échec de l'enregistrement ${quoi}`, { type: erreur instanceof Error ? erreur.name : "inconnu" });
-
-/** Note une ligne d'historique ; un échec est journalisé mais n'annule jamais l'action. */
-export async function enregistrerTrace(entree: NouvelleEntreeHistorique): Promise<void> {
-  try {
-    await enregistrerHistorique(entree);
-  } catch (erreur) {
-    journaliserEchec("d'une ligne d'historique", erreur);
-  }
-}
+export { enregistrerTrace };
 
 /**
  * Trace dans l'historique une action qui n'a pas de notification (export...), auteur lu dans

@@ -1,28 +1,31 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition } from "react";
 import { LoaderCircle, Radar, SearchX } from "lucide-react";
 import { rechercherBadgeusesDuReseau } from "@/app/(connecte)/appareils/actions";
 import { Bouton } from "@/components/ui/bouton";
+import { EnTetePage } from "@/components/ui/en-tete-page";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { formaterHeure } from "@/lib/formats";
 import { fusionnerBadgeuse, trierBadgeuses, type EtatBadgeuse } from "@/lib/metier/badgeuses/etat";
 import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
+import type { BadgeuseConnue } from "@/types";
 import { CarteBadgeuse } from "./carte-badgeuse";
 import { ExempleBadgeuse } from "./exemple-badgeuse";
-import { FormulaireAdresseBadgeuse } from "./formulaire-adresse-badgeuse";
+import { TableauBadgeuses } from "./tableau-badgeuses";
 
 const textes = TEXTES_APPAREILS;
 
-/**
- * Recherche et liste des badgeuses. Rien n'est enregistré : la liste vit dans la page et
- * se relit sur le réseau à chaque recherche.
- */
-export function GestionBadgeuses({ rechercheImpossible, panneaux }: { rechercheImpossible: boolean; panneaux: ReactNode }) {
-  const [badgeuses, setBadgeuses] = useState<EtatBadgeuse[]>([]);
+/** Titre et recherche, badgeuses reliées, puis celles trouvées sur le réseau (rien n'est enregistré). */
+export function GestionBadgeuses({ rechercheImpossible, connues }: { rechercheImpossible: boolean; connues: readonly BadgeuseConnue[] }) {
+  const [trouvees, setBadgeuses] = useState<EtatBadgeuse[]>([]);
   const [derniere, setDerniere] = useState<Date | null>(null);
   const [erreur, setErreur] = useState<string>();
   const [enCours, demarrer] = useTransition();
+
+  // Déjà dans le tableau et muettes sur le port 4370 : elles ne sont pas répétées.
+  const adressesConnues = connues.map(({ adresse }) => adresse);
+  const badgeuses = trouvees.filter((badgeuse) => badgeuse.statut !== "muette" || !adressesConnues.includes(badgeuse.adresse));
 
   const rechercher = () => {
     setErreur(undefined);
@@ -41,46 +44,47 @@ export function GestionBadgeuses({ rechercheImpossible, panneaux }: { rechercheI
   const mettreAJour = (etat: EtatBadgeuse) => setBadgeuses((actuelles) => trierBadgeuses(fusionnerBadgeuse(actuelles, etat)));
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <section aria-labelledby="titre-liste" className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-col gap-3 rounded-lg border border-bordure bg-surface p-4 shadow-carte sm:flex-row sm:items-center sm:justify-between sm:p-5">
-          <div className="flex flex-col gap-1">
-            <h2 id="titre-liste" className="text-lg font-semibold text-marine">
-              {textes.liste.titre}
-            </h2>
-            <p className="text-sm text-texte-secondaire" aria-live="polite">
-              {enCours ? textes.recherche.enCours : derniere ? `${textes.recherche.resultat(badgeuses.length)} ${textes.recherche.derniere(formaterHeure(derniere))}` : textes.vide.avant}
-            </p>
-          </div>
-          <Bouton onClick={rechercher} disabled={enCours || rechercheImpossible} className="w-full sm:w-auto">
-            {enCours ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Radar className="size-4" aria-hidden="true" />}
-            {derniere ? textes.recherche.relancer : textes.recherche.bouton}
+    <>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <EnTetePage titre={textes.titrePage} />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+          <p className="text-sm tabular-nums text-texte-secondaire" aria-live="polite">
+            {enCours ? textes.recherche.enCours : derniere && `${textes.recherche.resultat(trouvees.length)} ${textes.recherche.derniere(formaterHeure(derniere))}`}
+          </p>
+          <Bouton onClick={rechercher} disabled={enCours || rechercheImpossible}>
+            {enCours ? <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Radar className="size-5" aria-hidden="true" />}
+            {textes.recherche.bouton}
           </Bouton>
         </div>
+      </div>
+      <MessageErreur message={rechercheImpossible ? textes.recherche.impossible : erreur} className="rounded-lg border border-erreur/30 bg-erreur/5 p-3 text-base" />
 
-        <MessageErreur message={erreur} className="rounded-lg border border-erreur/30 bg-erreur/5 p-3 text-base" />
+      {connues.length > 0 && <TableauBadgeuses badgeuses={connues} />}
 
-        {enCours && badgeuses.length === 0 ? (
-          <EtatRecherche />
-        ) : badgeuses.length > 0 ? (
+      {badgeuses.length > 0 && (
+        <section aria-labelledby="titre-detectees" className="flex flex-col gap-4">
+          <h2 id="titre-detectees" className="text-lg font-semibold text-marine">
+            {textes.liste.titre}
+          </h2>
           <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2" aria-busy={enCours}>
             {badgeuses.map((badgeuse) => (
               <CarteBadgeuse key={badgeuse.adresse} badgeuse={badgeuse} surMiseAJour={mettreAJour} />
             ))}
           </ul>
-        ) : (
-          <>
-            <EtatVide apresRecherche={derniere !== null} />
-            <ExempleBadgeuse />
-          </>
-        )}
-      </section>
+        </section>
+      )}
+      {connues.length === 0 && badgeuses.length === 0 && <AucuneBadgeuse enCours={enCours} apresRecherche={derniere !== null} />}
+    </>
+  );
+}
 
-      <aside className="flex flex-col gap-4">
-        {panneaux}
-        <FormulaireAdresseBadgeuse surTrouvee={mettreAJour} />
-      </aside>
-    </div>
+function AucuneBadgeuse({ enCours, apresRecherche }: { enCours: boolean; apresRecherche: boolean }) {
+  if (enCours) return <EtatRecherche />;
+  return (
+    <>
+      <EtatVide apresRecherche={apresRecherche} />
+      <ExempleBadgeuse />
+    </>
   );
 }
 

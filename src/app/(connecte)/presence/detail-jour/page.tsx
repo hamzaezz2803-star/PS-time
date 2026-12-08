@@ -4,17 +4,15 @@ import { UserRoundSearch } from "lucide-react";
 import { z } from "zod";
 import { BarreSelection } from "@/components/detail-jour/barre-selection";
 import { CarteEvenementsJour } from "@/components/absences/carte-evenements-jour";
-import { CarteHoraire, CartePointages, EnTeteEmploye } from "@/components/detail-jour/cartes-jour";
+import { CartePointages } from "@/components/detail-jour/carte-pointages";
+import { EnTeteEmploye } from "@/components/detail-jour/cartes-jour";
 import { CompteursJour } from "@/components/detail-jour/compteurs-jour";
-import { HistoriqueCompteurs } from "@/components/detail-jour/historique-compteurs";
 import { NavigationDetail, ZoneDetail, type SelectionDetail } from "@/components/detail-jour/navigation-detail";
 import { Chargement } from "@/components/ui/chargement";
 import { EnTetePage } from "@/components/ui/en-tete-page";
 import { MessageErreur } from "@/components/ui/message-erreur";
-import { DUREES_HISTORIQUE } from "@/lib/constantes";
 import { formaterJour } from "@/lib/formats";
 import { aujourdhuiLocal } from "@/lib/donnees/compteurs-calcul";
-import { listerDepartements } from "@/lib/donnees/departements";
 import { chargerDetailJour } from "@/lib/donnees/detail-jour";
 import { listerEmployesSelection } from "@/lib/donnees/groupes";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
@@ -29,11 +27,9 @@ type ParametresRecherche = Promise<Record<string, string | string[] | undefined>
 function lireSelection(parametres: Record<string, string | string[] | undefined>, aujourdhui: string): SelectionDetail {
   const texte = (nom: string) => (typeof parametres[nom] === "string" ? (parametres[nom] as string) : "");
   const employe = z.uuid().safeParse(texte("employe"));
-  const jours = Number(texte("jours"));
   return {
     employe: employe.success ? employe.data : null,
     date: /^\d{4}-\d{2}-\d{2}$/.test(texte("date")) ? texte("date") : aujourdhui,
-    jours: (DUREES_HISTORIQUE as readonly number[]).includes(jours) ? jours : DUREES_HISTORIQUE[0],
   };
 }
 
@@ -54,11 +50,11 @@ async function ContenuDetailJour({ searchParams }: { searchParams: ParametresRec
 
   const aujourdhui = aujourdhuiLocal();
   const selection = lireSelection(await searchParams, aujourdhui);
-  const [employes, departements] = await Promise.all([listerEmployesSelection(), listerDepartements()]);
+  const employes = await listerEmployesSelection();
 
   return (
     <NavigationDetail selection={selection}>
-      <BarreSelection employes={employes} departements={departements} aujourdhui={aujourdhui} />
+      <BarreSelection employes={employes} aujourdhui={aujourdhui} />
       <ZoneDetail>
         {selection.employe ? (
           <Detail selection={{ ...selection, employe: selection.employe }} peutCorriger={peutAcceder(utilisateur, "pointages_manuels")} />
@@ -86,7 +82,7 @@ function AucunEmploye() {
 async function Detail({ selection, peutCorriger }: { selection: SelectionDetail & { employe: string }; peutCorriger: boolean }) {
   let resultat;
   try {
-    resultat = await chargerDetailJour(selection.employe, selection.date, selection.jours);
+    resultat = await chargerDetailJour(selection.employe, selection.date);
   } catch (erreur) {
     console.error("Échec du chargement du détail jour", { type: erreur instanceof Error ? erreur.name : "inconnu" });
     return <MessageErreur message={textes.echec} className="text-base" />;
@@ -98,15 +94,12 @@ async function Detail({ selection, peutCorriger }: { selection: SelectionDetail 
     <>
       <EnTeteEmploye detail={detail} />
       {detail.evenements.length > 0 && <CarteEvenementsJour evenements={detail.evenements} />}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <CarteHoraire horaire={detail.horaire} />
-        <CartePointages
-          pointages={detail.pointages}
-          correction={peutCorriger ? { employeId: detail.employe.id, date: detail.date, libelleJour: textes.pointages.pourLe(detail.employe.nomComplet, formaterJour(detail.date)) } : undefined}
-        />
-      </div>
+      <CartePointages
+        pointages={detail.pointages}
+        horaire={detail.horaire}
+        correction={peutCorriger ? { employeId: detail.employe.id, date: detail.date, libelleJour: textes.pointages.pourLe(detail.employe.nomComplet, formaterJour(detail.date)) } : undefined}
+      />
       <CompteursJour detail={detail} />
-      <HistoriqueCompteurs detail={detail} />
     </>
   );
 }

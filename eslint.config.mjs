@@ -9,6 +9,9 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    // Installateur Windows : archives et paquet construit (code généré).
+    "installateur/sortie/**",
+    "installateur/telechargements/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

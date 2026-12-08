@@ -32,7 +32,7 @@ export function CarteChoix({ nom, valeur, estChoisi, onChoisir, libelle, detail,
           <span className="text-sm text-texte-secondaire">{detail}</span>
         </span>
         {estChoisi && (
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primaire text-white">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primaire text-sur-couleur">
             <Check className="size-4" aria-hidden="true" />
           </span>
         )}

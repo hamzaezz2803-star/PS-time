@@ -77,18 +77,16 @@ function ChoixDroits({ valeurInitiale }: { valeurInitiale: string }) {
 }
 
 /**
- * Connexion de l'employé autorisé : identifiant et mot de passe provisoire = matricule ; en
- * modification, état du compte et remise du matricule comme mot de passe.
+ * Compte de l'employé autorisé : identifiant et mot de passe provisoire = matricule ; en
+ * modification, état du compte et remise du matricule comme mot de passe. Sans titre
+ * « Connexion de l'employé » (retiré à la réunion du 01/12/2026).
  */
 function CompteEmploye({ estModification, compte }: { estModification: boolean; compte: EmployeDetail["compte"] }) {
   return (
     <section className="flex flex-col gap-2 rounded-lg border border-bordure bg-fond p-4">
-      <h3 className="flex items-center gap-2 text-base font-semibold text-marine">
-        <KeyRound className="size-5 text-primaire" aria-hidden="true" />
-        {textes.compte}
-      </h3>
       {compte ? (
-        <p className="text-sm font-medium text-texte">
+        <p className="flex flex-wrap items-center gap-x-2 text-sm font-medium text-texte">
+          <KeyRound className="size-4 shrink-0 text-primaire" aria-hidden="true" />
           {textes.compteActif(compte.identifiant)}
           {compte.motDePasseProvisoire && <span className="font-normal text-texte-secondaire"> · {textes.compteProvisoire}</span>}
         </p>

@@ -59,7 +59,16 @@ export const TEXTES_PRESENCE = {
       nombreJours: (n: number) => (n <= 1 ? `${n} jour` : `${n} jours`),
       typesEvenement: { absence: "Absence", presence: "Présence" },
       taux: "Taux de présence par jour",
-      derniers: { titre: "Derniers pointages", vide: "Aucun pointage aujourd'hui pour l'instant.", echec: "Impossible de charger les derniers pointages." },
+      anomalies: {
+        titre: "Anomalies à corriger",
+        total: (n: number) => (n <= 1 ? `${n} anomalie` : `${n} anomalies`),
+        affichees: (n: number, total: number) => `${n} plus récentes sur ${total}`,
+        vide: "Aucune anomalie sur la période.",
+        types: { absence: "Absence non justifiée", retard: "Retard", sortie_manquante: "Sortie manquante" },
+        retardDe: (duree: string) => `Retard de ${duree}`,
+        corriger: (nom: string, jour: string) => `Corriger : ${nom}, ${jour}`,
+      },
+      derniers: { titre: "Derniers pointages", vide: "Aucun pointage aujourd'hui pour l'instant.", videe: "Aucun nouveau pointage depuis que la liste a été vidée.", vider: "Vider", toutAfficher: "Tout afficher", echec: "Impossible de charger les derniers pointages." },
       indicateurs: {
         presents: "Présents par jour",
         presentsNom: "Présents",

@@ -5,6 +5,7 @@ import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import { TEXTES_SITES } from "@/lib/textes/sites";
 import type { EmployeDetail } from "@/types";
 import { AvatarEmploye } from "./avatar-employe";
+import { EnrolementDoigts } from "./enrolement-doigts";
 import { nomDoigt } from "./nom-doigt";
 
 const { formulaire: textes, details, liste, acces } = TEXTES_PERSONNES;
@@ -50,7 +51,7 @@ export function FicheEmploye({ employe }: { employe: EmployeDetail }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-4 rounded-xl border border-bordure bg-fond/60 p-4">
-        <AvatarEmploye id={employe.id} nomComplet={`${employe.prenom} ${employe.nom}`} photoModifieeLe={employe.photoModifieeLe} taille="grande" />
+        <AvatarEmploye nomComplet={`${employe.prenom} ${employe.nom}`} taille="grande" />
         <div className="min-w-0">
           <p className="truncate text-lg font-semibold text-marine">{`${employe.prenom} ${employe.nom}`}</p>
           <p className="truncate text-sm text-texte-secondaire">{[employe.poste, employe.departement].filter(Boolean).join(" · ")}</p>
@@ -85,6 +86,10 @@ export function FicheEmploye({ employe }: { employe: EmployeDetail }) {
       <Section titre={textes.ongletBiometrie}>
         <Element libelle={acces.empreintes} valeur={employe.acces.doigts.length > 0 ? employe.acces.doigts.map(nomDoigt).join(", ") : null} />
       </Section>
+      <section className="flex flex-col gap-3">
+        <h3 className="text-base font-semibold text-marine">{acces.enrolement.titre}</h3>
+        <EnrolementDoigts employeId={employe.id} doigts={employe.acces.doigts} />
+      </section>
       <section className="flex flex-col gap-3">
         <h3 className="text-base font-semibold text-marine">{textes.ongletInformations}</h3>
         {employe.informations.length === 0 ? (
