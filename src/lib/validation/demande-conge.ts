@@ -28,7 +28,8 @@ const schemaDecision = z
   .object({
     id: z.uuid(),
     decision: z.enum(DECISIONS_VALIDATION),
-    motif: texteFacultatif.pipe(z.string().max(LONGUEUR_MAX_MOTIF_REFUS, { error: erreurs.motifTropLong(LONGUEUR_MAX_MOTIF_REFUS) }).nullable()),
+    // « Accorder » envoie un motif vide (null) : ramené à un texte vide avant le nettoyage.
+    motif: z.string().nullish().transform((motif) => motif ?? "").pipe(texteFacultatif).pipe(z.string().max(LONGUEUR_MAX_MOTIF_REFUS, { error: erreurs.motifTropLong(LONGUEUR_MAX_MOTIF_REFUS) }).nullable()),
   })
   .refine((saisie) => saisie.decision !== "refusee" || saisie.motif !== null, { path: ["motif"], error: erreurs.motifVide });
 
@@ -38,5 +39,8 @@ export type DonneesDecision = z.infer<typeof schemaDecision>;
 export function validerDecision(entree: unknown): { ok: true; donnees: DonneesDecision } | { ok: false; erreur: string } {
   const analyse = schemaDecision.safeParse(entree);
   if (analyse.success) return { ok: true, donnees: analyse.data };
-  return { ok: false, erreur: premieresErreurs(analyse.error).motif ?? erreurs.donnees };
+  // Seuls nos messages sur le motif sont montrés ; toute autre erreur reste générique (jamais un message technique).
+  const motif = premieresErreurs(analyse.error).motif;
+  const estMessageConnu = motif === erreurs.motifVide || motif === erreurs.motifTropLong(LONGUEUR_MAX_MOTIF_REFUS);
+  return { ok: false, erreur: estMessageConnu ? motif : erreurs.donnees };
 }
