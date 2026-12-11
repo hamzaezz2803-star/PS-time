@@ -30,8 +30,9 @@ export type JourPlanning = ResumeJour & {
 
 /** Anomalies d'une journée : seulement pour un jour passé (aujourd'hui n'est pas terminé), sauf le retard. */
 export function anomaliesDuJour(journee: JourService, resume: ResumeJour, aujourdhui: string): Anomalie[] {
-  // Journée justifiée par un événement affecté depuis le Planning : plus aucune anomalie.
-  if (journee.jour > aujourdhui || resume.evenement?.justification) return [];
+  // Journée expliquée par un événement en journée entière (saisi ou affecté depuis le Planning,
+  // retenu ou non validé) : plus aucune anomalie (demande du responsable du 11/12/2026).
+  if (journee.jour > aujourdhui || resume.evenement || resume.nonValides.length > 0) return [];
   const anomalies: Anomalie[] = [];
   const estPasse = journee.jour < aujourdhui;
   const estBadge = journee.horaire?.estBadge === true;

@@ -31,10 +31,11 @@ describe("jourDePlanning", () => {
     assert.deepEqual(justifiee.evenement, { code: "MIS", nom: "Mission", type: "presence", effet: "presence_distance", justification: "j1" });
     assert.equal(justifiee.travailleMinutes, 480);
     assert.equal(totaliser([justifiee]).travailleMinutes, 480);
-    // La même mission saisie autrement ne passe pas devant le pointage : l'anomalie reste.
-    const saisieOrdinaire = jourDePlanning(journee("2026-11-17", [480]), [MISSION], new Set(), AUJOURDHUI);
+    // La même mission saisie dans Saisie des événements ne passe pas devant le pointage (non validée),
+    // mais elle explique la journée : plus d'anomalie, ni retard ni sortie (demande du 11/12/2026).
+    const saisieOrdinaire = jourDePlanning(journee("2026-11-17", [500]), [MISSION], new Set(), AUJOURDHUI);
     assert.equal(saisieOrdinaire.evenement, null);
-    assert.deepEqual(saisieOrdinaire.anomalies, ["sortie_manquante"]);
+    assert.deepEqual(saisieOrdinaire.anomalies, []);
   });
   it("une absence justifiée depuis le Planning efface l'étoile d'absence et ne compte rien de réalisé", () => {
     const conge = jourDePlanning(journee("2026-11-17", []), [{ ...CONGE, debut: "2026-11-17", fin: "2026-11-17", estJustification: true, saisieId: "j2" }], new Set(), AUJOURDHUI);

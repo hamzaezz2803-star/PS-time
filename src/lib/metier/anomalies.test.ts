@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { compterAnomalies, lignesAnomalies, type EmployeAnomalies } from "./anomalies.ts";
+import { compterAnomalies, lignesAnomalies, regrouperParEmploye, type EmployeAnomalies } from "./anomalies.ts";
 
 const AUJOURDHUI = "2026-11-25";
 const HORAIRE = { debutPrevu: 480, finPrevue: 1020, dureePrevue: 480, estBadge: true };
@@ -41,6 +41,25 @@ describe("lignesAnomalies", () => {
 
   it("ignore les jours hors de la période d'emploi", () => {
     assert.deepEqual(lignesAnomalies([employe("Nadia Alaoui", [journee("2026-11-23", [])], { debutEmploi: "2026-11-24" })], AUJOURDHUI), []);
+  });
+
+  it("ne signale ni retard ni sortie manquante quand un événement saisi couvre la journée", () => {
+    const formation = { code: "FOR", nom: "Formation", type: "presence" as const, priorite: 10, neutralisePointage: false, debut: "2026-11-24", fin: "2026-11-24" };
+    assert.deepEqual(lignesAnomalies([employe("Karim Benali", [journee("2026-11-24", [500])], { evenements: [formation] })], AUJOURDHUI), []);
+  });
+
+  it("regroupe par employé, l'anomalie la plus récente d'abord", () => {
+    const lignes = lignesAnomalies(
+      [employe("Adil Naciri", [journee("2026-11-20", []), journee("2026-11-23", [])]), { ...employe("Salma Idrissi", [journee("2026-11-24", [])]), id: "salma" }],
+      AUJOURDHUI,
+    );
+    assert.deepEqual(
+      regrouperParEmploye(lignes).map((groupe) => [groupe.nomComplet, groupe.lignes.map((ligne) => ligne.jour)]),
+      [
+        ["Salma Idrissi", ["2026-11-24"]],
+        ["Adil Naciri", ["2026-11-23", "2026-11-20"]],
+      ],
+    );
   });
 
   it("compte chaque sorte d'anomalie", () => {

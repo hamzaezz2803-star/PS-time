@@ -47,6 +47,23 @@ export function lignesAnomalies(employes: readonly EmployeAnomalies[], aujourdhu
   return lignes.sort((a, b) => b.jour.localeCompare(a.jour) || a.nomComplet.localeCompare(b.nomComplet, "fr") || RANG[a.anomalie] - RANG[b.anomalie]);
 }
 
+/** Anomalies d'un même employé (une ligne dépliable dans le tableau de bord). */
+export type AnomaliesEmploye = Pick<LigneAnomalie, "employeId" | "nomComplet" | "matricule" | "departement"> & { lignes: LigneAnomalie[] };
+
+/**
+ * Regroupe les anomalies par employé, dans l'ordre des lignes reçues (déjà triées) : l'employé
+ * dont l'anomalie est la plus récente vient d'abord.
+ */
+export function regrouperParEmploye(lignes: readonly LigneAnomalie[]): AnomaliesEmploye[] {
+  const groupes = new Map<string, AnomaliesEmploye>();
+  for (const ligne of lignes) {
+    const groupe = groupes.get(ligne.employeId);
+    if (groupe) groupe.lignes.push(ligne);
+    else groupes.set(ligne.employeId, { employeId: ligne.employeId, nomComplet: ligne.nomComplet, matricule: ligne.matricule, departement: ligne.departement, lignes: [ligne] });
+  }
+  return [...groupes.values()];
+}
+
 /** Nombre d'anomalies de chaque sorte (résumé au-dessus de la liste). */
 export function compterAnomalies(lignes: readonly LigneAnomalie[]): Record<Anomalie, number> {
   const totaux: Record<Anomalie, number> = { absence: 0, retard: 0, sortie_manquante: 0 };

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-const STYLE_LIEN_PAGE =
+export const STYLE_LIEN_PAGE =
   "inline-flex min-h-11 items-center gap-1 rounded-lg border border-bordure-champ bg-surface px-3 text-sm font-semibold text-texte hover:bg-ciel focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaire lg:min-h-10";
 
 export type TextesPagination = { pagination: string; precedente: string; suivante: string; page: (page: number, total: number) => string };
