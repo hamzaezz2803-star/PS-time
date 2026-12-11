@@ -204,6 +204,20 @@
       "when": 1796730757249,
       "tag": "0028_evenements_religieux_exemples",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796984022213,
+      "tag": "0029_evenements_description",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796984029953,
+      "tag": "0030_evenements_sans_religieux",
+      "breakpoints": true
     }
   ]
 }
