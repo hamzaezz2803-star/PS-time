@@ -8,6 +8,7 @@ import { caseSaisie, useFormulaireListe, valeurSaisie, type EtatFormulaireListe 
 import { CaseACocher } from "@/components/ui/case-a-cocher";
 import { ChampFormulaire } from "@/components/ui/champ-formulaire";
 import { ChampSelection } from "@/components/ui/champ-selection";
+import { ChampZoneTexte } from "@/components/ui/champ-zone-texte";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { PiedFormulaire } from "@/components/ui/pied-formulaire";
 import { LONGUEUR_MAX_DESCRIPTION_COMPTEUR, REMISES_CUMUL } from "@/lib/constantes";
@@ -104,11 +105,7 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
           </p>
         )}
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor="description" className="text-sm font-medium text-texte">{textes.description}</label>
-          <textarea id="description" name="description" rows={2} maxLength={LONGUEUR_MAX_DESCRIPTION_COMPTEUR} defaultValue={valeurSaisie(etat, "description", compteur?.description ?? "")} aria-invalid={erreurs?.description ? true : undefined} className="w-full rounded-lg border border-bordure-champ bg-surface px-3.5 py-2.5 text-base text-texte focus-visible:border-primaire focus-visible:outline-2 focus-visible:outline-primaire" />
-          <MessageErreur message={erreurs?.description} />
-        </div>
+        <ChampZoneTexte nom="description" libelle={textes.description} defaultValue={valeurSaisie(etat, "description", compteur?.description ?? "")} maxLength={LONGUEUR_MAX_DESCRIPTION_COMPTEUR} erreur={erreurs?.description} />
         <div className="flex flex-col gap-1">
           <CaseACocher nom="estActif" libelle={textes.estActif} defaultChecked={caseSaisie(etat, "estActif", compteur?.estActif ?? true)} aria-invalid={erreurs?.estActif ? true : undefined} />
           <MessageErreur message={erreurs?.estActif} />

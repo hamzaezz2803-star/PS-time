@@ -27,6 +27,10 @@ async function ContenuConsultation({ searchParams }: { searchParams: ParametresR
   const parametres = await searchParams;
   // Le filtre par jour appartient à la saisie : ici, seulement l'employé et la période.
   const recherche = { ...lireRechercheAbsences(parametres), jour: null };
+  // Aucune liste tant qu'aucun employé n'est cherché (demande du responsable du 11/12/2026).
+  if (recherche.employe === "") {
+    return <ListeAbsences absences={[]} total={0} page={1} nombrePages={1} recherche={recherche} chemin={CHEMIN_CONSULTATION_EVENEMENTS} lectureSeule attendEmploye />;
+  }
   const total = await compterAbsences(recherche);
   const nombrePages = Math.max(1, Math.ceil(total / ABSENCES_PAR_PAGE));
   const page = lirePage(parametres.page, nombrePages);

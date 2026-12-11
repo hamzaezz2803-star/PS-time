@@ -12,6 +12,7 @@ export const TEXTES_ABSENCES = {
   nouveau: "Nouvel événement",
   vide: "Aucun événement saisi pour l'instant.",
   videAction: "Cliquez sur « Nouvel événement » pour indiquer un congé, une maladie, une formation...",
+  choisirEmploye: "Choisissez un employé pour voir ses événements.",
   aucunResultat: "Aucune saisie ne correspond à ces critères.",
   aucunEvenement: "Aucun événement disponible. Créez d'abord les motifs dans Administration > Paramétrage > Événements.",
   colonnes: {
@@ -55,7 +56,6 @@ export const TEXTES_ABSENCES = {
   choisirDepartement: "Choisir un département...",
   employesConcernes: (n: number) => (n === 0 ? "Aucun employé concerné." : n === 1 ? "1 employé concerné :" : `${n} employés concernés :`),
   employeConcerne: "Employé",
-  tousLesEmployes: "Événement religieux : tous les employés en poste",
   sectionEmployes: "Employés concernés",
   sectionEvenement: "Événement et période",
   rechercher: pointages.rechercher,

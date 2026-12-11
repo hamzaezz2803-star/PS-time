@@ -377,6 +377,8 @@ export const CHEMIN_COMPTEURS = "/presence/compteurs";
 export const LIMITE_COMPTEURS = 500;
 export const LONGUEUR_MAX_LIBELLE_COMPTEUR = 100;
 export const LONGUEUR_MAX_DESCRIPTION_COMPTEUR = 500;
+/** Description d'un événement (Paramétrage > Événements). */
+export const LONGUEUR_MAX_DESCRIPTION_EVENEMENT = 500;
 /**
  * Pack standard des compteurs (d'après la « Description des compteurs du Pack-Easy » de Gestor) :
  * inséré désactivé à l'installation par la migration 0007. Familles pour le regroupement à l'écran.

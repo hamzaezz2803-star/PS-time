@@ -24,7 +24,7 @@ export async function listerEvenements(): Promise<Evenement[]> {
       dureeMinutes: evenements.dureeMinutes,
       estPrioritaireSurPointages: evenements.estPrioritaireSurPointages,
       estSoumisDroits: evenements.estSoumisDroits,
-      estReligieux: evenements.estReligieux,
+      description: evenements.description,
       estVisiblePlanning: evenements.estVisiblePlanning,
       priorite: evenements.priorite,
       codePaie: evenements.codePaie,

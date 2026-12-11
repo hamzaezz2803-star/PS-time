@@ -34,13 +34,10 @@ export function EvenementEtPeriode({
   etat,
   evenements,
   initial,
-  onChangerEvenement,
 }: {
   etat: EtatFormulaireListe;
   evenements: EvenementSaisissable[];
   initial: ValeursEvenement;
-  /** Prévient le formulaire du choix (un événement religieux vaut pour tous les employés). */
-  onChangerEvenement?: (evenementId: string) => void;
 }) {
   const erreurs = etat.erreursChamps;
   const valeur = (nom: keyof ValeursEvenement) => valeurSaisie(etat, nom, initial[nom] ?? "");
@@ -59,10 +56,7 @@ export function EvenementEtPeriode({
         optionVide={textes.choisirEvenement}
         // Non contrôlé : React vide le formulaire après l'envoi ; la valeur par défaut, elle, est gardée.
         defaultValue={evenementId}
-        onChange={(evenement) => {
-          setEvenementId(evenement.target.value);
-          onChangerEvenement?.(evenement.target.value);
-        }}
+        onChange={(evenement) => setEvenementId(evenement.target.value)}
         erreur={erreurs?.evenementId}
         required
       />

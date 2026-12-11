@@ -76,7 +76,7 @@ export async function compterAbsences(recherche: RechercheAbsences): Promise<num
 /** Événements proposés dans la saisie : ceux affichés dans le planning seulement. */
 export async function listerEvenementsSaisissables(): Promise<EvenementSaisissable[]> {
   const lignes = await obtenirBase()
-    .select({ id: evenements.id, code: evenements.code, nom: evenements.nom, uniteSaisie: evenements.uniteSaisie, estReligieux: evenements.estReligieux })
+    .select({ id: evenements.id, code: evenements.code, nom: evenements.nom, uniteSaisie: evenements.uniteSaisie })
     .from(evenements)
     .where(eq(evenements.estVisiblePlanning, true))
     .orderBy(asc(evenements.code));
@@ -98,26 +98,18 @@ export async function enregistrerAbsences(donneesRecues: DonneesAbsences, saisiP
   const { saisie } = donneesRecues;
   return obtenirBase().transaction(async (transaction) => {
     const [evenement] = await transaction
-      .select({ nom: evenements.nom, uniteSaisie: evenements.uniteSaisie, estVisiblePlanning: evenements.estVisiblePlanning, estReligieux: evenements.estReligieux })
+      .select({ nom: evenements.nom, uniteSaisie: evenements.uniteSaisie, estVisiblePlanning: evenements.estVisiblePlanning })
       .from(evenements)
       .where(eq(evenements.id, donneesRecues.evenementId));
     if (!evenement || !evenement.estVisiblePlanning) return { ok: false, erreur: "evenement" };
     if (saisie.debutMinutes !== null && evenement.uniteSaisie !== "heures") return { ok: false, erreur: "pas_en_heures" };
-    // « Tous les employés » n'est permis que pour un événement religieux, qui vaut toujours pour tous.
-    if (donneesRecues.tous && !evenement.estReligieux) return { ok: false, erreur: "employe" };
-
-    // Événement religieux : tous les employés en poste sur la période, quelle que soit la liste envoyée.
     const concernes = await transaction
       .select({ id: employes.id, prenom: employes.prenom, nom: employes.nom })
       .from(employes)
-      .where(
-        evenement.estReligieux
-          ? and(or(isNull(employes.dateFinEmploi), gte(employes.dateFinEmploi, saisie.debut)), or(isNull(employes.dateDebutEmploi), lte(employes.dateDebutEmploi, saisie.fin)))
-          : inArray(employes.id, donneesRecues.employeIds),
-      )
+      .where(inArray(employes.id, donneesRecues.employeIds))
       .for("update");
-    if (concernes.length === 0 || (!evenement.estReligieux && concernes.length !== donneesRecues.employeIds.length)) return { ok: false, erreur: "employe" };
-    const donnees = { ...donneesRecues, employeIds: concernes.map((employe) => employe.id) };
+    if (concernes.length === 0 || concernes.length !== donneesRecues.employeIds.length) return { ok: false, erreur: "employe" };
+    const donnees = donneesRecues;
 
     const existantes = await transaction
       .select({
