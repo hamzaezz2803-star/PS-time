@@ -11,6 +11,7 @@ import type { AbsenceListe, EvenementDuJour, EvenementSaisissable } from "@/type
 import { obtenirBase } from "./base";
 import { employesAuSoldeInsuffisant } from "./droits-conges-soldes";
 import { departements, employes, evenements, evenementsEmployes, photosEmployes, utilisateurs } from "./schema";
+import type { Transaction } from "./utilisateurs";
 
 const typeEvenement = (type: string): "absence" | "presence" => (type === "presence" ? "presence" : "absence");
 
@@ -84,7 +85,7 @@ export async function listerEvenementsSaisissables(): Promise<EvenementSaisissab
 }
 
 export type ResultatEnregistrement =
-  | { ok: true; nombre: number; evenementNom: string }
+  | { ok: true; nombre: number; evenementNom: string; ids: string[] }
   | { ok: false; erreur: "evenement" | "pas_en_heures" | "employe" }
   | { ok: false; erreur: "chevauchement" | "solde_insuffisant"; noms: string[] };
 
@@ -95,57 +96,60 @@ export type ResultatEnregistrement =
  * (affiché dans le planning, saisie en heures) sont revérifiées ici.
  */
 export async function enregistrerAbsences(donneesRecues: DonneesAbsences, saisiPar: string): Promise<ResultatEnregistrement> {
+  return obtenirBase().transaction((transaction) => enregistrerAbsencesDans(transaction, donneesRecues, saisiPar));
+}
+
+/** Même saisie, dans une transaction déjà ouverte (validation finale d'une demande de congé). */
+export async function enregistrerAbsencesDans(transaction: Transaction, donneesRecues: DonneesAbsences, saisiPar: string): Promise<ResultatEnregistrement> {
   const { saisie } = donneesRecues;
-  return obtenirBase().transaction(async (transaction) => {
-    const [evenement] = await transaction
-      .select({ nom: evenements.nom, uniteSaisie: evenements.uniteSaisie, estVisiblePlanning: evenements.estVisiblePlanning })
-      .from(evenements)
-      .where(eq(evenements.id, donneesRecues.evenementId));
-    if (!evenement || !evenement.estVisiblePlanning) return { ok: false, erreur: "evenement" };
-    if (saisie.debutMinutes !== null && evenement.uniteSaisie !== "heures") return { ok: false, erreur: "pas_en_heures" };
-    const concernes = await transaction
-      .select({ id: employes.id, prenom: employes.prenom, nom: employes.nom })
-      .from(employes)
-      .where(inArray(employes.id, donneesRecues.employeIds))
-      .for("update");
-    if (concernes.length === 0 || concernes.length !== donneesRecues.employeIds.length) return { ok: false, erreur: "employe" };
-    const donnees = donneesRecues;
+  const [evenement] = await transaction
+    .select({ nom: evenements.nom, uniteSaisie: evenements.uniteSaisie, estVisiblePlanning: evenements.estVisiblePlanning })
+    .from(evenements)
+    .where(eq(evenements.id, donneesRecues.evenementId));
+  if (!evenement || !evenement.estVisiblePlanning) return { ok: false, erreur: "evenement" };
+  if (saisie.debutMinutes !== null && evenement.uniteSaisie !== "heures") return { ok: false, erreur: "pas_en_heures" };
+  const concernes = await transaction
+    .select({ id: employes.id, prenom: employes.prenom, nom: employes.nom })
+    .from(employes)
+    .where(inArray(employes.id, donneesRecues.employeIds))
+    .for("update");
+  if (concernes.length === 0 || concernes.length !== donneesRecues.employeIds.length) return { ok: false, erreur: "employe" };
+  const donnees = donneesRecues;
 
-    const existantes = await transaction
-      .select({
-        employeId: evenementsEmployes.employeId,
-        debut: evenementsEmployes.dateDebut,
-        fin: evenementsEmployes.dateFin,
-        debutMinutes: evenementsEmployes.debutMinutes,
-        finMinutes: evenementsEmployes.finMinutes,
-      })
-      .from(evenementsEmployes)
-      .where(and(inArray(evenementsEmployes.employeId, donnees.employeIds), eq(evenementsEmployes.evenementId, donnees.evenementId), lte(evenementsEmployes.dateDebut, saisie.fin), gte(evenementsEmployes.dateFin, saisie.debut)));
-    const enConflit = new Set(existantes.filter((existante) => saisiesSeChevauchent(existante, saisie)).map((existante) => existante.employeId));
-    if (enConflit.size > 0) {
-      return { ok: false, erreur: "chevauchement", noms: concernes.filter((employe) => enConflit.has(employe.id)).map((employe) => `${employe.prenom} ${employe.nom}`) };
-    }
-    // Droit aux congés « bloquant » : l'absence ne doit pas rendre le solde négatif.
-    const soldeInsuffisant = new Set(await employesAuSoldeInsuffisant(donnees.employeIds, donnees.evenementId, saisie, jourDansFuseau(new Date(), FUSEAU_HORAIRE)));
-    if (soldeInsuffisant.size > 0) {
-      return { ok: false, erreur: "solde_insuffisant", noms: concernes.filter((employe) => soldeInsuffisant.has(employe.id)).map((employe) => `${employe.prenom} ${employe.nom}`) };
-    }
+  const existantes = await transaction
+    .select({
+      employeId: evenementsEmployes.employeId,
+      debut: evenementsEmployes.dateDebut,
+      fin: evenementsEmployes.dateFin,
+      debutMinutes: evenementsEmployes.debutMinutes,
+      finMinutes: evenementsEmployes.finMinutes,
+    })
+    .from(evenementsEmployes)
+    .where(and(inArray(evenementsEmployes.employeId, donnees.employeIds), eq(evenementsEmployes.evenementId, donnees.evenementId), lte(evenementsEmployes.dateDebut, saisie.fin), gte(evenementsEmployes.dateFin, saisie.debut)));
+  const enConflit = new Set(existantes.filter((existante) => saisiesSeChevauchent(existante, saisie)).map((existante) => existante.employeId));
+  if (enConflit.size > 0) {
+    return { ok: false, erreur: "chevauchement", noms: concernes.filter((employe) => enConflit.has(employe.id)).map((employe) => `${employe.prenom} ${employe.nom}`) };
+  }
+  // Droit aux congés « bloquant » : l'absence ne doit pas rendre le solde négatif.
+  const soldeInsuffisant = new Set(await employesAuSoldeInsuffisant(donnees.employeIds, donnees.evenementId, saisie, jourDansFuseau(new Date(), FUSEAU_HORAIRE)));
+  if (soldeInsuffisant.size > 0) {
+    return { ok: false, erreur: "solde_insuffisant", noms: concernes.filter((employe) => soldeInsuffisant.has(employe.id)).map((employe) => `${employe.prenom} ${employe.nom}`) };
+  }
 
-    await transaction.insert(evenementsEmployes).values(
-      donnees.employeIds.map((employeId) => ({
-        id: crypto.randomUUID(),
-        employeId,
-        evenementId: donnees.evenementId,
-        dateDebut: saisie.debut,
-        dateFin: saisie.fin,
-        debutMinutes: saisie.debutMinutes,
-        finMinutes: saisie.finMinutes,
-        remarque: donnees.remarque,
-        saisiPar,
-      })),
-    );
-    return { ok: true, nombre: donnees.employeIds.length, evenementNom: evenement.nom };
-  });
+  const inserees = await transaction.insert(evenementsEmployes).values(
+    donnees.employeIds.map((employeId) => ({
+      id: crypto.randomUUID(),
+      employeId,
+      evenementId: donnees.evenementId,
+      dateDebut: saisie.debut,
+      dateFin: saisie.fin,
+      debutMinutes: saisie.debutMinutes,
+      finMinutes: saisie.finMinutes,
+      remarque: donnees.remarque,
+      saisiPar,
+    })),
+  ).returning({ id: evenementsEmployes.id });
+  return { ok: true, nombre: donnees.employeIds.length, evenementNom: evenement.nom, ids: inserees.map(({ id }) => id) };
 }
 
 export type ResultatModification =

@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, count, eq, gt, gte, isNotNull, isNull, max, sql } from "drizzle-orm";
 import { FUSEAU_HORAIRE, MODULES_HISTORIQUE, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
+import { estEnLigne } from "@/lib/metier/en-ligne";
 import { estModuleHistorique, type ModuleHistorique } from "@/lib/metier/historique";
 import { obtenirBase } from "./base";
 import { historique, sessions, utilisateurs } from "./schema";
@@ -43,6 +44,8 @@ export type SuiviCompte = {
   activite: ActiviteCompte;
   /** Sessions encore valables (navigateurs où le compte est connecté). */
   sessionsOuvertes: number;
+  /** A utilisé l'application dans les dernières minutes (point « en ligne »). */
+  estEnLigne: boolean;
   /** Jours (heure de Casablanca) où le compte a fait au moins une action sur la période. */
   joursActifs: number;
   parModule: Record<ModuleHistorique, number>;
@@ -65,7 +68,7 @@ export async function chargerSuiviCompte(id: string, depuis: Date): Promise<Suiv
       })
       .from(utilisateurs)
       .where(and(eq(utilisateurs.id, id), isNull(utilisateurs.employeId))),
-    base.select({ total: count() }).from(sessions).where(and(eq(sessions.utilisateurId, id), gt(sessions.expireLe, new Date()))),
+    base.select({ total: count(), derniere: max(sessions.derniereActiviteLe) }).from(sessions).where(and(eq(sessions.utilisateurId, id), gt(sessions.expireLe, new Date()))),
     base
       .select({ total: sql<number>`count(distinct (${historique.creeLe} at time zone ${FUSEAU_HORAIRE})::date)`.mapWith(Number) })
       .from(historique)
@@ -76,6 +79,6 @@ export async function chargerSuiviCompte(id: string, depuis: Date): Promise<Suiv
   if (!compte) return null;
   const parModule = Object.fromEntries(MODULES_HISTORIQUE.map((module) => [module, 0])) as Record<ModuleHistorique, number>;
   for (const ligne of modules) if (estModuleHistorique(ligne.module)) parModule[ligne.module] = ligne.total;
-  return { compte, activite: activite ?? ACTIVITE_VIDE, sessionsOuvertes: sessionsLigne?.total ?? 0, joursActifs: joursLigne?.total ?? 0, parModule };
+  return { compte, activite: activite ?? ACTIVITE_VIDE, sessionsOuvertes: sessionsLigne?.total ?? 0, estEnLigne: estEnLigne(sessionsLigne?.derniere ?? null, new Date()), joursActifs: joursLigne?.total ?? 0, parModule };
 }
 

@@ -5,12 +5,12 @@ import { CHEMIN_SUIVI_UTILISATEUR, CHEMIN_UTILISATEURS, SUIVI_PERIODES_JOURS } f
 import type { SuiviCompte } from "@/lib/donnees/suivi-utilisateurs";
 import { formaterDate, initiales } from "@/lib/formats";
 import { TEXTES_UTILISATEURS } from "@/lib/textes/utilisateurs";
-import { EtatCompte, RoleCompte } from "../pastilles-compte";
+import { EtatCompte, PointEnLigne, RoleCompte } from "../pastilles-compte";
 
 const textes = TEXTES_UTILISATEURS.suivi;
 
 /** Identité du compte suivi (nom, identifiant, rôle, état), retour à la liste et choix de la période. */
-export function EnteteSuivi({ compte, jours }: { compte: SuiviCompte["compte"]; jours: number }) {
+export function EnteteSuivi({ compte, estEnLigne, jours }: { compte: SuiviCompte["compte"]; estEnLigne: boolean; jours: number }) {
   return (
     <div className="flex flex-col gap-4">
       <Link
@@ -26,7 +26,10 @@ export function EnteteSuivi({ compte, jours }: { compte: SuiviCompte["compte"]; 
             {initiales(compte.nomComplet)}
           </span>
           <div className="flex min-w-0 flex-col gap-1.5">
-            <h1 className="text-xl font-bold text-marine">{textes.titre(compte.nomComplet)}</h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="text-xl font-bold text-marine">{textes.titre(compte.nomComplet)}</h1>
+              <PointEnLigne estEnLigne={estEnLigne} avecTexte />
+            </div>
             <div className="flex flex-wrap items-center gap-2 text-sm text-texte-secondaire">
               <span className="font-mono">{compte.identifiant}</span>
               <RoleCompte compte={compte} />

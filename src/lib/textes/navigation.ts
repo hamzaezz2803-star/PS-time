@@ -35,6 +35,8 @@ export const TEXTES_NAVIGATION = {
   pointagesManuels: "Pointage manuel",
   evenements: "Événements",
   saisieEvenements: "Saisie des événements",
+  demandesConges: "Demandes de congé",
+  validationDemandes: "Validation des demandes",
   consultationEvenements: "Consultation des événements",
   parametrage: "Paramétrage",
   droitsConges: "Droits aux congés",

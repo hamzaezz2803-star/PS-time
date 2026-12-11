@@ -5,6 +5,8 @@ import {
   CalendarClock,
   CalendarDays,
   CalendarHeart,
+  CalendarCheck2,
+  CalendarHeart,
   CalendarPlus,
   Eye,
   CalendarRange,
@@ -45,7 +47,9 @@ import {
   CHEMIN_COMPTEURS,
   CHEMIN_DEPARTEMENTS,
   CHEMIN_DETAIL_JOUR,
+  CHEMIN_DEMANDES_CONGES,
   CHEMIN_DROITS_CONGES,
+  CHEMIN_VALIDATION_DEMANDES,
   CHEMIN_ESPACE,
   CHEMIN_ETAT,
   CHEMIN_EVENEMENTS,
@@ -62,6 +66,7 @@ import {
   CHEMIN_SITES,
   CHEMIN_UTILISATEURS,
 } from "@/lib/constantes";
+import { PAGE_DU_NIVEAU } from "@/lib/metier/demandes-conges";
 import { peutAcceder, type Droits, type Page } from "@/lib/metier/droits";
 import { TEXTES_NAVIGATION as T } from "@/lib/textes/navigation";
 
@@ -71,6 +76,8 @@ export type LienNavigation = {
   icone: LucideIcon;
   href: string;
   page?: Page;
+  /** Visible si au moins une de ces pages est accordée (Validation des demandes : un des trois niveaux). */
+  pages?: readonly Page[];
   reserveSuperAdmin?: boolean;
 };
 
@@ -176,6 +183,8 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
         liens: [
           { libelle: T.pointagesManuels, icone: ClipboardClock, href: CHEMIN_POINTAGES_MANUELS, page: "pointages_manuels" },
           { libelle: T.saisieEvenements, icone: CalendarPlus, href: CHEMIN_ABSENCES, page: "absences" },
+          { libelle: T.demandesConges, icone: CalendarHeart, href: CHEMIN_DEMANDES_CONGES, page: "demandes_conges" },
+          { libelle: T.validationDemandes, icone: CalendarCheck2, href: CHEMIN_VALIDATION_DEMANDES, pages: Object.values(PAGE_DU_NIVEAU) },
         ],
       },
       {
@@ -208,6 +217,7 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
 
 function lienVisible(lien: LienNavigation, droits: Droits): boolean {
   if (lien.reserveSuperAdmin) return droits.estSuperAdmin;
+  if (lien.pages) return lien.pages.some((page) => peutAcceder(droits, page));
   return lien.page ? peutAcceder(droits, lien.page) : true;
 }
 

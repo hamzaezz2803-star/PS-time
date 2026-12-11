@@ -40,7 +40,7 @@ export const MODULES = ["personnel", "planning", "presence", "etats"] as const;
 export const PAGES_PAR_MODULE = {
   personnel: ["sites", "departements", "postes", "personnes"],
   planning: ["planning", "consultation_evenements", "profils_horaires", "rotations", "horaire_dynamique", "groupes", "affectations"],
-  presence: ["pointages_manuels", "evenements", "absences", "droits_conges", "compteurs", "detail_jour"],
+  presence: ["pointages_manuels", "evenements", "absences", "demandes_conges", "validation_niveau_1", "validation_niveau_2", "validation_niveau_3", "droits_conges", "compteurs", "detail_jour"],
   etats: ["etat_presences", "etat_evenements", "etat_conges", "etat_pointages", "rapport_presences"],
 } as const;
 export const PAGES = [...PAGES_PAR_MODULE.personnel, ...PAGES_PAR_MODULE.planning, ...PAGES_PAR_MODULE.presence, ...PAGES_PAR_MODULE.etats] as const;
@@ -303,6 +303,18 @@ export const LONGUEUR_MAX_REMARQUE_ABSENCE = 255;
  * un événement et une période, des jours acquis ; les absences saisies les consomment.
  */
 export const CHEMIN_DROITS_CONGES = "/presence/droits-conges";
+/** Demandes de congé (saisie, suivi) et leur validation à trois niveaux (11/12/2026). */
+export const CHEMIN_DEMANDES_CONGES = "/presence/demandes-conges";
+export const CHEMIN_VALIDATION_DEMANDES = "/presence/validation-demandes";
+/** Statuts d'une demande de congé et décisions d'un validateur (mêmes listes que la base). */
+export const STATUTS_DEMANDE = ["en_attente", "validee", "refusee"] as const;
+export const DECISIONS_VALIDATION = ["validee", "refusee"] as const;
+/** Niveaux de validation, dans l'ordre : 1, puis 2, puis 3. */
+export const NIVEAUX_VALIDATION = [1, 2, 3] as const;
+export const DEMANDES_PAR_PAGE = 50;
+/** Demandes affichées à la fois dans Validation des demandes (les plus anciennes d'abord). */
+export const DEMANDES_A_VALIDER_MAX = 200;
+export const LONGUEUR_MAX_MOTIF_REFUS = 255;
 export const DROITS_CONGES_PAR_PAGE = 50;
 /** Jours acquis ou reliquat : de 0 à 366, par demi-journée (même borne que la base). */
 export const JOURS_DROIT_MAX = 366;

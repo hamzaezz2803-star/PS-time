@@ -65,7 +65,7 @@ async function ContenuSuivi({ searchParams }: { searchParams: ParametresRecherch
 
   return (
     <>
-      <EnteteSuivi compte={suivi.compte} jours={jours} />
+      <EnteteSuivi compte={suivi.compte} estEnLigne={suivi.estEnLigne} jours={jours} />
       <ChiffresSuivi suivi={suivi} jours={jours} />
       {/* Frise à gauche, répartitions empilées à droite : tout tient sur un écran d'ordinateur. */}
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">

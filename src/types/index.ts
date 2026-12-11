@@ -68,7 +68,7 @@ export type EntreeHistorique = {
 export type Notification = {
   id: string;
   action: "creation" | "modification" | "suppression";
-  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "pointage_badgeuse" | "evenement" | "absence" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie";
+  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "pointage_badgeuse" | "evenement" | "absence" | "demande_conge" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie";
   libelle: string | null;
   lien: string | null;
   auteurId: string | null;
@@ -427,6 +427,26 @@ export type Evenement = {
 export type UniteSaisieEvenement = "journee" | "demi_journee" | "heures";
 
 /** Ligne de la liste « Absences et événements » : un événement attribué à un employé. */
+/** Demande de congé, avec les décisions déjà prises (niveaux 1 à 3). */
+export type DemandeConge = {
+  id: string;
+  employeId: string;
+  prenom: string;
+  nom: string;
+  matricule: string;
+  evenementCode: string;
+  evenementNom: string;
+  debut: string;
+  fin: string;
+  remarque: string | null;
+  statut: "en_attente" | "validee" | "refusee";
+  /** Niveau attendu (en attente), ou celui du refus. */
+  niveau: number;
+  creeParNom: string | null;
+  creeLe: Date;
+  validations: { niveau: number; estAccord: boolean; motif: string | null; nom: string; le: Date }[];
+};
+
 export type AbsenceListe = {
   id: string;
   employeId: string;

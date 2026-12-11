@@ -17,7 +17,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS, PREMIER_JOUR_MOIS_MAX } from "../constantes.ts";
+import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING, DECISIONS_VALIDATION, STATUTS_DEMANDE,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS, PREMIER_JOUR_MOIS_MAX } from "../constantes.ts";
 
 /**
  * Schéma de la base. Toute modification passe par une migration :
@@ -1282,5 +1282,69 @@ export const identifiantsBadgeuses = pgTable(
     uniqueIndex("identifiants_badgeuses_element_idx").on(table.badgeuseId, table.employeId, table.element),
     index("identifiants_badgeuses_employe_idx").on(table.employeId),
     check("identifiants_badgeuses_element_valide", sql`${table.element} ~ '^(badge|[0-9])$'`),
+  ],
+);
+
+/**
+ * Demande de congé (11/12/2026) : créée par un administrateur pour un employé (plus tard par
+ * l'employé lui-même), validée aux niveaux 1, 2 puis 3. Validée au niveau 3, elle devient une saisie
+ * d'événement (`absence_id`). En attente, elle ne change ni le planning ni les soldes.
+ */
+export const demandesConges = pgTable(
+  "demandes_conges",
+  {
+    id: identifiantUnique(),
+    employeId: uuid("employe_id")
+      .notNull()
+      .references(() => employes.id, { onDelete: "cascade" }),
+    evenementId: uuid("evenement_id")
+      .notNull()
+      .references(() => evenements.id, { onDelete: "restrict" }),
+    dateDebut: jour("date_debut").notNull(),
+    dateFin: jour("date_fin").notNull(),
+    remarque: varchar("remarque", { length: 255 }),
+    statut: varchar("statut", { length: 20 }).notNull().default("en_attente"),
+    // Niveau qui doit maintenant se prononcer (1 à 3) ; celui du refus pour une demande refusée.
+    niveau: int("niveau").notNull().default(1),
+    absenceId: uuid("absence_id").references(() => evenementsEmployes.id, { onDelete: "set null" }),
+    creePar: referenceAuteur("cree_par"),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    index("demandes_conges_employe_idx").on(table.employeId, table.dateDebut),
+    index("demandes_conges_statut_idx").on(table.statut, table.niveau),
+    index("demandes_conges_evenement_idx").on(table.evenementId),
+    index("demandes_conges_absence_idx").on(table.absenceId),
+    index("demandes_conges_cree_par_idx").on(table.creePar),
+    check("demandes_conges_dates_coherentes", sql`${table.dateFin} >= ${table.dateDebut}`),
+    check("demandes_conges_statut_valide", sql`${table.statut} IN (${listeSql(STATUTS_DEMANDE)})`),
+    check("demandes_conges_niveau_valide", sql`${table.niveau} BETWEEN 1 AND 3`),
+  ],
+);
+
+/** Décision d'un validateur sur une demande de congé, à un niveau (une par niveau). */
+export const validationsDemandes = pgTable(
+  "validations_demandes",
+  {
+    id: identifiantUnique(),
+    demandeId: uuid("demande_id")
+      .notNull()
+      .references(() => demandesConges.id, { onDelete: "cascade" }),
+    niveau: int("niveau").notNull(),
+    decision: varchar("decision", { length: 20 }).notNull(),
+    motif: varchar("motif", { length: 255 }),
+    validePar: referenceAuteur("valide_par"),
+    // Nom gardé si le compte est supprimé.
+    valideParNom: varchar("valide_par_nom", { length: 100 }).notNull(),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("validations_demandes_niveau_idx").on(table.demandeId, table.niveau),
+    index("validations_demandes_valide_par_idx").on(table.validePar),
+    check("validations_demandes_niveau_valide", sql`${table.niveau} BETWEEN 1 AND 3`),
+    check("validations_demandes_decision_valide", sql`${table.decision} IN (${listeSql(DECISIONS_VALIDATION)})`),
+    check("validations_demandes_motif_refus", sql`${table.decision} <> 'refusee' OR ${table.motif} IS NOT NULL`),
   ],
 );

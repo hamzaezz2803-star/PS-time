@@ -16,7 +16,7 @@ const jourValide = z
 
 const enMinutes = (heure: string) => Number(heure.slice(0, 2)) * 60 + Number(heure.slice(3, 5));
 
-const schemaEvenement = z.object({
+export const schemaEvenement = z.object({
   evenementId: z.uuid({ error: erreurs.evenementVide }),
   remarque: texteFacultatif.pipe(
     z.string().max(LONGUEUR_MAX_REMARQUE_ABSENCE, { error: erreurs.remarqueTropLongue(LONGUEUR_MAX_REMARQUE_ABSENCE) }).nullable(),
@@ -31,7 +31,7 @@ const schemaCommun = schemaEvenement.extend({
     .transform((ids) => [...new Set(ids)]),
 });
 
-const schemaJournees = z
+export const schemaJournees = z
   .object({ du: jourValide, au: jourValide })
   .refine((saisie) => saisie.au >= saisie.du, { path: ["au"], error: erreurs.datesIncoherentes })
   .refine((saisie) => nombreDeJours({ debut: saisie.du, fin: saisie.au }) <= DUREE_MAX_ABSENCE_JOURS, { path: ["au"], error: erreurs.tropLong(DUREE_MAX_ABSENCE_JOURS) });
