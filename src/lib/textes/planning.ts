@@ -101,6 +101,22 @@ export const TEXTES_PLANNING = {
       echec: "L'enregistrement a échoué. Réessayez dans un instant.",
     },
   },
+  profils: {
+    barre: "Profils horaires à poser",
+    travail: "Travail",
+    repos: "Repos",
+    affecterIci: (profil: string, jour: string) => `Poser « ${profil} » le ${jour}`,
+    modifie: "Profil posé depuis le planning",
+    retirer: (jour: string) => `Retirer le profil posé le ${jour}`,
+    titreRetrait: "Retirer le profil posé ?",
+    questionRetrait: (jour: string) => `Retirer le profil posé le ${jour} ? La journée reprend son horaire normal (rotation, horaire dynamique ou jour férié).`,
+    affecte: (profil: string, employe: string, jour: string) => `« ${profil} » posé pour ${employe} le ${jour}.`,
+    retire: (code: string, jour: string) => `« ${code} » retiré du ${jour}.`,
+    erreurs: {
+      droits: "Seul le super administrateur peut poser un profil horaire depuis le planning.",
+      profil: "Ce profil horaire n'existe plus. Le planning a été actualisé.",
+    },
+  },
   legende: {
     titre: "Légende",
     horaire: "Code du profil horaire",

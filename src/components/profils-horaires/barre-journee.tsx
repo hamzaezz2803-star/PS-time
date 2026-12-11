@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 /** Couleur de chaque type de plage (le libellé est toujours donné à côté : légende, info-bulle). */
 export const COULEURS_PLAGE: Record<TypePlage, string> = {
   fixe: "bg-primaire",
-  variable: "bg-accent/45",
+  variable: "bg-succes/35",
+  extremite: "bg-accent/45",
   repas: "bg-attention/45",
   retard_tolere: "bg-attention/20",
   neutralisee: "bg-canevas",

@@ -2,7 +2,7 @@ import { nomMoisCourt } from "@/lib/formats";
 import { codeDuJour, estWeekEnd, type JourPlanning } from "@/lib/metier/planning-consultation";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
-import { CaseAffectable } from "./affectation-evenement";
+import { CaseAffectable } from "./case-affectable";
 import { couleursDuJour, LienJour } from "./elements-planning";
 
 const textes = TEXTES_PLANNING;

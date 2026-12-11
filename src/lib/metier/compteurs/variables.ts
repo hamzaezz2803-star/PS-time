@@ -72,6 +72,8 @@ export type JourService = {
   estSansPlanning?: boolean;
   /** Nom du jour férié qui en fait un repos, pour l'affichage. */
   ferie?: string | null;
+  /** Profil posé sur la journée depuis le Planning : identifiant de la ligne (repère et retrait). */
+  profilJour?: string | null;
   /** Événements de l'employé qui touchent le jour ; absent = non chargés (variables d'événement inconnues). */
   evenements?: readonly EvenementCompteur[];
 };

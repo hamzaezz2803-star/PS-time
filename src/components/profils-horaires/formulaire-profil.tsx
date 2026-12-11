@@ -15,6 +15,7 @@ import { PLAGES_JOURNEE_TYPE, TYPES_PLAGE, type TypePlage } from "@/lib/metier/p
 import { TEXTES_PROFILS } from "@/lib/textes/profils-horaires";
 import { lireTexte } from "@/lib/validation/commun";
 import type { ProfilHoraire } from "@/types";
+import { ChoixCouleurProfil } from "./choix-couleur-profil";
 import { EditeurPlages, heureALHorloge, versSaisie, type SaisiePlages } from "./editeur-plages";
 
 const { champs, types } = TEXTES_PROFILS;
@@ -59,6 +60,7 @@ export function FormulaireProfil({ element, onTermine, onAnnuler }: ProprietesFo
 
         {type === "travail" ? (
           <>
+            <ChoixCouleurProfil couleur={valeurSaisie(etat, "couleurFond", element?.couleurFond ?? "") || null} erreur={erreurs?.couleurFond} />
             <CaseACocher nom="estBadge" libelle={champs.estBadge} defaultChecked={caseSaisie(etat, "estBadge", element?.estBadge ?? true)} />
             <EditeurPlages initiales={plagesInitiales(etat.saisie, element)} erreur={erreurs?.plages} />
             <fieldset className="grid gap-4 sm:grid-cols-2">

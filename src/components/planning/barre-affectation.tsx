@@ -2,47 +2,50 @@
 
 import { LoaderCircle, X } from "lucide-react";
 import { classesTeinte, styleTeinte } from "@/components/ui/teinte";
-import { EFFETS_LISIBLES } from "@/lib/textes/evenements";
+import type { TeinteCase } from "@/lib/metier/couleurs-planning";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
-import type { EvenementPlanningBarre } from "@/types";
 
 const textes = TEXTES_PLANNING.affectation;
 
+/** Élément qui se pose sur une journée : événement ou profil horaire. `detail` : effet ou type. */
+export type ElementBarre = { id: string; code: string; nom: string; detail: string; teinte: TeinteCase };
+
 type Proprietes = {
-  evenements: EvenementPlanningBarre[];
-  choisi: EvenementPlanningBarre | null;
-  onChoisir: (evenement: EvenementPlanningBarre | null) => void;
+  titre: string;
+  elements: ElementBarre[];
+  choisi: ElementBarre | null;
+  onChoisir: (element: ElementBarre | null) => void;
   enCours: boolean;
 };
 
 /**
- * Barre des événements du Planning (super administrateur) : chacun se glisse sur une journée,
- * ou se choisit d'un clic avant de toucher la journée (clavier, téléphone).
+ * Carte du Planning (super administrateur) : événements ou profils horaires. Chacun se glisse sur une
+ * journée, ou se choisit d'un clic avant de toucher la journée (clavier, téléphone).
  */
-export function BarreEvenements({ evenements, choisi, onChoisir, enCours }: Proprietes) {
-  if (evenements.length === 0) return null;
+export function BarreAffectation({ titre, elements, choisi, onChoisir, enCours }: Proprietes) {
+  if (elements.length === 0) return null;
   return (
-    <section aria-labelledby="barre-evenements-titre" className="flex flex-col gap-2 rounded-xl border border-bordure bg-surface p-3 shadow-carte">
-      <h2 id="barre-evenements-titre" className="flex items-center gap-2 text-sm font-semibold text-marine">
-        {textes.barre}
+    <section aria-label={titre} className="flex flex-col gap-2 rounded-xl border border-bordure bg-surface p-3 shadow-carte">
+      <h2 className="flex items-center gap-2 text-sm font-semibold text-marine">
+        {titre}
         {enCours && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-label={textes.enCours} />}
       </h2>
       <ul className="flex flex-wrap gap-2">
-        {evenements.map((evenement) => {
-          const estChoisi = choisi?.id === evenement.id;
+        {elements.map((element) => {
+          const estChoisi = choisi?.id === element.id;
           return (
-            <li key={evenement.id}>
+            <li key={element.id}>
               <button
                 type="button"
                 draggable
                 aria-pressed={estChoisi}
-                onClick={() => onChoisir(estChoisi ? null : evenement)}
+                onClick={() => onChoisir(estChoisi ? null : element)}
                 onDragStart={(glisse) => {
                   glisse.dataTransfer.effectAllowed = "copy";
-                  glisse.dataTransfer.setData("text/plain", evenement.code);
+                  glisse.dataTransfer.setData("text/plain", element.code);
                   // Différé : changer la page pendant « dragstart » interrompt le glisser dans Chrome.
-                  setTimeout(() => onChoisir(evenement), 0);
+                  setTimeout(() => onChoisir(element), 0);
                 }}
                 onDragEnd={() => onChoisir(null)}
                 className={cn(
@@ -50,10 +53,10 @@ export function BarreEvenements({ evenements, choisi, onChoisir, enCours }: Prop
                   estChoisi ? "border-primaire bg-ciel ring-2 ring-primaire" : "border-bordure bg-surface hover:bg-fond",
                 )}
               >
-                <span className={cn("rounded px-1.5 py-0.5 font-mono text-sm font-bold ring-1 ring-bordure", classesTeinte(evenement.teinte))} style={styleTeinte(evenement.teinte)}>{evenement.code}</span>
+                <span className={cn("rounded px-1.5 py-0.5 font-mono text-sm font-bold ring-1 ring-bordure", classesTeinte(element.teinte))} style={styleTeinte(element.teinte)}>{element.code}</span>
                 <span className="flex flex-col leading-tight">
-                  <span className="text-sm font-medium text-texte">{evenement.nom}</span>
-                  <span className="text-xs text-texte-secondaire">{EFFETS_LISIBLES[evenement.effet]}</span>
+                  <span className="text-sm font-medium text-texte">{element.nom}</span>
+                  <span className="text-xs text-texte-secondaire">{element.detail}</span>
                 </span>
               </button>
             </li>

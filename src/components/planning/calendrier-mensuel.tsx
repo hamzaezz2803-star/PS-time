@@ -4,7 +4,7 @@ import { formaterDuree } from "@/lib/metier/programme";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
 import { EFFETS_LISIBLES } from "@/lib/textes/evenements";
-import { CaseAffectable } from "./affectation-evenement";
+import { CaseAffectable } from "./case-affectable";
 import { couleursDuJour, libelleSansCode, LienJour, MarqueAnomalie } from "./elements-planning";
 
 const textes = TEXTES_PLANNING;

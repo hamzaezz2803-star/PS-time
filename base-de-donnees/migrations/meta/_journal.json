@@ -218,6 +218,20 @@
       "when": 1796984029953,
       "tag": "0030_evenements_sans_religieux",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796984656878,
+      "tag": "0031_plages_extremite",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796984977608,
+      "tag": "0032_profils_jours",
+      "breakpoints": true
     }
   ]
 }

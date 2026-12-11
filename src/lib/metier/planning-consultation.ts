@@ -25,6 +25,8 @@ export type JourPlanning = ResumeJour & {
   anomalies: Anomalie[];
   /** Couleur de la case : celle choisie pour le code (Administration > Apparence), sinon selon le type. */
   teinte: TeinteCase;
+  /** Profil posé sur la journée depuis le Planning : identifiant de la ligne (repère, retrait), ou null. */
+  profilJour: string | null;
 };
 
 
@@ -58,6 +60,7 @@ export function jourDePlanning(
     estFutur: journee.jour > aujourdhui,
     anomalies: estEnPoste(emploi, journee.jour) ? anomaliesDuJour(journee, resume, aujourdhui) : [],
     teinte: teinteDuJour(resume, couleurs),
+    profilJour: journee.profilJour ?? null,
   };
 }
 

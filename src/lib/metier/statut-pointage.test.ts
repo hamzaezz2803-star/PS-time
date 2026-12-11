@@ -14,7 +14,7 @@ const JOURNEE: ProfilHoraire = {
   estBadge: true,
   repasMinimumMinutes: 45,
   repasMaximumMinutes: 120,
-  // 07-08 variable, 07:55-08:00 retard toléré n'existe pas ici : voir AVEC_TOLERANCE.
+  // 07-08 extrémité, 07:55-08:00 retard toléré n'existe pas ici : voir AVEC_TOLERANCE.
   plages: PLAGES_JOURNEE_TYPE,
 };
 const AVEC_TOLERANCE: ProfilHoraire = {
@@ -22,7 +22,7 @@ const AVEC_TOLERANCE: ProfilHoraire = {
   id: "tol",
   plages: [
     { debut: 0, fin: 420, type: "interdite" },
-    { debut: 420, fin: 480, type: "variable" },
+    { debut: 420, fin: 480, type: "extremite" },
     { debut: 480, fin: 490, type: "retard_tolere" },
     { debut: 490, fin: 1020, type: "fixe" },
     { debut: 1020, fin: 1080, type: "neutralisee" },

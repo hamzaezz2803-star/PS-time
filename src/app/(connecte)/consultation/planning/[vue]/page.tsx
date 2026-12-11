@@ -18,6 +18,7 @@ import { aujourdhuiLocal } from "@/lib/donnees/compteurs-calcul";
 import { listerDepartements } from "@/lib/donnees/departements";
 import { listerEmployesSelection, listerGroupes } from "@/lib/donnees/groupes";
 import { listerEvenementsAffectables } from "@/lib/donnees/justifications";
+import { listerProfilsAffectables } from "@/lib/donnees/profils-jours";
 import { chargerPlanningEmploye, chargerPlanningEquipe, type CibleEquipe } from "@/lib/donnees/planning-consultation";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { idsDescendants } from "@/lib/metier/arbre";
@@ -56,12 +57,13 @@ async function ContenuPlanning({ params, searchParams }: { params: Promise<{ vue
 
   const aujourdhui = aujourdhuiLocal();
   const selection = lireSelectionPlanning(vue, await searchParams, aujourdhui);
-  // La barre des événements n'est chargée (et montrée) que pour le super administrateur.
-  const [employes, departements, groupes, evenements] = await Promise.all([
+  // Les cartes des événements et des profils ne sont chargées (et montrées) que pour le super administrateur.
+  const [employes, departements, groupes, evenements, profils] = await Promise.all([
     listerEmployesSelection(),
     listerDepartements(),
     listerGroupes(),
     utilisateur.estSuperAdmin ? listerEvenementsAffectables() : Promise.resolve([]),
+    utilisateur.estSuperAdmin ? listerProfilsAffectables() : Promise.resolve([]),
   ]);
   const contexte = { selection, aujourdhui, peutOuvrir: peutAcceder(utilisateur, "detail_jour") };
 
@@ -69,8 +71,8 @@ async function ContenuPlanning({ params, searchParams }: { params: Promise<{ vue
     <NavigationPlanning selection={selection}>
       <BarrePlanning employes={employes} departements={departements} groupes={groupes.map(({ id, nom }) => ({ id, nom }))} aujourdhui={aujourdhui} />
       <ZonePlanning>
-        {/* Affectation d'événements aux journées : super administrateur seulement (revérifié par l'action). */}
-        <ZoneAffectation actif={utilisateur.estSuperAdmin} evenements={evenements}>
+        {/* Événements et profils posés sur les journées : super administrateur seulement (revérifié par l'action). */}
+        <ZoneAffectation actif={utilisateur.estSuperAdmin} evenements={evenements} profils={profils}>
           {selection.par === "employe" && selection.employe && <PlanningEmploye employeId={selection.employe} {...contexte} />}
           {selection.par === "departement" && selection.departement && (
             <Equipe

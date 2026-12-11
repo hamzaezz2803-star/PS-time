@@ -1,5 +1,6 @@
 /**
- * Planning d'un employé pour un jour. S'il a l'horaire dynamique et qu'une règle reconnaît son
+ * Planning d'un employé pour un jour. Un profil posé sur la journée depuis le Planning passe
+ * devant tout. Sinon, s'il a l'horaire dynamique et qu'une règle reconnaît son
  * premier pointage, c'est le profil de cette règle. Sinon : affectation (la sienne avant celle
  * de son groupe), puis rotation, puis profil horaire du jour ou repos. Fonctions pures.
  */
@@ -31,14 +32,22 @@ export type DonneesPlanning = {
   horaireDynamique?: DonneesHoraireDynamique;
   /** Jours fériés de l'installation (AAAA-MM-JJ vers leur nom). */
   feries?: ReadonlyMap<string, string>;
+  /** Profils posés sur une journée depuis le Planning, clé `cleProfilJour(employeId, jour)`. */
+  profilsJours?: ReadonlyMap<string, ProfilPoseSurJour>;
 };
+
+/** Profil posé sur une journée : `id` de la ligne (pour le retirer) et profil appliqué. */
+export type ProfilPoseSurJour = { id: string; profilId: string };
+
+export const cleProfilJour = (employeId: string, jour: string) => `${employeId}|${jour}`;
 
 export type PlanningDuJour =
   | { type: "aucun" }
   /** `ferie` : nom du jour férié qui en fait un repos (rotation absente si seul l'horaire dynamique s'applique). */
-  | { type: "repos"; rotation: Rotation | null; profil: ProfilHoraire | null; ferie?: string }
-  /** `rotation` vaut null quand le profil vient de l'horaire dynamique. */
-  | { type: "travail"; rotation: Rotation | null; profil: ProfilHoraire };
+  /** `profilJour` : ligne du profil posé sur la journée depuis le Planning, s'il y en a un. */
+  | { type: "repos"; rotation: Rotation | null; profil: ProfilHoraire | null; ferie?: string; profilJour?: string }
+  /** `rotation` vaut null quand le profil vient de l'horaire dynamique ou est posé sur la journée. */
+  | { type: "travail"; rotation: Rotation | null; profil: ProfilHoraire; profilJour?: string };
 
 const couvre = (affectation: AffectationPlanning, jour: string) =>
   affectation.dateDebut <= jour && (affectation.dateFin === null || jour <= affectation.dateFin);
@@ -66,10 +75,16 @@ export function profilDynamique(employeId: string, jour: string, donnees: Donnee
 }
 
 /**
- * Ce que prévoit le planning de l'employé pour ce jour : travail (profil), repos, ou rien. Un jour
- * férié est un repos pour tout employé qui a un planning ce jour-là (rotation ou horaire dynamique).
+ * Ce que prévoit le planning de l'employé pour ce jour : travail (profil), repos, ou rien. Un profil
+ * posé sur la journée depuis le Planning passe devant tout, jour férié compris (décision du
+ * 11/12/2026). Sinon, un jour férié est un repos pour tout employé qui a un planning ce jour-là.
  */
 export function planningDuJour(employe: { id: string; groupeId: string | null }, jour: string, donnees: DonneesPlanning): PlanningDuJour {
+  const pose = donnees.profilsJours?.get(cleProfilJour(employe.id, jour));
+  const profilPose = pose ? donnees.profils.get(pose.profilId) : undefined;
+  if (pose && profilPose) {
+    return profilPose.type === "travail" ? { type: "travail", rotation: null, profil: profilPose, profilJour: pose.id } : { type: "repos", rotation: null, profil: profilPose, profilJour: pose.id };
+  }
   const dynamique = profilDynamique(employe.id, jour, donnees);
   const affectation = affectationDuJour(employe, jour, donnees.affectations);
   const rotation = affectation ? donnees.rotations.get(affectation.rotationId) : undefined;

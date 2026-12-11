@@ -1,28 +1,30 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useTransition, type DragEvent, type ReactNode } from "react";
-import { LoaderCircle, X } from "lucide-react";
-import { affecterEvenementJour, retirerEvenementJour, type ResultatActionPlanning } from "@/app/(connecte)/consultation/planning/actions";
+import { createContext, useContext, useEffect, useState, useTransition, type ReactNode } from "react";
+import { LoaderCircle } from "lucide-react";
+import { affecterEvenementJour, affecterProfilJour, retirerEvenementJour, retirerProfilJour, type ResultatActionPlanning } from "@/app/(connecte)/consultation/planning/actions";
 import { Bouton } from "@/components/ui/bouton";
 import { FenetreModale } from "@/components/ui/fenetre-modale";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { MessageSucces } from "@/components/ui/message-succes";
 import { PiedFenetre } from "@/components/ui/pied-fenetre";
 import { formaterJour } from "@/lib/formats";
-import type { JourPlanning } from "@/lib/metier/planning-consultation";
+import { EFFETS_LISIBLES } from "@/lib/textes/evenements";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
-import { cn } from "@/lib/utils";
-import type { EvenementPlanningBarre } from "@/types";
-import { BarreEvenements } from "./barre-evenements";
+import type { EvenementPlanningBarre, ProfilPlanningBarre } from "@/types";
+import { BarreAffectation, type ElementBarre } from "./barre-affectation";
 
 const textes = TEXTES_PLANNING.affectation;
+const textesProfils = TEXTES_PLANNING.profils;
 
-/** Événement à retirer d'une journée, en attente de confirmation. */
-type Retrait = { saisieId: string; evenement: string; jour: string };
+/** Ce qui est choisi dans une carte : un événement ou un profil horaire. */
+type Choix = { sorte: "evenement" | "profil"; element: ElementBarre };
+
+/** Ce qui est à retirer d'une journée, en attente de confirmation. */
+type Retrait = { sorte: "evenement" | "profil"; id: string; libelle: string; jour: string };
 
 type Contexte = {
-  /** Événement choisi dans la barre (glissé, ou cliqué puis posé d'un clic ou d'Entrée). */
-  choisi: EvenementPlanningBarre | null;
+  choisi: Choix | null;
   enCours: boolean;
   affecter: (employeId: string, jour: string) => void;
   demanderRetrait: (retrait: Retrait) => void;
@@ -30,12 +32,15 @@ type Contexte = {
 
 const ContexteAffectation = createContext<Contexte | null>(null);
 
+const versBarreEvenement = (evenement: EvenementPlanningBarre): ElementBarre => ({ ...evenement, detail: EFFETS_LISIBLES[evenement.effet] });
+const versBarreProfil = (profil: ProfilPlanningBarre): ElementBarre => ({ ...profil, detail: profil.estRepos ? textesProfils.repos : textesProfils.travail });
+
 /**
- * Zone du Planning où le super administrateur (`actif`) affecte un événement de la barre à une
- * journée, ou le retire. Pour les autres comptes, rien n'est affiché ; le serveur revérifie tout.
+ * Zone du Planning où le super administrateur (`actif`) pose un événement ou un profil horaire sur
+ * une journée, ou le retire. Pour les autres comptes, rien n'est affiché ; le serveur revérifie tout.
  */
-export function ZoneAffectation({ actif, evenements, children }: { actif: boolean; evenements: EvenementPlanningBarre[]; children: ReactNode }) {
-  const [choisi, choisir] = useState<EvenementPlanningBarre | null>(null);
+export function ZoneAffectation({ actif, evenements, profils, children }: { actif: boolean; evenements: EvenementPlanningBarre[]; profils: ProfilPlanningBarre[]; children: ReactNode }) {
+  const [choisi, choisir] = useState<Choix | null>(null);
   const [retrait, setRetrait] = useState<Retrait | null>(null);
   const [retour, setRetour] = useState<ResultatActionPlanning | null>(null);
   const [enCours, demarrer] = useTransition();
@@ -59,23 +64,29 @@ export function ZoneAffectation({ actif, evenements, children }: { actif: boolea
 
   const affecter = (employeId: string, jour: string) => {
     if (!choisi || enCours) return;
-    const evenementId = choisi.id;
+    const { sorte, element } = choisi;
     choisir(null);
-    lancer(() => affecterEvenementJour({ employeId, evenementId, jour }));
+    lancer(() => (sorte === "evenement" ? affecterEvenementJour({ employeId, evenementId: element.id, jour }) : affecterProfilJour({ employeId, profilId: element.id, jour })));
   };
-  const confirmerRetrait = () => retrait && lancer(() => retirerEvenementJour({ saisieId: retrait.saisieId }), () => setRetrait(null));
+  const confirmerRetrait = () =>
+    retrait && lancer(() => (retrait.sorte === "evenement" ? retirerEvenementJour({ saisieId: retrait.id }) : retirerProfilJour({ id: retrait.id })), () => setRetrait(null));
+  const choisirDans = (sorte: Choix["sorte"]) => (element: ElementBarre | null) => choisir(element ? { sorte, element } : null);
+  const choisiDe = (sorte: Choix["sorte"]) => (choisi?.sorte === sorte ? choisi.element : null);
 
   return (
     <ContexteAffectation.Provider value={{ choisi, enCours, affecter, demanderRetrait: (demande) => (setRetour(null), setRetrait(demande)) }}>
-      <BarreEvenements evenements={evenements} choisi={choisi} onChoisir={choisir} enCours={enCours} />
+      <BarreAffectation titre={textes.barre} elements={evenements.map(versBarreEvenement)} choisi={choisiDe("evenement")} onChoisir={choisirDans("evenement")} enCours={enCours} />
+      <BarreAffectation titre={textesProfils.barre} elements={profils.map(versBarreProfil)} choisi={choisiDe("profil")} onChoisir={choisirDans("profil")} enCours={enCours} />
       <div role="status" aria-live="polite">{retour?.ok && <MessageSucces message={retour.message} />}</div>
       <div role="alert" aria-live="assertive">{retour && !retour.ok && !retrait && <MessageErreur message={retour.message} className="text-base" />}</div>
       {children}
-      <FenetreModale ouverte={retrait !== null} onFermer={() => !enCours && setRetrait(null)} titre={textes.titreRetrait} libelleFermer={textes.fermer}>
+      <FenetreModale ouverte={retrait !== null} onFermer={() => !enCours && setRetrait(null)} titre={retrait?.sorte === "profil" ? textesProfils.titreRetrait : textes.titreRetrait} libelleFermer={textes.fermer}>
         {retrait && (
           <>
             <div className="flex flex-col gap-3 px-5 py-5 sm:px-6">
-              <p className="text-base text-texte">{textes.questionRetrait(retrait.evenement, formaterJour(retrait.jour))}</p>
+              <p className="text-base text-texte">
+                {retrait.sorte === "profil" ? textesProfils.questionRetrait(formaterJour(retrait.jour)) : textes.questionRetrait(retrait.libelle, formaterJour(retrait.jour))}
+              </p>
               <div role="alert" aria-live="assertive">{retour && !retour.ok && <MessageErreur message={retour.message} />}</div>
             </div>
             <PiedFenetre>
@@ -94,62 +105,5 @@ export function ZoneAffectation({ actif, evenements, children }: { actif: boolea
   );
 }
 
-/**
- * Case du Planning : y déposer l'événement glissé, ou, une fois un événement choisi, un bouton
- * couvre la case pour l'y poser (clic, toucher, Entrée). Une journée justifiée porte une croix
- * pour retirer l'événement. Hors d'une zone active, la case est rendue telle quelle.
- */
-export function CaseAffectable({ jour, employeId, compacte = false, children }: { jour: JourPlanning; employeId: string; compacte?: boolean; children: ReactNode }) {
-  const contexte = useContext(ContexteAffectation);
-  const [estVisee, setEstVisee] = useState(false);
-  if (!contexte) return children;
-  const { choisi, enCours, affecter, demanderRetrait } = contexte;
-  const justification = jour.evenement?.justification ?? null;
-  const date = formaterJour(jour.jour);
-
-  const survoler = (evenementGlisse: DragEvent) => {
-    if (!choisi) return;
-    evenementGlisse.preventDefault();
-    evenementGlisse.dataTransfer.dropEffect = "copy";
-    setEstVisee(true);
-  };
-
-  return (
-    <div
-      className={cn("relative h-full", estVisee && "rounded-lg outline-2 outline-offset-1 outline-primaire")}
-      onDragOver={survoler}
-      onDragLeave={() => setEstVisee(false)}
-      onDrop={(evenementGlisse) => {
-        evenementGlisse.preventDefault();
-        setEstVisee(false);
-        affecter(employeId, jour.jour);
-      }}
-    >
-      {children}
-      {choisi && (
-        <button
-          type="button"
-          onClick={() => affecter(employeId, jour.jour)}
-          disabled={enCours}
-          aria-label={textes.affecterIci(`${choisi.code} : ${choisi.nom}`, date)}
-          className="absolute inset-0 z-10 cursor-copy rounded-lg bg-primaire/5 hover:bg-primaire/15 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primaire"
-        />
-      )}
-      {justification && jour.evenement && !choisi && (
-        <button
-          type="button"
-          onClick={() => demanderRetrait({ saisieId: justification, evenement: `${jour.evenement?.code} : ${jour.evenement?.nom}`, jour: jour.jour })}
-          disabled={enCours}
-          aria-label={textes.retirer(`${jour.evenement.code} : ${jour.evenement.nom}`)}
-          title={textes.retirer(`${jour.evenement.code} : ${jour.evenement.nom}`)}
-          className={cn(
-            "absolute z-10 flex items-center justify-center rounded-md border border-bordure bg-surface text-texte-secondaire shadow-carte hover:border-erreur hover:text-erreur focus-visible:outline-2 focus-visible:outline-primaire",
-            compacte ? "-top-1 -right-1 size-5" : "top-1 right-1 size-11 md:size-6",
-          )}
-        >
-          <X className={compacte ? "size-3" : "size-4"} aria-hidden="true" />
-        </button>
-      )}
-    </div>
-  );
-}
+/** Contexte de la zone d'affectation, ou null hors d'une zone active (compte sans ce droit). */
+export const useAffectation = () => useContext(ContexteAffectation);

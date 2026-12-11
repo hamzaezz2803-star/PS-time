@@ -2,12 +2,12 @@
  * Profils horaires (modèle Gestor Easy simplifié) : la journée de 00:00 à 24:00 découpée en
  * plages typées. Fonctions pures, testées dans profil-horaire.test.ts.
  *
- * Exemple « journée de 8 h » : 00-07 Interdite, 07-08 Variable, 08-12 Fixe, 12-14 Repas,
- * 14-18 Fixe, 18-19 Variable, 19-24 Interdite. Théorique = somme des plages fixes = 8 h.
+ * Exemple « journée de 8 h » : 00-07 Interdite, 07-08 Extrémité, 08-12 Fixe, 12-14 Repas,
+ * 14-18 Fixe, 18-19 Extrémité, 19-24 Interdite. Théorique = somme des plages fixes = 8 h.
  */
 import { FIN_PROFIL_MAX_MINUTES, MINUTES_PAR_JOUR } from "./programme.ts";
 
-export const TYPES_PLAGE = ["interdite", "neutralisee", "variable", "fixe", "repas", "retard_tolere"] as const;
+export const TYPES_PLAGE = ["interdite", "neutralisee", "variable", "extremite", "fixe", "repas", "retard_tolere"] as const;
 export type TypePlage = (typeof TYPES_PLAGE)[number];
 
 /** Une plage : de `debut` à `fin` (minutes depuis minuit, fin exclue, 1440 = 24:00). */
@@ -16,11 +16,11 @@ export type Plage = { debut: number; fin: number; type: TypePlage };
 /** Modèle prêt à l'emploi proposé dans le formulaire (le schéma du responsable). */
 export const PLAGES_JOURNEE_TYPE: Plage[] = [
   { debut: 0, fin: 420, type: "interdite" },
-  { debut: 420, fin: 480, type: "variable" },
+  { debut: 420, fin: 480, type: "extremite" },
   { debut: 480, fin: 720, type: "fixe" },
   { debut: 720, fin: 840, type: "repas" },
   { debut: 840, fin: 1080, type: "fixe" },
-  { debut: 1080, fin: 1140, type: "variable" },
+  { debut: 1080, fin: 1140, type: "extremite" },
   { debut: 1140, fin: MINUTES_PAR_JOUR, type: "interdite" },
 ];
 
@@ -28,9 +28,9 @@ export const PLAGES_JOURNEE_TYPE: Plage[] = [
 export const PLAGES_NUIT_TYPE: Plage[] = [
   { debut: 0, fin: 720, type: "neutralisee" },
   { debut: 720, fin: 1260, type: "interdite" },
-  { debut: 1260, fin: 1320, type: "variable" },
+  { debut: 1260, fin: 1320, type: "extremite" },
   { debut: 1320, fin: 1800, type: "fixe" },
-  { debut: 1800, fin: 1860, type: "variable" },
+  { debut: 1800, fin: 1860, type: "extremite" },
   { debut: 1860, fin: 2160, type: "interdite" },
 ];
 
@@ -59,7 +59,7 @@ export type HoraireSimple = { debut: number | null; fin: number | null; repas: {
 
 /**
  * Plages d'un horaire donné en clair. Une fin avant le début est une nuit (de midi à midi) ; la marge
- * est une plage variable avant et après. Null si l'horaire ne tient pas dans 24 h.
+ * est une plage d'extrémité avant et après. Null si l'horaire ne tient pas dans 24 h.
  */
 export function genererPlages({ debut, fin: finSaisie, repas, marge }: HoraireSimple): Plage[] | null {
   // Finir à minuit, c'est finir la journée à 24:00.
@@ -78,10 +78,10 @@ export function genererPlages({ debut, fin: finSaisie, repas, marge }: HoraireSi
   const etapes: [number, TypePlage][] = [
     ...(fenetre === "nuit" ? [[bornes.debut, "neutralisee"] as [number, TypePlage]] : []),
     [avant, "interdite"],
-    [du, "variable"],
+    [du, "extremite"],
     ...(pause ? ([[pause.debut, "fixe"], [pause.fin, "repas"]] as [number, TypePlage][]) : []),
     [au, "fixe"],
-    [apres, "variable"],
+    [apres, "extremite"],
     [bornes.fin, "interdite"],
   ];
   const plages: Plage[] = [];
@@ -141,14 +141,15 @@ function derniereFinFixe(plages: Plage[], minute: number): number | null {
 }
 
 /**
- * Point validé (heure retenue pour le calcul) : dans une plage fixe, l'heure réelle ; ailleurs,
- * la borne de la plage fixe voisine. Arrivée à 07:30 (variable) → 08:00 ; retour de repas à
- * 13:30 → 14:00 ; départ à 19:00 → 18:00. Null dans une plage interdite ou sans plage fixe voisine.
+ * Point validé (heure retenue) : dans une plage fixe ou variable, l'heure réelle (11/12/2026,
+ * demande du responsable) ; ailleurs (extrémité, repas, retard toléré, neutralisée), la borne de la
+ * plage fixe voisine. Arrivée à 07:30 (extrémité) → 08:00 ; retour de repas à 13:30 → 14:00 ;
+ * départ à 19:00 → 18:00. Null dans une plage interdite ou sans plage fixe voisine.
  */
 export function pointValide(plages: Plage[], minute: number, sens: Sens): number | null {
   const plage = plageDuPointage(plages, minute, sens);
   if (!plage || plage.type === "interdite") return null;
-  if (plage.type === "fixe") return minute;
+  if (plage.type === "fixe" || plage.type === "variable") return minute;
   const proche = sens === "arrivee" ? prochainDebutFixe(plages, minute) : derniereFinFixe(plages, minute);
   return proche ?? (sens === "arrivee" ? derniereFinFixe(plages, minute) : prochainDebutFixe(plages, minute));
 }

@@ -651,7 +651,7 @@ export const plagesProfils = pgTable(
     check("plages_profils_bornes", sql`${table.debutMinutes} BETWEEN 0 AND 2879 AND ${table.finMinutes} BETWEEN 1 AND 2880 AND ${table.finMinutes} > ${table.debutMinutes}`),
     check(
       "plages_profils_type_valide",
-      sql`${table.type} IN ('interdite', 'neutralisee', 'variable', 'fixe', 'repas', 'retard_tolere')`,
+      sql`${table.type} IN ('interdite', 'neutralisee', 'variable', 'extremite', 'fixe', 'repas', 'retard_tolere')`,
     ),
   ],
 );
@@ -960,6 +960,33 @@ export const evenementsEmployes = pgTable(
       "evenements_employes_heures_valides",
       sql`(${table.debutMinutes} IS NULL AND ${table.finMinutes} IS NULL) OR (${table.dateDebut} = ${table.dateFin} AND ${table.debutMinutes} >= 0 AND ${table.finMinutes} <= 1440 AND ${table.debutMinutes} < ${table.finMinutes})`,
     ),
+  ],
+);
+
+/**
+ * Profil horaire posé sur une journée d'un employé depuis le Planning (11/12/2026, demande du
+ * responsable) : ce jour-là, il remplace la rotation, l'horaire dynamique et un jour férié.
+ * Un seul par employé et par jour.
+ */
+export const profilsJours = pgTable(
+  "profils_jours",
+  {
+    id: identifiantUnique(),
+    employeId: uuid("employe_id")
+      .notNull()
+      .references(() => employes.id, { onDelete: "cascade" }),
+    profilId: uuid("profil_id")
+      .notNull()
+      .references(() => profilsHoraires.id, { onDelete: "restrict" }),
+    jour: jour("jour").notNull(),
+    saisiPar: referenceAuteur("saisi_par"),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("profils_jours_employe_jour_idx").on(table.employeId, table.jour),
+    index("profils_jours_profil_idx").on(table.profilId),
+    index("profils_jours_saisi_par_idx").on(table.saisiPar),
   ],
 );
 

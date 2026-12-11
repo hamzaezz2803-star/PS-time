@@ -2,25 +2,26 @@ import "server-only";
 
 import { inArray, or } from "drizzle-orm";
 import { ETATS_POINTAGE, FUSEAU_HORAIRE } from "@/lib/constantes";
-import type { DonneesPlanning } from "@/lib/metier/planning-jour";
+import { cleProfilJour, type DonneesPlanning } from "@/lib/metier/planning-jour";
 import { statutPointage, type EtatPointageEvalue, type StatutPointage } from "@/lib/metier/statut-pointage";
 import { obtenirBase } from "./base";
 import { chargerHoraireDynamique } from "./horaire-dynamique";
 import { carteJoursFeries } from "./jours-feries";
 import { listerProfils } from "./profils-horaires";
 import { listerRotations } from "./rotations";
-import { affectations, employes } from "./schema";
+import { affectations, employes, profilsJours } from "./schema";
 
 /**
  * Planning des employés donnés : leurs affectations et celles de leurs groupes, avec toutes
- * les rotations, tous les profils horaires et tous les jours fériés (peu nombreux). Sert à évaluer leurs pointages.
+ * les rotations, tous les profils horaires, tous les jours fériés (peu nombreux) et les profils
+ * posés sur une journée depuis le Planning (saisis à la main, peu nombreux). Sert à évaluer leurs pointages.
  */
 export async function chargerPlanning(employesConcernes: { id: string; groupeId: string | null }[]): Promise<DonneesPlanning> {
   const employeIds = [...new Set(employesConcernes.map((employe) => employe.id))];
   const groupeIds = [...new Set(employesConcernes.flatMap((employe) => (employe.groupeId ? [employe.groupeId] : [])))];
   if (employeIds.length === 0) return { affectations: [], rotations: new Map(), profils: new Map() };
 
-  const [lignes, rotations, profils, feries] = await Promise.all([
+  const [lignes, rotations, profils, feries, poses] = await Promise.all([
     obtenirBase()
       .select({
         rotationId: affectations.rotationId,
@@ -34,12 +35,17 @@ export async function chargerPlanning(employesConcernes: { id: string; groupeId:
     listerRotations(),
     listerProfils(),
     carteJoursFeries(),
+    obtenirBase()
+      .select({ id: profilsJours.id, employeId: profilsJours.employeId, profilId: profilsJours.profilId, jour: profilsJours.jour })
+      .from(profilsJours)
+      .where(inArray(profilsJours.employeId, employeIds)),
   ]);
   return {
     affectations: lignes,
     rotations: new Map(rotations.map((rotation) => [rotation.id, rotation])),
     profils: new Map(profils.map((profil) => [profil.id, profil])),
     feries,
+    profilsJours: new Map(poses.map(({ employeId, jour, ...pose }) => [cleProfilJour(employeId, jour), pose])),
   };
 }
 

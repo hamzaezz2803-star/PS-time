@@ -235,7 +235,9 @@ export type ProfilHoraire = {
   /** Durée de la pause repas : minimum et maximum (null = non contrôlé). */
   repasMinimumMinutes: number | null;
   repasMaximumMinutes: number | null;
-  plages: { debut: number; fin: number; type: "interdite" | "neutralisee" | "variable" | "fixe" | "repas" | "retard_tolere" }[];
+  /** Fond du code dans le planning (`#rrggbb`), ou null : couleur par défaut. Absent quand non lu. */
+  couleurFond?: string | null;
+  plages: { debut: number; fin: number; type: "interdite" | "neutralisee" | "variable" | "extremite" | "fixe" | "repas" | "retard_tolere" }[];
 };
 
 export type Rotation = {
@@ -448,6 +450,15 @@ export type AbsenceListe = {
 
 /** Événement d'un employé sur une journée (Détail jour). */
 /** Événement proposé dans la barre du Planning (super administrateur) pour justifier une journée. */
+/** Profil horaire proposé dans la carte du Planning, à poser sur une journée. */
+export type ProfilPlanningBarre = {
+  id: string;
+  code: string;
+  nom: string;
+  estRepos: boolean;
+  teinte: import("@/lib/metier/couleurs-planning").TeinteCase;
+};
+
 export type EvenementPlanningBarre = {
   id: string;
   code: string;

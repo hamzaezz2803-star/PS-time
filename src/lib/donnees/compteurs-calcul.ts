@@ -56,7 +56,8 @@ export async function chargerJoursService(employeId: string, debut: string, fin:
       return {
         jour,
         horaire: prevu.type === "travail" ? horaireDuProfil(prevu.profil) : null,
-        profil: prevu.type === "travail" ? { code: prevu.profil.code, nom: prevu.profil.nom, estDynamique: prevu.rotation === null } : null,
+        profil: prevu.type === "travail" ? { code: prevu.profil.code, nom: prevu.profil.nom, estDynamique: prevu.rotation === null && !prevu.profilJour } : null,
+        profilJour: prevu.type === "aucun" ? null : (prevu.profilJour ?? null),
         estSansPlanning: prevu.type === "aucun",
         ferie: prevu.type === "repos" ? (prevu.ferie ?? null) : null,
         pointages: services.filter((pointage) => pointage.jour === jour).map((pointage) => pointage.minutes),
