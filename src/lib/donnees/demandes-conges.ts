@@ -43,7 +43,7 @@ async function avecValidations(lignes: LigneDemande[]): Promise<DemandeConge[]> 
   return lignes.map((ligne) => ({
     ...ligne,
     statut: ligne.statut === "validee" || ligne.statut === "refusee" ? ligne.statut : "en_attente",
-    validations: decisions.filter(({ demandeId }) => demandeId === ligne.id).map(({ demandeId: _demande, decision, ...reste }) => ({ ...reste, estAccord: decision === "validee" })),
+    validations: decisions.filter(({ demandeId }) => demandeId === ligne.id).map(({ niveau, decision, motif, nom, le }) => ({ niveau, motif, nom, le, estAccord: decision === "validee" })),
   }));
 }
 

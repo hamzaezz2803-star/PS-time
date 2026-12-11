@@ -6,7 +6,7 @@ import {
   CalendarDays,
   CalendarHeart,
   CalendarCheck2,
-  CalendarHeart,
+  Send,
   CalendarPlus,
   Eye,
   CalendarRange,
@@ -183,7 +183,7 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
         liens: [
           { libelle: T.pointagesManuels, icone: ClipboardClock, href: CHEMIN_POINTAGES_MANUELS, page: "pointages_manuels" },
           { libelle: T.saisieEvenements, icone: CalendarPlus, href: CHEMIN_ABSENCES, page: "absences" },
-          { libelle: T.demandesConges, icone: CalendarHeart, href: CHEMIN_DEMANDES_CONGES, page: "demandes_conges" },
+          { libelle: T.demandesConges, icone: Send, href: CHEMIN_DEMANDES_CONGES, page: "demandes_conges" },
           { libelle: T.validationDemandes, icone: CalendarCheck2, href: CHEMIN_VALIDATION_DEMANDES, pages: Object.values(PAGE_DU_NIVEAU) },
         ],
       },
