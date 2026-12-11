@@ -23,6 +23,8 @@ export const TEXTES_UTILISATEURS = {
   activite: {
     derniereConnexion: (date: string, heure: string) => `Connecté le ${date} à ${heure}`,
     jamaisConnecte: "Jamais connecté",
+    enLigne: "En ligne",
+    horsLigne: "Hors ligne",
     actions: (n: number, jours: number) => `${n} ${n <= 1 ? "action" : "actions"} sur ${jours} jours`,
     voirSuivi: "Suivi",
     voirSuiviDe: (identifiant: string) => `Voir le suivi de ${identifiant}`,

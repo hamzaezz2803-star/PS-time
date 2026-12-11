@@ -232,6 +232,13 @@
       "when": 1796984977608,
       "tag": "0032_profils_jours",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796985696103,
+      "tag": "0033_sessions_derniere_activite",
+      "breakpoints": true
     }
   ]
 }

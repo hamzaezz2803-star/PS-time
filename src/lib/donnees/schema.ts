@@ -104,6 +104,8 @@ export const sessions = pgTable(
     // Conservés pour repérer une connexion suspecte (journal de sécurité).
     adresseIp: varchar("adresse_ip", { length: 45 }),
     agentUtilisateur: varchar("agent_utilisateur", { length: 500 }),
+    // Dernière requête faite avec cette session (notée au plus une fois par minute) : point « en ligne ».
+    derniereActiviteLe: date("derniere_activite_le"),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },

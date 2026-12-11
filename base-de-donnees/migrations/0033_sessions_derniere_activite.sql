@@ -1,0 +1,1 @@
+ALTER TABLE "sessions" ADD COLUMN "derniere_activite_le" timestamp (3) with time zone;

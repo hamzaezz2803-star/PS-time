@@ -89,6 +89,8 @@ export type UtilisateurListe = {
   doitChangerMotDePasse: boolean;
   modifieLe: Date;
   pages: Page[];
+  /** A utilisé l'application dans les dernières minutes (`EN_LIGNE_MINUTES`). */
+  estEnLigne: boolean;
   /** Dernière connexion, dernière action et actions récentes (historique). */
   activite: { derniereConnexion: Date | null; derniereAction: Date | null; actionsPeriode: number };
 };

@@ -6,6 +6,7 @@ export const TEXTES_NAVIGATION = {
   ouvrirMenu: "Ouvrir le menu",
   fermerMenu: "Fermer le menu",
   filAriane: "Fil d'Ariane",
+  retour: "Retour",
   tableauDeBord: "Tableau de bord",
   personnel: "Personnel",
   sites: "Sites",

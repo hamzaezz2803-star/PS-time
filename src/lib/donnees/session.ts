@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { CHEMIN_CHANGER_MOT_DE_PASSE, CHEMIN_CONNEXION, CHEMIN_ESPACE, CHEMIN_POINTAGE_EMPLOYE } from "@/lib/constantes";
 import { modulesAccessibles, pagesAccessibles, type Module, type Page } from "@/lib/metier/droits";
+import { noterActiviteSession } from "./activite-sessions";
 import { auth } from "./authentification";
 import { listerPagesAccordees } from "./utilisateurs";
 
@@ -39,6 +40,8 @@ export const obtenirUtilisateurConnecte = cache(async (): Promise<UtilisateurCon
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session || !session.user.estActif) redirect(CHEMIN_CONNEXION);
 
+  // Point « en ligne » : noté sans attendre (le rendu de la page ne dépend pas de cette écriture).
+  void noterActiviteSession(session.session.id);
   const { user } = session;
   const employeId = user.employeId ?? null;
   // Un compte d'employé n'a jamais de page, même si une ligne en base en accordait une.

@@ -342,6 +342,10 @@ export const HISTORIQUE_JOURS_MAX = 366;
 /** Suivi d'un compte (Administration > Utilisateurs) : périodes proposées et dernières actions montrées. */
 export const SUIVI_PERIODES_JOURS = [7, 30, 90] as const;
 export const SUIVI_JOURS_DEFAUT = 30;
+/** Un compte est « en ligne » s'il a utilisé l'application dans ces dernières minutes. */
+export const EN_LIGNE_MINUTES = 5;
+/** L'activité d'une session est notée en base au plus une fois par cet intervalle. */
+export const ACTIVITE_NOTEE_SECONDES = 60;
 /** Étapes montrées dans la frise du suivi (la suite : « Tout voir dans l'historique »). */
 export const SUIVI_ACTIONS_MONTREES = 20;
 export const CHEMIN_SUIVI_UTILISATEUR = (id: string) => `/administration/utilisateurs/suivi?compte=${id}`;

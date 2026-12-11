@@ -8,15 +8,28 @@ import { MODULES } from "@/lib/constantes";
 import { pagesProposees } from "@/lib/metier/droits";
 import { formaterDate } from "@/lib/formats";
 import { TEXTES_UTILISATEURS as textes } from "@/lib/textes/utilisateurs";
+import { cn } from "@/lib/utils";
 import type { UtilisateurListe } from "@/types";
 import { ActiviteUtilisateur } from "./activite-utilisateur";
 import { FormulaireUtilisateur } from "./formulaire-utilisateur";
 import { EtatCompte, RoleCompte } from "./pastilles-compte";
 
+/** Point vert (en ligne) ou rouge (hors ligne), toujours doublé d'un texte pour les lecteurs d'écran et au survol. */
+function PointEnLigne({ estEnLigne }: { estEnLigne: boolean }) {
+  const libelle = estEnLigne ? textes.activite.enLigne : textes.activite.horsLigne;
+  return (
+    <span title={libelle} className="inline-flex shrink-0 items-center">
+      <span className={cn("size-2.5 rounded-full ring-2 ring-surface", estEnLigne ? "bg-succes" : "bg-erreur")} aria-hidden="true" />
+      <span className="sr-only">{libelle}</span>
+    </span>
+  );
+}
+
 function Compte({ utilisateur, estVous }: { utilisateur: UtilisateurListe; estVous: boolean }) {
   return (
     <span className="flex flex-col">
-      <span className="font-medium text-texte">
+      <span className="flex items-center gap-1.5 font-medium text-texte">
+        <PointEnLigne estEnLigne={utilisateur.estEnLigne} />
         {utilisateur.nomComplet}
         {estVous && <span className="ms-1.5 text-sm font-normal text-texte-secondaire">({textes.vous})</span>}
       </span>
