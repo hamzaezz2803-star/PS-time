@@ -7,6 +7,8 @@ export const TEXTES_ESPACE = {
   aucunModule:
     "Aucune page ne vous est encore attribuée. Demandez au super administrateur de vous donner accès aux pages dont vous avez besoin.",
   deconnexion: "Se déconnecter",
+  /** Pages de l'espace de l'employé. */
+  employe: { menu: "Mon espace", pages: { pointage: "Mon pointage", demandes: "Mes demandes" } },
   changerMotDePasse: "Changer mon mot de passe",
 } as const;
 

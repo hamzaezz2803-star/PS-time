@@ -4,6 +4,7 @@ import { hashPassword } from "better-auth/crypto";
 import { and, eq } from "drizzle-orm";
 import { DOMAINE_EMAIL_INTERNE } from "@/lib/constantes";
 import { identifiantDepuisMatricule } from "@/lib/metier/pointage-distance";
+import { obtenirBase } from "./base";
 import { comptes, sessions, utilisateurs } from "./schema";
 import { FOURNISSEUR_MOT_DE_PASSE, insererUtilisateur, type Transaction } from "./utilisateurs";
 
@@ -74,4 +75,10 @@ export async function synchroniserCompteEmploye(
     .set({ identifiant, email: `${identifiant}@${DOMAINE_EMAIL_INTERNE}`, nom, estActif: true })
     .where(eq(utilisateurs.id, existant.id));
   if (reinitialiser) await reinitialiserMotDePasse(transaction, existant.id, employe.matricule.trim());
+}
+
+/** Compte de connexion actif de l'employé (liste vide s'il n'en a pas). */
+export async function compteDeLEmploye(employeId: string): Promise<string[]> {
+  const comptes = await obtenirBase().select({ id: utilisateurs.id }).from(utilisateurs).where(and(eq(utilisateurs.employeId, employeId), eq(utilisateurs.estActif, true)));
+  return comptes.map(({ id }) => id);
 }

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { MODULE_DE_L_OBJET, estObjetNotification, objetsNotifications, nouveauxPointages } from "./notifications.ts";
+import { MODULE_DE_L_OBJET, OBJETS_PERSONNELS, estObjetNotification, objetsNotifications, nouveauxPointages } from "./notifications.ts";
 
 describe("objetsNotifications", () => {
-  it("donne tout au super administrateur, administration comprise", () => {
+  it("donne tout au super administrateur, administration comprise, sauf ce qui est personnel", () => {
     const objets = objetsNotifications({ estSuperAdmin: true, pages: [] });
-    assert.equal(objets.length, Object.keys(MODULE_DE_L_OBJET).length);
+    assert.equal(objets.length, Object.keys(MODULE_DE_L_OBJET).length - OBJETS_PERSONNELS.length);
+    assert.ok(!OBJETS_PERSONNELS.some((objet) => objets.includes(objet)));
     assert.ok(objets.includes("utilisateur"));
   });
 

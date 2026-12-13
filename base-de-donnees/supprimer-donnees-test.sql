@@ -4,6 +4,10 @@
 
 BEGIN;
 
+-- Comptes de démonstration (connexions, droits, remplacements et notifications personnelles partent avec eux). Jamais un super administrateur.
+DELETE FROM utilisateurs WHERE id::text LIKE '00000000-0000-4000-8000-%' AND NOT est_super_admin;
+-- Circuits de test, et ceux saisis dans l'application pour un événement ou une unité de test.
+DELETE FROM circuits_validation WHERE id::text LIKE '00000000-0000-4000-8000-%' OR evenement_id::text LIKE '00000000-0000-4000-8000-%' OR departement_id::text LIKE '00000000-0000-4000-8000-%';
 -- Compteurs de test et leurs versions (avant les comptes et profils).
 DELETE FROM compteurs_versions WHERE compteur_id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM compteurs WHERE id::text LIKE '00000000-0000-4000-8000-%';

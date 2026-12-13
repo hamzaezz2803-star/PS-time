@@ -32,6 +32,10 @@ export const MODULE_DE_L_OBJET = {
   absence: "presence",
   demande_conge: "presence",
   circuit: "presence",
+  remplacement: "presence",
+  demande_a_signer: "presence",
+  reponse_demande: "presence",
+  remplacement_recu: "presence",
   droit_conge: "presence",
   compteur: "presence",
   utilisateur: "administration",
@@ -42,6 +46,10 @@ export const MODULE_DE_L_OBJET = {
 } as const satisfies Record<string, ModuleNotification>;
 
 export type ObjetNotification = keyof typeof MODULE_DE_L_OBJET;
+
+/** Objets adressés à un seul compte : jamais montrés aux autres, même à un super administrateur. */
+export const OBJETS_PERSONNELS = ["demande_a_signer", "reponse_demande", "remplacement_recu"] as const satisfies readonly ObjetNotification[];
+export type ObjetPersonnel = (typeof OBJETS_PERSONNELS)[number];
 
 export const estObjetNotification = (valeur: string): valeur is ObjetNotification => valeur in MODULE_DE_L_OBJET;
 export const estActionNotification = (valeur: string): valeur is ActionNotification =>
@@ -68,6 +76,10 @@ const PAGE_DE_L_OBJET: Record<ObjetNotification, Page | null> = {
   absence: "absences",
   demande_conge: "demandes_conges",
   circuit: "circuits_validation",
+  remplacement: "validation_rh",
+  demande_a_signer: null,
+  reponse_demande: null,
+  remplacement_recu: null,
   droit_conge: "droits_conges",
   compteur: "compteurs",
   utilisateur: null,
@@ -80,6 +92,7 @@ const PAGE_DE_L_OBJET: Record<ObjetNotification, Page | null> = {
 /** Objets dont ce compte voit les notifications : ceux de ses pages, plus l'administration pour un super administrateur. */
 export function objetsNotifications(droits: Droits): ObjetNotification[] {
   return (Object.keys(PAGE_DE_L_OBJET) as ObjetNotification[]).filter((objet) => {
+    if ((OBJETS_PERSONNELS as readonly string[]).includes(objet)) return false;
     const page = PAGE_DE_L_OBJET[objet];
     return page ? peutAcceder(droits, page) : droits.estSuperAdmin;
   });

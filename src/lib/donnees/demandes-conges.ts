@@ -4,14 +4,18 @@ import { and, asc, count, desc, eq, gte, inArray, lte, ne } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { FUSEAU_HORAIRE } from "@/lib/constantes";
 import { jourDansFuseau } from "@/lib/metier/dates";
-import { suiteDeLaDecision, type NiveauValidation } from "@/lib/metier/demandes-conges";
-import type { Droits } from "@/lib/metier/droits";
-import type { DonneesDecision, DonneesDemande } from "@/lib/validation/demande-conge";
-import type { DemandeConge } from "@/types";
-import { enregistrerAbsencesDans } from "./absences";
+import { circuitApplicable, type EtapeCircuit, type TypeSignataire } from "@/lib/metier/circuits";
+import { premiereEtape, suivreEtapes, type EtapeSuivie } from "@/lib/metier/demandes-conges";
+import type { DonneesDemande } from "@/lib/validation/demande-conge";
+import type { DemandeConge, EtapeDemande } from "@/types";
 import { obtenirBase } from "./base";
+import { listerCircuits } from "./circuits";
 import { employesAuSoldeInsuffisant } from "./droits-conges-soldes";
-import { demandesConges, employes, evenements, evenementsEmployes, utilisateurs, validationsDemandes } from "./schema";
+import { demandesConges, employes, etapesDemandes, evenements, evenementsEmployes, utilisateurs, validationsDemandes } from "./schema";
+import { contexteDeLUnite, lireOrganisation, type Organisation } from "./signataires";
+
+/** Sans aucun circuit (ce qui n'arrive pas : celui par défaut ne se supprime pas), la RH signe seule. */
+const CIRCUIT_DE_SECOURS: EtapeCircuit[] = [{ signataire: "rh", compteId: null, estObligatoire: true }];
 
 const COLONNES_DEMANDE = {
   id: demandesConges.id,
@@ -19,6 +23,7 @@ const COLONNES_DEMANDE = {
   prenom: employes.prenom,
   nom: employes.nom,
   matricule: employes.matricule,
+  departementId: employes.departementId,
   evenementCode: evenements.code,
   evenementNom: evenements.nom,
   debut: demandesConges.dateDebut,
@@ -30,24 +35,48 @@ const COLONNES_DEMANDE = {
   creeLe: demandesConges.creeLe,
 };
 
-type LigneDemande = Omit<DemandeConge, "statut" | "validations"> & { statut: string };
+type LigneDemande = Omit<DemandeConge, "statut" | "etapes"> & { statut: string; departementId: string };
 
-/** Ajoute à chaque demande ses décisions, dans l'ordre des niveaux. */
-async function avecValidations(lignes: LigneDemande[]): Promise<DemandeConge[]> {
+/** Ajoute à chaque demande son suivi : décisions prises, étape en cours et étapes à venir, avec les noms. */
+export async function completerDemandes(lignes: LigneDemande[], organisation: Organisation): Promise<DemandeConge[]> {
   if (lignes.length === 0) return [];
-  const decisions = await obtenirBase()
-    .select({ demandeId: validationsDemandes.demandeId, niveau: validationsDemandes.niveau, decision: validationsDemandes.decision, motif: validationsDemandes.motif, nom: validationsDemandes.valideParNom, le: validationsDemandes.creeLe })
-    .from(validationsDemandes)
-    .where(inArray(validationsDemandes.demandeId, lignes.map(({ id }) => id)))
-    .orderBy(asc(validationsDemandes.niveau));
-  return lignes.map((ligne) => ({
-    ...ligne,
-    statut: ligne.statut === "validee" || ligne.statut === "refusee" ? ligne.statut : "en_attente",
-    validations: decisions.filter(({ demandeId }) => demandeId === ligne.id).map(({ niveau, decision, motif, nom, le }) => ({ niveau, motif, nom, le, estAccord: decision === "validee" })),
-  }));
+  const base = obtenirBase();
+  const ids = lignes.map(({ id }) => id);
+  const [etapes, decisions] = await Promise.all([
+    base
+      .select({ demandeId: etapesDemandes.demandeId, signataire: etapesDemandes.signataire, compteId: etapesDemandes.compteId, estObligatoire: etapesDemandes.estObligatoire })
+      .from(etapesDemandes)
+      .where(inArray(etapesDemandes.demandeId, ids))
+      .orderBy(asc(etapesDemandes.ordre)),
+    base
+      .select({ demandeId: validationsDemandes.demandeId, niveau: validationsDemandes.niveau, decision: validationsDemandes.decision, motif: validationsDemandes.motif, nom: validationsDemandes.valideParNom, pour: validationsDemandes.pourNom })
+      .from(validationsDemandes)
+      .where(inArray(validationsDemandes.demandeId, ids)),
+  ]);
+  return lignes.map(({ departementId, ...ligne }) => {
+    const statut = ligne.statut === "validee" || ligne.statut === "refusee" ? ligne.statut : "en_attente";
+    const suivi = suivreEtapes(
+      { statut, niveau: ligne.niveau },
+      etapes.filter(({ demandeId }) => demandeId === ligne.id).map(({ signataire, compteId, estObligatoire }) => ({ signataire: signataire as TypeSignataire, compteId, estObligatoire })),
+      decisions.filter(({ demandeId }) => demandeId === ligne.id).map(({ niveau, decision, motif, nom, pour }) => ({ niveau, motif, nom, pour, estAccord: decision === "validee" })),
+      contexteDeLUnite(organisation, departementId),
+    );
+    return { ...ligne, statut, etapes: suivi.map((etape) => enClair(etape, organisation)) };
+  });
 }
 
-const requeteDemandes = () =>
+/** Étape du suivi avec le nom du signataire (null : la RH). */
+function enClair(etape: EtapeSuivie, { noms }: Organisation): EtapeDemande {
+  const { ordre, signataire, etat } = etape;
+  if ("decision" in etape) {
+    const { nom, pour, motif } = etape.decision;
+    return { ordre, signataire, etat, nom, pour, motif };
+  }
+  const compteId = "compteId" in etape ? etape.compteId : null;
+  return { ordre, signataire, etat, nom: compteId && (noms.get(compteId) ?? null), pour: null, motif: null };
+}
+
+export const requeteDemandes = () =>
   obtenirBase()
     .select(COLONNES_DEMANDE)
     .from(demandesConges)
@@ -55,45 +84,43 @@ const requeteDemandes = () =>
     .innerJoin(evenements, eq(evenements.id, demandesConges.evenementId))
     .leftJoin(utilisateurs, eq(utilisateurs.id, demandesConges.creePar));
 
-/** Une page des demandes, de la plus récente à la plus ancienne. */
-export async function listerDemandes(page: number, parPage: number): Promise<DemandeConge[]> {
-  const lignes = await requeteDemandes()
-    .orderBy(desc(demandesConges.creeLe))
-    .limit(parPage)
-    .offset((page - 1) * parPage);
-  return avecValidations(lignes);
+const deLEmploye = (employeId?: string) => (employeId ? eq(demandesConges.employeId, employeId) : undefined);
+
+/** Une page des demandes (toutes, ou celles d'un employé), de la plus récente à la plus ancienne. */
+export async function listerDemandes(page: number, parPage: number, employeId?: string): Promise<DemandeConge[]> {
+  const [lignes, organisation] = await Promise.all([
+    requeteDemandes()
+      .where(deLEmploye(employeId))
+      .orderBy(desc(demandesConges.creeLe))
+      .limit(parPage)
+      .offset((page - 1) * parPage),
+    lireOrganisation(),
+  ]);
+  return completerDemandes(lignes, organisation);
 }
 
-export async function compterDemandes(): Promise<number> {
-  const [resultat] = await obtenirBase().select({ total: count() }).from(demandesConges);
+export async function compterDemandes(employeId?: string): Promise<number> {
+  const [resultat] = await obtenirBase().select({ total: count() }).from(demandesConges).where(deLEmploye(employeId));
   return resultat?.total ?? 0;
 }
 
-/** Demandes en attente aux niveaux donnés, les plus anciennes d'abord (200 au plus). */
-export async function listerDemandesAValider(niveaux: NiveauValidation[], limite: number): Promise<DemandeConge[]> {
-  if (niveaux.length === 0) return [];
-  const lignes = await requeteDemandes()
-    .where(and(eq(demandesConges.statut, "en_attente"), inArray(demandesConges.niveau, niveaux)))
-    .orderBy(asc(demandesConges.creeLe))
-    .limit(limite);
-  return avecValidations(lignes);
-}
-
-export type ResultatDemande = { ok: true; employeNom: string; code: string } | { ok: false; erreur: "employe" | "evenement" | "chevauchement" | "solde_insuffisant" };
+export type ResultatDemande = { ok: true; id: string; employeNom: string; code: string } | { ok: false; erreur: "employe" | "evenement" | "chevauchement" | "solde_insuffisant" };
 
 /**
- * Enregistre une demande en attente du niveau 1. Refusée si une demande en cours ou validée, ou une
+ * Enregistre une demande, avec les étapes du circuit de l'unité de l'employé. Refusée si une demande en cours ou validée, ou une
  * saisie du même événement touche déjà ces jours, ou si le droit aux congés bloquant serait dépassé.
+ * `parEmploye` : l'employé demande pour lui-même, donc seulement un événement d'absence.
  * Transaction qui verrouille l'employé : deux demandes simultanées ne se chevauchent pas.
  */
-export async function creerDemande(donnees: DonneesDemande, creePar: string): Promise<ResultatDemande> {
+export async function creerDemande(donnees: DonneesDemande, creePar: string, parEmploye = false): Promise<ResultatDemande> {
+  const [organisation, circuits] = await Promise.all([lireOrganisation(), listerCircuits()]);
   return obtenirBase().transaction(async (transaction) => {
     const [evenement] = await transaction
-      .select({ code: evenements.code, estVisiblePlanning: evenements.estVisiblePlanning })
+      .select({ code: evenements.code, type: evenements.type, estVisiblePlanning: evenements.estVisiblePlanning })
       .from(evenements)
       .where(eq(evenements.id, donnees.evenementId));
-    if (!evenement?.estVisiblePlanning) return { ok: false, erreur: "evenement" };
-    const [employe] = await transaction.select({ prenom: employes.prenom, nom: employes.nom }).from(employes).where(eq(employes.id, donnees.employeId)).for("update");
+    if (!evenement?.estVisiblePlanning || (parEmploye && evenement.type !== "absence")) return { ok: false, erreur: "evenement" };
+    const [employe] = await transaction.select({ prenom: employes.prenom, nom: employes.nom, departementId: employes.departementId }).from(employes).where(eq(employes.id, donnees.employeId)).for("update");
     if (!employe) return { ok: false, erreur: "employe" };
 
     const touche = (debut: AnyPgColumn, fin: AnyPgColumn) => and(lte(debut, donnees.fin), gte(fin, donnees.debut));
@@ -114,69 +141,30 @@ export async function creerDemande(donnees: DonneesDemande, creePar: string): Pr
     const insuffisant = await employesAuSoldeInsuffisant([donnees.employeId], donnees.evenementId, saisieDemandee, jourDansFuseau(new Date(), FUSEAU_HORAIRE));
     if (insuffisant.length > 0) return { ok: false, erreur: "solde_insuffisant" };
 
+    const demandeId = crypto.randomUUID();
+    const etapes = circuitApplicable(circuits, organisation.unites, employe.departementId, donnees.evenementId)?.etapes ?? CIRCUIT_DE_SECOURS;
     await transaction.insert(demandesConges).values({
-      id: crypto.randomUUID(),
+      id: demandeId,
       employeId: donnees.employeId,
       evenementId: donnees.evenementId,
       dateDebut: donnees.debut,
       dateFin: donnees.fin,
       remarque: donnees.remarque,
+      niveau: premiereEtape(etapes, contexteDeLUnite(organisation, employe.departementId)),
       creePar,
     });
-    return { ok: true, employeNom: `${employe.prenom} ${employe.nom}`, code: evenement.code };
+    await transaction.insert(etapesDemandes).values(etapes.map((etape, rang) => ({ ...etape, demandeId, ordre: rang + 1 })));
+    return { ok: true, id: demandeId, employeNom: `${employe.prenom} ${employe.nom}`, code: evenement.code };
   });
 }
 
-/** Annule (supprime) une demande encore en attente. Faux si elle n'existe plus ou est déjà traitée. */
-export async function annulerDemande(id: string): Promise<{ ok: true } | { ok: false; erreur: "introuvable" | "non_annulable" }> {
+/** Annule (supprime) une demande encore en attente. Avec `employeId` : seulement si elle est à cet employé (sinon introuvable). */
+export async function annulerDemande(id: string, employeId?: string): Promise<{ ok: true } | { ok: false; erreur: "introuvable" | "non_annulable" }> {
   const supprimees = await obtenirBase()
     .delete(demandesConges)
-    .where(and(eq(demandesConges.id, id), eq(demandesConges.statut, "en_attente")))
+    .where(and(eq(demandesConges.id, id), eq(demandesConges.statut, "en_attente"), deLEmploye(employeId)))
     .returning({ id: demandesConges.id });
   if (supprimees.length > 0) return { ok: true };
-  const [existe] = await obtenirBase().select({ id: demandesConges.id }).from(demandesConges).where(eq(demandesConges.id, id));
+  const [existe] = await obtenirBase().select({ id: demandesConges.id }).from(demandesConges).where(and(eq(demandesConges.id, id), deLEmploye(employeId)));
   return { ok: false, erreur: existe ? "non_annulable" : "introuvable" };
 }
-
-type Validateur = Droits & { id: string; nom: string };
-
-export type ResultatDecision =
-  | { ok: true; niveau: NiveauValidation; statut: string; employeNom: string; code: string; debut: string; fin: string }
-  | { ok: false; erreur: "introuvable" | "deja_traitee" | "niveau_interdit" | "chevauchement" | "solde_insuffisant" | "evenement" };
-
-/**
- * Décision d'un validateur au niveau que la demande attend, dans une transaction qui verrouille
- * la demande. Accordée au niveau 3, la demande devient une saisie d'événement (mêmes contrôles que
- * Saisie des événements : chevauchement, solde bloquant) ; si cette saisie est refusée, rien n'est écrit.
- */
-export async function deciderDemande({ id, decision, motif }: DonneesDecision, validateur: Validateur): Promise<ResultatDecision> {
-  return obtenirBase().transaction(async (transaction) => {
-    const [demande] = await transaction
-      .select({ employeId: demandesConges.employeId, evenementId: demandesConges.evenementId, debut: demandesConges.dateDebut, fin: demandesConges.dateFin, remarque: demandesConges.remarque, statut: demandesConges.statut, niveau: demandesConges.niveau, code: evenements.code, prenom: employes.prenom, nom: employes.nom })
-      .from(demandesConges)
-      .innerJoin(evenements, eq(evenements.id, demandesConges.evenementId))
-      .innerJoin(employes, eq(employes.id, demandesConges.employeId))
-      .where(eq(demandesConges.id, id))
-      .for("update", { of: demandesConges });
-    if (!demande) return { ok: false, erreur: "introuvable" };
-    const statutActuel = demande.statut === "validee" || demande.statut === "refusee" ? demande.statut : "en_attente";
-    const suite = suiteDeLaDecision({ statut: statutActuel, niveau: demande.niveau }, decision, validateur);
-    if (!suite.ok) return suite;
-
-    let absenceId: string | null = null;
-    if (suite.estFinale) {
-      const saisie = await enregistrerAbsencesDans(
-        transaction,
-        { employeIds: [demande.employeId], evenementId: demande.evenementId, remarque: demande.remarque, saisie: { debut: demande.debut, fin: demande.fin, debutMinutes: null, finMinutes: null } },
-        validateur.id,
-      );
-      if (!saisie.ok) return { ok: false, erreur: saisie.erreur === "chevauchement" || saisie.erreur === "solde_insuffisant" ? saisie.erreur : "evenement" };
-      absenceId = saisie.ids[0] ?? null;
-    }
-    const niveauDecide = demande.niveau as NiveauValidation;
-    await transaction.insert(validationsDemandes).values({ id: crypto.randomUUID(), demandeId: id, niveau: niveauDecide, decision, motif: decision === "refusee" ? motif : null, validePar: validateur.id, valideParNom: validateur.nom });
-    await transaction.update(demandesConges).set({ statut: suite.statut, niveau: suite.niveau, absenceId }).where(eq(demandesConges.id, id));
-    return { ok: true, niveau: niveauDecide, statut: suite.statut, employeNom: `${demande.prenom} ${demande.nom}`, code: demande.code, debut: demande.debut, fin: demande.fin };
-  });
-}
-

@@ -12,13 +12,13 @@ import { LONGUEUR_MAX_MOTIF_REFUS } from "@/lib/constantes";
 import { TEXTES_DEMANDES as textes } from "@/lib/textes/demandes-conges";
 import type { DemandeConge } from "@/types";
 import { ResumeDemande } from "./liste-demandes";
-import { StatutDemande, SuiviValidations } from "./statut-demande";
+import { StatutDemande, SuiviSignatures } from "./statut-demande";
 
 type Message = { ok: boolean; texte: string };
 
 /**
- * Demandes qui attendent un des niveaux du compte : « Accorder » fait passer au niveau suivant
- * (ou crée la saisie au niveau 3), « Refuser » demande un motif. Le serveur revérifie le niveau.
+ * Demandes qui attendent la signature du compte : « Accorder » passe au signataire suivant (ou crée la
+ * saisie à la dernière étape), « Refuser » demande un motif. Le serveur revérifie qui peut signer.
  */
 export function ValidationDemandes({ demandes }: { demandes: DemandeConge[] }) {
   const [enCours, demarrer] = useTransition();
@@ -26,9 +26,9 @@ export function ValidationDemandes({ demandes }: { demandes: DemandeConge[] }) {
   const [aRefuser, setARefuser] = useState<DemandeConge | null>(null);
   const [erreurMotif, setErreurMotif] = useState<string>();
 
-  const decider = (id: string, decision: "validee" | "refusee", motif: string | null) =>
+  const decider = ({ id, niveau }: DemandeConge, decision: "validee" | "refusee", motif: string | null) =>
     demarrer(async () => {
-      const resultat = await deciderDemandeConge({ id, decision, motif });
+      const resultat = await deciderDemandeConge({ id, niveau, decision, motif });
       if (decision === "refusee" && !resultat.ok && resultat.message === textes.erreurs.motifVide) {
         setErreurMotif(resultat.message);
         return;
@@ -56,20 +56,20 @@ export function ValidationDemandes({ demandes }: { demandes: DemandeConge[] }) {
           <p className="text-base font-semibold text-texte">{textes.aucuneAValider}</p>
         </div>
       ) : (
-        <ul className="grid gap-3 xl:grid-cols-2">
+        <ul className="grid gap-3">
           {demandes.map((demande) => (
             <li key={demande.id} className="flex flex-col gap-4 rounded-xl border border-bordure bg-surface p-4 shadow-carte sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <ResumeDemande demande={demande} />
                 <StatutDemande demande={demande} />
               </div>
-              <SuiviValidations demande={demande} />
+              <SuiviSignatures etapes={demande.etapes} />
               <div className="flex flex-wrap justify-end gap-2 border-t border-bordure pt-3">
                 <Bouton variante="contour" disabled={enCours} onClick={() => ouvrirRefus(demande)} className="text-erreur">
                   <X className="size-4" aria-hidden="true" />
                   {textes.refuser}
                 </Bouton>
-                <Bouton disabled={enCours} onClick={() => decider(demande.id, "validee", null)}>
+                <Bouton disabled={enCours} onClick={() => decider(demande, "validee", null)}>
                   <Check className="size-4" aria-hidden="true" />
                   {enCours ? textes.enCours : textes.accorder}
                 </Bouton>
@@ -86,7 +86,7 @@ export function ValidationDemandes({ demandes }: { demandes: DemandeConge[] }) {
             onSubmit={(evenement) => {
               evenement.preventDefault();
               const motif = new FormData(evenement.currentTarget).get("motif");
-              decider(aRefuser.id, "refusee", typeof motif === "string" ? motif : null);
+              decider(aRefuser, "refusee", typeof motif === "string" ? motif : null);
             }}
           >
             <ResumeDemande demande={aRefuser} />

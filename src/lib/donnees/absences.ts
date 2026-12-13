@@ -77,11 +77,11 @@ export async function compterAbsences(recherche: RechercheAbsences): Promise<num
 }
 
 /** Événements proposés dans la saisie : ceux affichés dans le planning seulement. */
-export async function listerEvenementsSaisissables(): Promise<EvenementSaisissable[]> {
+export async function listerEvenementsSaisissables(absencesSeulement = false): Promise<EvenementSaisissable[]> {
   const lignes = await obtenirBase()
     .select({ id: evenements.id, code: evenements.code, nom: evenements.nom, uniteSaisie: evenements.uniteSaisie, dureeMinutes: evenements.dureeMinutes })
     .from(evenements)
-    .where(eq(evenements.estVisiblePlanning, true))
+    .where(and(eq(evenements.estVisiblePlanning, true), absencesSeulement ? eq(evenements.type, "absence") : undefined))
     .orderBy(asc(evenements.code));
   return lignes.map(({ uniteSaisie, ...evenement }) => ({ ...evenement, estSaisiEnHeures: uniteSaisie === "heures", estDemiJourneeParDefaut: uniteSaisie === "demi_journee" }));
 }

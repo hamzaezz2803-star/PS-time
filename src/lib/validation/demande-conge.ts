@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { DECISIONS_VALIDATION, LONGUEUR_MAX_MOTIF_REFUS } from "@/lib/constantes";
+import { DECISIONS_VALIDATION, ETAPES_CIRCUIT_MAX, LONGUEUR_MAX_MOTIF_REFUS } from "@/lib/constantes";
 import { TEXTES_DEMANDES } from "@/lib/textes/demandes-conges";
 import { schemaEvenement, schemaJournees } from "./absence";
 import { lireTexte, premieresErreurs, texteFacultatif } from "./commun";
@@ -27,6 +27,8 @@ export function validerDemande(formulaire: FormData): { ok: true; donnees: Donne
 const schemaDecision = z
   .object({
     id: z.uuid(),
+    // Étape affichée au moment du clic : refusée si la demande a avancé depuis.
+    niveau: z.int().min(1).max(ETAPES_CIRCUIT_MAX),
     decision: z.enum(DECISIONS_VALIDATION),
     // « Accorder » envoie un motif vide (null) : ramené à un texte vide avant le nettoyage.
     motif: z.string().nullish().transform((motif) => motif ?? "").pipe(texteFacultatif).pipe(z.string().max(LONGUEUR_MAX_MOTIF_REFUS, { error: erreurs.motifTropLong(LONGUEUR_MAX_MOTIF_REFUS) }).nullable()),

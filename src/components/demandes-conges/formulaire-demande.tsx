@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { CalendarDays } from "lucide-react";
-import { creerDemandeConge } from "@/app/(connecte)/presence/demandes-conges/actions";
 import type { EmployeChoisissable } from "@/components/employes/choix-employes";
 import { useFormulaireListe, valeurSaisie } from "@/components/liste/utiliser-formulaire-liste";
 import { SectionFormulaire } from "@/components/programme/section-formulaire";
@@ -17,40 +16,45 @@ import type { EtatFormulaire, EvenementSaisissable } from "@/types";
 
 type Succes = NonNullable<EtatFormulaire["succes"]>;
 
-/** Nouvelle demande : un employé, un événement, des journées entières du ... au ..., une remarque. */
+/** Nouvelle demande : un employé (sauf si l'employé demande pour lui-même), un événement, des journées entières du ... au ..., une remarque. */
 export function FormulaireDemande({
+  actionEnvoyer,
   employes,
   evenements,
   onTermine,
   onAnnuler,
 }: {
-  employes: EmployeChoisissable[];
+  actionEnvoyer: (etat: EtatFormulaire, formulaire: FormData) => Promise<EtatFormulaire>;
+  employes: EmployeChoisissable[] | null;
   evenements: EvenementSaisissable[];
   onTermine: (succes: Succes) => void;
   onAnnuler: () => void;
 }) {
-  const [etat, action, enCours] = useFormulaireListe(creerDemandeConge, onTermine);
+  const [etat, action, enCours] = useFormulaireListe(actionEnvoyer, onTermine);
   const [aujourdhui] = useState(() => jourDansFuseau(new Date(), FUSEAU_HORAIRE));
   const erreurs = etat.erreursChamps;
   const valeur = (nom: string, initiale = "") => valeurSaisie(etat, nom, initiale);
 
-  if (employes.length === 0 || evenements.length === 0) {
-    return <p className="m-5 rounded-lg border border-bordure bg-fond p-4 text-base text-texte-secondaire">{employes.length === 0 ? textes.aucunEmploye : textes.aucunEvenement}</p>;
+  const manque = employes?.length === 0 ? textes.aucunEmploye : evenements.length > 0 ? null : employes ? textes.aucunEvenement : textes.mesDemandes.aucunEvenement;
+  if (manque) {
+    return <p className="m-5 rounded-lg border border-bordure bg-fond p-4 text-base text-texte-secondaire">{manque}</p>;
   }
 
   return (
     <form action={action} noValidate className="flex min-h-0 flex-1 flex-col">
       <div key={etat.numeroReponse} className="flex flex-1 flex-col gap-7 overflow-y-auto px-5 py-5 sm:px-6">
         <SectionFormulaire titre={textes.titreCreation} icone={CalendarDays}>
-          <ChampSelection
-            nom="employeId"
-            libelle={textes.champs.employe}
-            options={employes.map((employe) => ({ valeur: employe.id, libelle: `${employe.nomComplet} · ${employe.matricule}` }))}
-            optionVide={textes.choisirEmploye}
-            defaultValue={valeur("employeId")}
-            erreur={erreurs?.employeId}
-            required
-          />
+          {employes && (
+            <ChampSelection
+              nom="employeId"
+              libelle={textes.champs.employe}
+              options={employes.map((employe) => ({ valeur: employe.id, libelle: `${employe.nomComplet} · ${employe.matricule}` }))}
+              optionVide={textes.choisirEmploye}
+              defaultValue={valeur("employeId")}
+              erreur={erreurs?.employeId}
+              required
+            />
+          )}
           <ChampSelection
             nom="evenementId"
             libelle={textes.champs.evenement}
@@ -61,8 +65,8 @@ export function FormulaireDemande({
             required
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <ChampDate nom="du" libelle={textes.champs.du} required defaultValue={valeur("du", aujourdhui)} erreur={erreurs?.du} />
-            <ChampDate nom="au" libelle={textes.champs.au} required defaultValue={valeur("au", aujourdhui)} erreur={erreurs?.au} />
+            <ChampDate nom="du" libelle={textes.champs.du} required min={employes ? undefined : aujourdhui} defaultValue={valeur("du", aujourdhui)} erreur={erreurs?.du} />
+            <ChampDate nom="au" libelle={textes.champs.au} required min={employes ? undefined : aujourdhui} defaultValue={valeur("au", aujourdhui)} erreur={erreurs?.au} />
           </div>
           <ChampFormulaire nom="remarque" libelle={textes.champs.remarque} defaultValue={valeur("remarque")} maxLength={LONGUEUR_MAX_REMARQUE_ABSENCE} autoComplete="off" erreur={erreurs?.remarque} />
         </SectionFormulaire>

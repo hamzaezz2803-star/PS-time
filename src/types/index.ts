@@ -1,5 +1,6 @@
 import type { StatutEnrolement } from "@/lib/metier/badgeuses/envoi-employes";
 import type { EtapeCircuit } from "@/lib/metier/circuits";
+import type { EtapeSuivie } from "@/lib/metier/demandes-conges";
 import type { Page } from "@/lib/metier/droits";
 import type { ActionHistorique, ModuleHistorique, ObjetHistorique } from "@/lib/metier/historique";
 
@@ -69,7 +70,7 @@ export type EntreeHistorique = {
 export type Notification = {
   id: string;
   action: "creation" | "modification" | "suppression";
-  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "pointage_badgeuse" | "evenement" | "absence" | "demande_conge" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie" | "niveau" | "circuit";
+  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "pointage_badgeuse" | "evenement" | "absence" | "demande_conge" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie" | "niveau" | "circuit" | "remplacement" | "demande_a_signer" | "reponse_demande" | "remplacement_recu";
   libelle: string | null;
   lien: string | null;
   auteurId: string | null;
@@ -465,12 +466,26 @@ export type DemandeConge = {
   fin: string;
   remarque: string | null;
   statut: "en_attente" | "validee" | "refusee";
-  /** Niveau attendu (en attente), ou celui du refus. */
+  /** Rang de l'étape en cours (en attente), ou celui de la dernière décision. */
   niveau: number;
   creeParNom: string | null;
   creeLe: Date;
-  validations: { niveau: number; estAccord: boolean; motif: string | null; nom: string; le: Date }[];
+  etapes: EtapeDemande[];
 };
+
+/** Étape de signature d'une demande. `nom` : qui a signé ou doit signer (null : la RH, ou étape passée). */
+export type EtapeDemande = {
+  ordre: number;
+  signataire: EtapeCircuit["signataire"];
+  etat: EtapeSuivie["etat"];
+  nom: string | null;
+  /** Titulaire remplacé par le signataire. */
+  pour: string | null;
+  motif: string | null;
+};
+
+/** Remplacement en cours ou à venir : qui signe à la place du compte connecté, et quand. */
+export type Remplacement = { id: string; nom: string; debut: string; fin: string };
 
 export type AbsenceListe = {
   id: string;

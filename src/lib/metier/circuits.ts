@@ -37,17 +37,17 @@ export function circuitApplicable<C extends Cible>(
 /** Qui signe une étape : un compte, la RH, ou personne (étape facultative passée). */
 export type EtapeResolue = { signataire: TypeSignataire; par: "compte"; compteId: string } | { signataire: TypeSignataire; par: "rh" | "passee" };
 
-/**
- * Étapes d'un circuit pour un employé. Sans titulaire actif, une étape facultative est passée et une
- * étape obligatoire revient à la RH ; si tout est passé, la RH décide.
- */
+/** Qui signe cette étape. Sans titulaire actif, une étape facultative est passée et une étape obligatoire revient à la RH. */
+export function resoudreEtape({ signataire, compteId, estObligatoire }: EtapeCircuit, signataires: Signataires, comptesActifs: ReadonlySet<string>): EtapeResolue {
+  if (signataire === "rh") return { signataire, par: "rh" };
+  const titulaire = signataire === "compte" ? compteId : signataires[signataire];
+  if (titulaire && comptesActifs.has(titulaire)) return { signataire, par: "compte", compteId: titulaire };
+  return { signataire, par: estObligatoire ? "rh" : "passee" };
+}
+
+/** Étapes d'un circuit pour un employé ; si toutes sont passées, la RH décide. */
 export function resoudreEtapes(etapes: readonly EtapeCircuit[], signataires: Signataires, comptesActifs: ReadonlySet<string>): EtapeResolue[] {
-  const resolues = etapes.map(({ signataire, compteId, estObligatoire }): EtapeResolue => {
-    if (signataire === "rh") return { signataire, par: "rh" };
-    const titulaire = signataire === "compte" ? compteId : signataires[signataire];
-    if (titulaire && comptesActifs.has(titulaire)) return { signataire, par: "compte", compteId: titulaire };
-    return { signataire, par: estObligatoire ? "rh" : "passee" };
-  });
+  const resolues = etapes.map((etape) => resoudreEtape(etape, signataires, comptesActifs));
   return resolues.every(({ par }) => par === "passee") ? [...resolues, { signataire: "rh", par: "rh" }] : resolues;
 }
 

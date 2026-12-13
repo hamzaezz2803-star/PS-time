@@ -1,34 +1,39 @@
-import { Check, CircleCheck, CircleX, Hourglass, X } from "lucide-react";
+import { Check, ChevronRight, CircleCheck, CircleX, Hourglass, Minus, X } from "lucide-react";
 import { Pastille } from "@/components/ui/pastille";
-import { NIVEAUX_VALIDATION } from "@/lib/constantes";
+import { cn } from "@/lib/utils";
 import { TEXTES_DEMANDES as textes } from "@/lib/textes/demandes-conges";
-import type { DemandeConge } from "@/types";
+import type { DemandeConge, EtapeDemande } from "@/types";
 
-/** Statut d'une demande : icône et texte, jamais la couleur seule. */
-export function StatutDemande({ demande }: { demande: Pick<DemandeConge, "statut" | "niveau"> }) {
+/** Statut d'une demande : icône et texte, jamais la couleur seule. En attente : qui doit signer. */
+export function StatutDemande({ demande }: { demande: Pick<DemandeConge, "statut" | "etapes"> }) {
   if (demande.statut === "validee") return <Pastille ton="succes" Icone={CircleCheck}>{textes.statuts.validee}</Pastille>;
   if (demande.statut === "refusee") return <Pastille ton="erreur" Icone={CircleX}>{textes.statuts.refusee}</Pastille>;
-  return <Pastille ton="attention" Icone={Hourglass}>{textes.statuts.en_attente(demande.niveau)}</Pastille>;
+  return <Pastille ton="attention" Icone={Hourglass}>{textes.statuts.en_attente(demande.etapes.find(({ etat }) => etat === "en_cours")?.nom ?? textes.rh)}</Pastille>;
 }
 
-/** Les trois niveaux : accordé (nom), refusé (nom et motif) ou en attente. */
-export function SuiviValidations({ demande }: { demande: Pick<DemandeConge, "validations"> }) {
+const APPARENCES = {
+  accordee: { Icone: Check, classe: "text-succes" },
+  refusee: { Icone: X, classe: "text-erreur" },
+  en_cours: { Icone: Hourglass, classe: "font-medium text-texte" },
+  a_venir: { Icone: ChevronRight, classe: "text-texte-secondaire" },
+  passee: { Icone: Minus, classe: "text-texte-secondaire" },
+} as const satisfies Record<EtapeDemande["etat"], unknown>;
+
+/** Les étapes dans l'ordre : qui a signé, qui doit signer maintenant, qui signera ensuite. */
+export function SuiviSignatures({ etapes }: { etapes: EtapeDemande[] }) {
   return (
     <ol className="flex flex-col gap-1 text-sm">
-      {NIVEAUX_VALIDATION.map((niveau) => {
-        const decision = demande.validations.find((validation) => validation.niveau === niveau);
+      {etapes.map((etape) => {
+        const { Icone, classe } = APPARENCES[etape.etat];
         return (
-          <li key={niveau} className="flex items-start gap-1.5">
-            <span className="w-16 shrink-0 font-medium text-texte-secondaire">{textes.niveau(niveau)}</span>
-            {decision ? (
-              <span className={decision.estAccord ? "text-succes" : "text-erreur"}>
-                {decision.estAccord ? <Check className="mr-1 inline size-3.5" aria-hidden="true" /> : <X className="mr-1 inline size-3.5" aria-hidden="true" />}
-                {decision.estAccord ? textes.decisionValidee(decision.nom) : textes.decisionRefusee(decision.nom)}
-                {decision.motif && <span className="block text-texte-secondaire">« {decision.motif} »</span>}
-              </span>
-            ) : (
-              <span className="text-texte-secondaire">{textes.enAttente}</span>
-            )}
+          <li key={etape.ordre} className="flex items-start gap-1.5">
+            <span className="w-16 shrink-0 font-medium text-texte-secondaire">{textes.signataires[etape.signataire]}</span>
+            <Icone className={cn("mt-0.5 size-3.5 shrink-0", classe)} aria-hidden="true" />
+            <span className={cn("min-w-0 break-words", classe)}>
+              {textes.etats[etape.etat](etape.nom ?? textes.rh)}
+              {etape.pour && ` ${textes.pour(etape.pour)}`}
+              {etape.motif && <span className="block font-normal text-texte-secondaire">« {etape.motif} »</span>}
+            </span>
           </li>
         );
       })}

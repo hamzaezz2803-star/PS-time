@@ -207,10 +207,13 @@ export const notifications = pgTable(
     // Auteur : gardé par son nom si le compte est supprimé ensuite.
     auteurId: uuid("auteur_id").references(() => utilisateurs.id, { onDelete: "set null" }),
     auteurNom: varchar("auteur_nom", { length: 100 }).notNull(),
+    // Notification personnelle (demande à signer, réponse à une demande) : vue par ce seul compte. Vide : selon les pages.
+    destinataireId: uuid("destinataire_id").references(() => utilisateurs.id, { onDelete: "cascade" }),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
   (table) => [
+    index("notifications_destinataire_date_idx").on(table.destinataireId, table.creeLe),
     index("notifications_module_date_idx").on(table.module, table.creeLe),
     index("notifications_date_idx").on(table.creeLe),
     index("notifications_auteur_idx").on(table.auteurId),
@@ -1339,8 +1342,8 @@ export const identifiantsBadgeuses = pgTable(
 
 /**
  * Demande de congé (11/12/2026) : créée par un administrateur pour un employé (plus tard par
- * l'employé lui-même), validée aux niveaux 1, 2 puis 3. Validée au niveau 3, elle devient une saisie
- * d'événement (`absence_id`). En attente, elle ne change ni le planning ni les soldes.
+ * l'employé lui-même), signée étape par étape (`etapes_demandes`). Validée à la dernière, elle devient
+ * une saisie d'événement (`absence_id`). En attente, elle ne change ni le planning ni les soldes.
  */
 export const demandesConges = pgTable(
   "demandes_conges",
@@ -1356,7 +1359,7 @@ export const demandesConges = pgTable(
     dateFin: jour("date_fin").notNull(),
     remarque: varchar("remarque", { length: 255 }),
     statut: varchar("statut", { length: 20 }).notNull().default("en_attente"),
-    // Niveau qui doit maintenant se prononcer (1 à 3) ; celui du refus pour une demande refusée.
+    // Rang de l'étape en cours ; celui de la dernière décision pour une demande traitée.
     niveau: int("niveau").notNull().default(1),
     absenceId: uuid("absence_id").references(() => evenementsEmployes.id, { onDelete: "set null" }),
     creePar: referenceAuteur("cree_par"),
@@ -1371,11 +1374,62 @@ export const demandesConges = pgTable(
     index("demandes_conges_cree_par_idx").on(table.creePar),
     check("demandes_conges_dates_coherentes", sql`${table.dateFin} >= ${table.dateDebut}`),
     check("demandes_conges_statut_valide", sql`${table.statut} IN (${listeSql(STATUTS_DEMANDE)})`),
-    check("demandes_conges_niveau_valide", sql`${table.niveau} BETWEEN 1 AND 3`),
+    check("demandes_conges_niveau_valide", sql`${table.niveau} BETWEEN 1 AND ${sql.raw(String(ETAPES_CIRCUIT_MAX))}`),
   ],
 );
 
-/** Décision d'un validateur sur une demande de congé, à un niveau (une par niveau). */
+/**
+ * Étapes de signature d'une demande, recopiées du circuit à sa création : modifier un circuit ne change
+ * pas les demandes déjà déposées. N+1 et N+2 ne sont pas figés : leur titulaire est relu dans l'arbre.
+ */
+export const etapesDemandes = pgTable(
+  "etapes_demandes",
+  {
+    id: identifiantUnique(),
+    demandeId: uuid("demande_id")
+      .notNull()
+      .references(() => demandesConges.id, { onDelete: "cascade" }),
+    ordre: int("ordre").notNull(),
+    signataire: varchar("signataire", { length: 10 }).notNull(),
+    compteId: uuid("compte_id").references(() => utilisateurs.id, { onDelete: "set null" }),
+    estObligatoire: boolean("est_obligatoire").notNull().default(true),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("etapes_demandes_ordre_idx").on(table.demandeId, table.ordre),
+    index("etapes_demandes_compte_idx").on(table.compteId),
+    check("etapes_demandes_ordre_valide", sql`${table.ordre} BETWEEN 1 AND ${sql.raw(String(ETAPES_CIRCUIT_MAX))}`),
+    check("etapes_demandes_signataire_valide", sql`${table.signataire} IN (${listeSql(SIGNATAIRES_ETAPE)})`),
+    check("etapes_demandes_compte_coherent", sql`${table.signataire} = 'compte' OR ${table.compteId} IS NULL`),
+  ],
+);
+
+/** Remplaçant choisi par un signataire absent : il signe pour lui de telle date à telle date, bornes comprises. */
+export const remplacements = pgTable(
+  "remplacements",
+  {
+    id: identifiantUnique(),
+    titulaireId: uuid("titulaire_id")
+      .notNull()
+      .references(() => utilisateurs.id, { onDelete: "cascade" }),
+    remplacantId: uuid("remplacant_id")
+      .notNull()
+      .references(() => utilisateurs.id, { onDelete: "cascade" }),
+    dateDebut: jour("date_debut").notNull(),
+    dateFin: jour("date_fin").notNull(),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    index("remplacements_titulaire_idx").on(table.titulaireId, table.dateDebut),
+    index("remplacements_remplacant_idx").on(table.remplacantId, table.dateFin),
+    check("remplacements_dates_coherentes", sql`${table.dateFin} >= ${table.dateDebut}`),
+    check("remplacements_comptes_differents", sql`${table.titulaireId} <> ${table.remplacantId}`),
+  ],
+);
+
+/** Décision d'un signataire sur une demande de congé, à une étape (une par étape). */
 export const validationsDemandes = pgTable(
   "validations_demandes",
   {
@@ -1389,13 +1443,15 @@ export const validationsDemandes = pgTable(
     validePar: referenceAuteur("valide_par"),
     // Nom gardé si le compte est supprimé.
     valideParNom: varchar("valide_par_nom", { length: 100 }).notNull(),
+    // Titulaire remplacé, si la décision a été prise par son remplaçant.
+    pourNom: varchar("pour_nom", { length: 100 }),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
   (table) => [
     uniqueIndex("validations_demandes_niveau_idx").on(table.demandeId, table.niveau),
     index("validations_demandes_valide_par_idx").on(table.validePar),
-    check("validations_demandes_niveau_valide", sql`${table.niveau} BETWEEN 1 AND 3`),
+    check("validations_demandes_niveau_valide", sql`${table.niveau} BETWEEN 1 AND ${sql.raw(String(ETAPES_CIRCUIT_MAX))}`),
     check("validations_demandes_decision_valide", sql`${table.decision} IN (${listeSql(DECISIONS_VALIDATION)})`),
     check("validations_demandes_motif_refus", sql`${table.decision} <> 'refusee' OR ${table.motif} IS NOT NULL`),
   ],
