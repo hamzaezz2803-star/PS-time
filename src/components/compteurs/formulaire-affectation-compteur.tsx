@@ -33,7 +33,7 @@ export function FormulaireAffectationCompteur({ element, onTermine, onAnnuler, c
       {element && <input type="hidden" name="id" value={element.id} />}
       <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-5 py-5 sm:px-6">
         {!element && (
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-[2fr_3fr]">
             <div className="flex min-w-0 flex-col gap-2">
               <ListeACocher
                 nomChamp="compteurs"
