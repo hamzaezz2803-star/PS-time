@@ -393,6 +393,7 @@ export const STATISTIQUES_EMPLOYES_MAX = 2000;
 /** Nombre de départements affichés dans le graphique ; les autres sont regroupés. */
 export const STATISTIQUES_DEPARTEMENTS_MAX = 8;
 export const CHEMIN_COMPTEURS = "/presence/compteurs";
+export const CHEMIN_DOCUMENTATION_COMPTEURS = `${CHEMIN_COMPTEURS}/documentation`;
 export const LIMITE_COMPTEURS = 500;
 /** Lignes créées en un seul enregistrement (compteurs ou badgeuses × cibles). */
 export const REGLES_CIBLEES_PAR_ENVOI_MAX = 2000;
