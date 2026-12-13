@@ -6,7 +6,6 @@ import {
   changerEtatDepartement,
   insererDepartement,
   listerDepartements,
-  listerIdsEmployesEnPoste,
   mettreAJourDepartement,
   supprimerDepartementParId,
 } from "@/lib/donnees/departements";
@@ -17,6 +16,7 @@ import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { peutAcceder } from "@/lib/metier/droits";
 import { listerNiveaux } from "@/lib/donnees/niveaux";
 import { siteExiste } from "@/lib/donnees/sites";
+import { listerResponsablesPossibles } from "@/lib/donnees/utilisateurs";
 import { TEXTES_SITES } from "@/lib/textes/sites";
 import { nomDejaPris, peutDeplacer } from "@/lib/metier/arbre";
 import { conflitDeNiveau } from "@/lib/metier/niveaux";
@@ -67,7 +67,7 @@ export async function enregistrerDepartement(
 
   let idSelectionne: string;
   try {
-    const [liste, niveaux, siteConnu, enPoste] = await Promise.all([listerDepartements(), listerNiveaux(), siteExiste(champs.siteId), listerIdsEmployesEnPoste()]);
+    const [liste, niveaux, siteConnu, responsables] = await Promise.all([listerDepartements(), listerNiveaux(), siteExiste(champs.siteId), listerResponsablesPossibles()]);
     if (id && !liste.some((departement) => departement.id === id)) {
       refresh();
       return { message: erreurs.introuvable };
@@ -75,7 +75,10 @@ export async function enregistrerDepartement(
     const erreursChamps = verifierUnite(validation.donnees, liste, niveaux);
     if (erreursChamps) return { erreursChamps };
     if (!siteConnu) return { erreursChamps: { siteId: TEXTES_SITES.champ.introuvable } };
-    if (champs.responsableId && !enPoste.includes(champs.responsableId)) return { erreursChamps: { responsableId: erreurs.responsableIntrouvable } };
+    const responsable = responsables.find((compte) => compte.id === champs.responsableId);
+    // Un compte désactivé n'est gardé que s'il était déjà le responsable.
+    const dejaResponsable = liste.find((unite) => unite.id === id)?.responsableId === champs.responsableId;
+    if (champs.responsableId && (!responsable || (!responsable.estActif && !dejaResponsable))) return { erreursChamps: { responsableId: erreurs.responsableIntrouvable } };
 
     if (id) {
       await mettreAJourDepartement(id, champs);

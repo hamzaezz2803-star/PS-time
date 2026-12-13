@@ -328,8 +328,8 @@ export const departements = pgTable(
     niveauId: uuid("niveau_id")
       .notNull()
       .references(() => niveaux.id, { onDelete: "no action" }),
-    // Une seule colonne : une unité n'a jamais plus d'un responsable.
-    responsableId: uuid("responsable_id").references((): AnyPgColumn => employes.id, { onDelete: "set null" }),
+    // Compte d'Administration > Utilisateurs (jamais un employé) ; une unité n'a jamais plus d'un responsable.
+    responsableId: uuid("responsable_id").references((): AnyPgColumn => utilisateurs.id, { onDelete: "set null" }),
     estActif: boolean("est_actif").notNull().default(true),
     siteId: referenceSite(),
     creeLe: dateCreation(),

@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { OngletsNiveaux } from "@/components/niveaux/onglets-niveaux";
 import { CadrePageProgramme, refusSiNonAutorise } from "@/components/programme/cadre-page-programme";
 import { MessageErreur } from "@/components/ui/message-erreur";
-import { listerDepartements, listerIdsEmployesEnPoste } from "@/lib/donnees/departements";
+import { listerDepartements } from "@/lib/donnees/departements";
 import { compterEmployesParDepartement } from "@/lib/donnees/employes";
-import { listerEmployesSelection } from "@/lib/donnees/groupes";
 import { listerNiveaux } from "@/lib/donnees/niveaux";
 import { listerOptionsSites } from "@/lib/donnees/sites";
+import { listerResponsablesPossibles } from "@/lib/donnees/utilisateurs";
 import { TEXTES_NIVEAUX as textes } from "@/lib/textes/niveaux";
 
 export const metadata: Metadata = { title: textes.titrePage };
@@ -21,7 +21,7 @@ export default function PageNiveaux() {
 }
 
 const charger = () =>
-  Promise.all([listerDepartements(), listerNiveaux(), compterEmployesParDepartement(), listerEmployesSelection(), listerIdsEmployesEnPoste(), listerOptionsSites()]);
+  Promise.all([listerDepartements(), listerNiveaux(), compterEmployesParDepartement(), listerResponsablesPossibles(), listerOptionsSites()]);
 
 async function ContenuNiveaux() {
   const refus = await refusSiNonAutorise("departements");
@@ -33,14 +33,13 @@ async function ContenuNiveaux() {
     console.error("Échec de la lecture de l'organisation", { type: erreur instanceof Error ? erreur.name : "inconnu" });
     return <MessageErreur message={textes.echecLecture} className="text-base" />;
   }
-  const [unites, niveaux, nombresEmployes, employes, idsEnPoste, sites] = donnees;
-  const enPoste = new Set(idsEnPoste);
+  const [unites, niveaux, nombresEmployes, responsables, sites] = donnees;
   return (
     <OngletsNiveaux
       unites={unites}
       niveaux={niveaux}
       nombresEmployes={nombresEmployes}
-      employes={employes.filter(({ id }) => enPoste.has(id))}
+      responsables={responsables}
       sites={sites}
     />
   );

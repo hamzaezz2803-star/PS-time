@@ -51,12 +51,6 @@ export async function supprimerDepartementParId(id: string): Promise<void> {
   await obtenirBase().delete(departements).where(eq(departements.id, id));
 }
 
-/** Identifiants des employés en poste : les seuls qui peuvent être responsables d'une unité. */
-export async function listerIdsEmployesEnPoste(): Promise<string[]> {
-  const lignes = await obtenirBase().select({ id: employes.id }).from(employes).where(enPoste());
-  return lignes.map(({ id }) => id);
-}
-
 export type ResultatEtatUnite = { ok: true; nom: string } | { ok: false; erreur: "introuvable" | "enfants" | "employes" | "parent" };
 
 /** Active ou désactive une unité, dans une transaction qui verrouille les unités (contrôles et écriture ensemble). */

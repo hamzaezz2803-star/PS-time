@@ -5,7 +5,7 @@ import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { DOMAINE_EMAIL_INTERNE, LIMITE_UTILISATEURS, SUIVI_JOURS_DEFAUT } from "@/lib/constantes";
 import { nettoyerPages, type Page } from "@/lib/metier/droits";
 import { estEnLigne } from "@/lib/metier/en-ligne";
-import type { UtilisateurListe } from "@/types";
+import type { ResponsablePossible, UtilisateurListe } from "@/types";
 import { lireDernieresActivites } from "./activite-sessions";
 import { obtenirBase } from "./base";
 import { autorisationsPages, comptes, sessions, utilisateurs } from "./schema";
@@ -34,6 +34,16 @@ export async function lireIdentite(utilisateurId: string): Promise<{ nom: string
     .where(eq(utilisateurs.id, utilisateurId))
     .limit(1);
   return utilisateur ?? null;
+}
+
+/** Comptes d'Administration > Utilisateurs, super administrateurs compris : les seuls responsables possibles d'une unité. */
+export async function listerResponsablesPossibles(): Promise<ResponsablePossible[]> {
+  return obtenirBase()
+    .select({ id: utilisateurs.id, nom: utilisateurs.nom, identifiant: utilisateurs.identifiant, estActif: utilisateurs.estActif })
+    .from(utilisateurs)
+    .where(isNull(utilisateurs.employeId))
+    .orderBy(asc(utilisateurs.nom))
+    .limit(LIMITE_UTILISATEURS);
 }
 
 /** Appelée uniquement après un changement de mot de passe réussi. */

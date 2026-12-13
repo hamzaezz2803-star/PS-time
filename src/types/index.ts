@@ -113,10 +113,13 @@ export type Departement = {
   siteId: string | null;
   code: string;
   niveauId: string;
-  /** Employé responsable de l'unité, ou null. */
+  /** Utilisateur responsable de l'unité, ou null. */
   responsableId: string | null;
   estActif: boolean;
 };
+
+/** Compte qui peut être responsable d'une unité : administrateur ou super administrateur, jamais un employé. */
+export type ResponsablePossible = { id: string; nom: string; identifiant: string; estActif: boolean };
 
 /** Type de niveau de l'organisation (Organisme, Direction...) ; `nom` = son libellé. */
 export type Niveau = { id: string; nom: string; ordre: number; estActif: boolean; nombreUnites: number };

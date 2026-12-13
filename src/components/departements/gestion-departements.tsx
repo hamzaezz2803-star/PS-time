@@ -4,11 +4,10 @@ import { useMemo } from "react";
 import { Building2, PowerOff, UsersRound } from "lucide-react";
 import { desactiverDepartement, reactiverDepartement, supprimerDepartement } from "@/app/(connecte)/administration/niveaux/actions";
 import { GestionArbre } from "@/components/arbre/gestion-arbre";
-import type { EmployeChoisissable } from "@/components/employes/choix-employes";
 import type { OptionSelection } from "@/components/ui/champ-selection";
 import { Pastille } from "@/components/ui/pastille";
 import { TEXTES_DEPARTEMENTS } from "@/lib/textes/departements";
-import type { Departement, Niveau } from "@/types";
+import type { Departement, Niveau, ResponsablePossible } from "@/types";
 import { FormulaireDepartement } from "./formulaire-departement";
 
 const TEXTES = { ...TEXTES_DEPARTEMENTS.formulaire, ...TEXTES_DEPARTEMENTS.arbre };
@@ -21,18 +20,18 @@ export function GestionDepartements({
   departements,
   niveaux,
   nombresEmployes,
-  employes,
+  responsables,
   sites,
 }: {
   departements: Departement[];
   niveaux: Niveau[];
   nombresEmployes: Record<string, number>;
-  employes: EmployeChoisissable[];
+  responsables: ResponsablePossible[];
   sites: OptionSelection[];
 }) {
   const nomsNiveaux = useMemo(() => new Map(niveaux.map(({ id, nom }) => [id, nom])), [niveaux]);
-  const nomsEmployes = useMemo(() => new Map(employes.map(({ id, nomComplet }) => [id, nomComplet])), [employes]);
-  const responsable = (unite: Departement) => (unite.responsableId ? nomsEmployes.get(unite.responsableId) : undefined);
+  const nomsResponsables = useMemo(() => new Map(responsables.map(({ id, nom }) => [id, nom])), [responsables]);
+  const responsable = (unite: Departement) => (unite.responsableId ? nomsResponsables.get(unite.responsableId) : undefined);
 
   return (
     <GestionArbre
@@ -59,7 +58,7 @@ export function GestionDepartements({
       )}
       actionSupprimer={supprimerDepartement}
       rendreFormulaire={({ element, parentId, optionsParent, onTermine, onAnnuler }) => (
-        <FormulaireDepartement departement={element} parentId={parentId} departements={departements} optionsParent={optionsParent} niveaux={niveaux} employes={employes} sites={sites} onTermine={onTermine} onAnnuler={onAnnuler} />
+        <FormulaireDepartement departement={element} parentId={parentId} departements={departements} optionsParent={optionsParent} niveaux={niveaux} responsables={responsables} sites={sites} onTermine={onTermine} onAnnuler={onAnnuler} />
       )}
     />
   );

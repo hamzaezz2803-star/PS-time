@@ -567,7 +567,8 @@ WHERE t.minutes IS NOT NULL
   AND (t.jour + make_interval(mins => t.minutes - CASE WHEN extract(month FROM t.jour) BETWEEN 4 AND 10 THEN 60 ELSE 0 END)) AT TIME ZONE 'UTC' <= now();
 
 -- 18. Organisation de démonstration : OCP (organisme) > DOSI (direction) > Service Réseau et Service
--- Applications. Un responsable par unité (T019 à T022) et deux employés par service (T023 à T026).
+-- Applications, avec leurs employés (T019 à T026). Responsables à choisir dans l'application : ce sont
+-- des comptes (Administration > Utilisateurs), jamais créés par ce script.
 -- Sans horaire ni pointage : ils ne changent pas les statistiques de présence.
 INSERT INTO departements (id, code, nom, niveau_id, parent_id) VALUES
   ('00000000-0000-4000-8000-000000000111', 'OCP', 'OCP', (SELECT id FROM niveaux WHERE ordre = 1), NULL),
@@ -583,13 +584,5 @@ INSERT INTO employes (id, matricule, numero_badge, prenom, nom, departement_id, 
   ('00000000-0000-4000-8000-000000000324', 'T024', 'B1024', 'Ghita', 'Lamrani', '00000000-0000-4000-8000-000000000113', 'femme', 'cdi', '2024-01-08', '2024-01-08'),
   ('00000000-0000-4000-8000-000000000325', 'T025', 'B1025', 'Ilyas', 'Bennis', '00000000-0000-4000-8000-000000000114', 'homme', 'cdi', '2024-01-08', '2024-01-08'),
   ('00000000-0000-4000-8000-000000000326', 'T026', 'B1026', 'Meryem', 'Cherkaoui', '00000000-0000-4000-8000-000000000114', 'femme', 'cdi', '2024-01-08', '2024-01-08');
-UPDATE departements d SET responsable_id = r.employe_id
-FROM (VALUES
-  ('00000000-0000-4000-8000-000000000111'::uuid, '00000000-0000-4000-8000-000000000319'::uuid),
-  ('00000000-0000-4000-8000-000000000112'::uuid, '00000000-0000-4000-8000-000000000320'::uuid),
-  ('00000000-0000-4000-8000-000000000113'::uuid, '00000000-0000-4000-8000-000000000321'::uuid),
-  ('00000000-0000-4000-8000-000000000114'::uuid, '00000000-0000-4000-8000-000000000322'::uuid)
-) AS r(unite_id, employe_id)
-WHERE d.id = r.unite_id;
 
 COMMIT;

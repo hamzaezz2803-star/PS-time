@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 import { GestionDepartements } from "@/components/departements/gestion-departements";
-import type { EmployeChoisissable } from "@/components/employes/choix-employes";
 import type { OptionSelection } from "@/components/ui/champ-selection";
 import { ListeOnglets, PanneauOnglet } from "@/components/ui/onglets";
 import { TEXTES_NIVEAUX as textes } from "@/lib/textes/niveaux";
-import type { Departement, Niveau } from "@/types";
+import type { Departement, Niveau, ResponsablePossible } from "@/types";
 import { GestionNiveaux } from "./gestion-niveaux";
 
 const BASE = "niveaux";
@@ -16,14 +15,13 @@ export function OngletsNiveaux({
   unites,
   niveaux,
   nombresEmployes,
-  employes,
+  responsables,
   sites,
 }: {
   unites: Departement[];
   niveaux: Niveau[];
   nombresEmployes: Record<string, number>;
-  /** Employés en poste, responsables possibles. */
-  employes: EmployeChoisissable[];
+  responsables: ResponsablePossible[];
   sites: OptionSelection[];
 }) {
   const [actif, setActif] = useState("structure");
@@ -35,7 +33,7 @@ export function OngletsNiveaux({
     <div>
       <ListeOnglets base={BASE} onglets={onglets} actif={actif} onChanger={setActif} libelle={textes.onglets.libelle} />
       <PanneauOnglet base={BASE} id="structure" actif={actif}>
-        <GestionDepartements departements={unites} niveaux={niveaux} nombresEmployes={nombresEmployes} employes={employes} sites={sites} />
+        <GestionDepartements departements={unites} niveaux={niveaux} nombresEmployes={nombresEmployes} responsables={responsables} sites={sites} />
       </PanneauOnglet>
       <PanneauOnglet base={BASE} id="types" actif={actif}>
         <GestionNiveaux niveaux={niveaux} />
