@@ -87,7 +87,7 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
           <ChampFormulaire nom="libelle" libelle={textes.libelle} defaultValue={valeurSaisie(etat, "libelle", compteur?.nom ?? "")} erreur={erreurs?.libelle} data-focus-initial={compteur ? true : undefined} maxLength={100} required />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <ChampSelection nom="departDroit" libelle={textes.departDroit} options={optionsDepart} optionVide={textes.departZero} value={departDroit} onChange={(e) => setDepartDroit(e.target.value)} erreur={erreurDuDepart} />
           {departDroit ? (
             <input type="hidden" name="remiseCumul" value="ANNEE" />

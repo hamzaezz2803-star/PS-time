@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { BadgeuseConnue } from "@/types";
 
 const { connues: textes, liste, statuts } = TEXTES_APPAREILS;
-const CELLULE = "whitespace-nowrap px-2.5 py-2";
+const CELLULE = "whitespace-nowrap px-2 py-2";
 
 export const quand = (iso: string) => textes.quand(formaterDate(new Date(iso)), formaterHeure(new Date(iso)));
 

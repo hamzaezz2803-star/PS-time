@@ -15,7 +15,7 @@ async function Contenu() {
   await connection();
   const p = { employes: emp, groupes, departements: dep } as any;
   return (
-    <main className="mx-auto flex max-w-7xl flex-col gap-8 p-4">
+    <main className="mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-8 p-4">
       <GestionAutorisations autorisations={cibles.map((c, i) => ({ id: `a${i}`, nom: `ENT1 · ${c.cible}`, badgeuse: "ENT1 · Entrée principale", ...c })) as any} choix={{ ...p, badgeuses: [{ id: "b1", nom: "ENT1 · Entrée principale", detail: "Production · n° TEST12345 · Réservée aux autorisés" }, { id: "b2", nom: "ENT2 · Parking", detail: "Siège · n° TEST67890 · Ouverte à tous" }] }} />
       <TableauBadgeuses badgeuses={[b] as any} departements={dep} />
       <OngletsCompteurs affectations={cibles.map((c, i) => ({ id: `f${i}`, nom: `V01 · ${c.cible}`, compteur: "Temps validé", nomCourt: 1, jours: [1, 2, 3, 4, 5], ...c })) as any} choix={{ ...p, compteurs: comp }} />

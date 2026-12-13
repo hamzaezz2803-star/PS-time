@@ -80,7 +80,7 @@ export function TableauBadgeuses({ badgeuses, departements }: { badgeuses: reado
                 <CaseLigne libelle={textes.toutChoisir} estCochee={toutes} surChangement={() => setChoisies(toutes ? new Set() : new Set(badgeuses.map(({ id }) => id)))} />
               </th>
               {Object.entries(textes.colonnes).map(([cle, titre]) => (
-                <th key={cle} scope="col" className={`whitespace-nowrap px-2.5 py-2.5 font-semibold ${ALIGNES_A_DROITE.includes(cle) ? "text-end" : "text-start"} ${cle === "actions" ? "md:sticky md:end-0 bg-fond" : ""}`}>
+                <th key={cle} scope="col" className={`whitespace-nowrap px-2 py-2.5 font-semibold ${ALIGNES_A_DROITE.includes(cle) ? "text-end" : "text-start"} ${cle === "actions" ? "md:sticky md:end-0 bg-fond" : ""}`}>
                   {cle === "actions" ? <span className="sr-only">{titre}</span> : titre}
                 </th>
               ))}
