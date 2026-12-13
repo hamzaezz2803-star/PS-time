@@ -15,7 +15,6 @@ import { normaliserJours, regleEnConflit } from "@/lib/metier/horaire-dynamique"
 import { minutesVersHeure } from "@/lib/metier/programme";
 import { TEXTES_HORAIRE_DYNAMIQUE as textes } from "@/lib/textes/horaire-dynamique";
 import { heureDePlage } from "@/lib/validation/profil-horaire";
-import { cn } from "@/lib/utils";
 import type { RegleHoraireListe } from "@/types";
 import { ChoixJours, JOURS_OUVRES } from "./choix-jours";
 import { ChoixCouleurRegle } from "./couleur-regle";
