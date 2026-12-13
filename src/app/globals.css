@@ -400,8 +400,8 @@ body {
     padding-bottom: 0.25rem;
   }
 
-  [data-densite="compacte"] .min-h-26 {
-    min-height: 4.5rem;
+  [data-densite="compacte"] .min-h-15 {
+    min-height: 3rem;
   }
 }
 

@@ -87,7 +87,7 @@ function CaseEquipe({ jour, employeId, estCompact, estAujourdhui, peutOuvrir }: 
       peutOuvrir={peutOuvrir}
       className={cn(
         "relative flex flex-col items-center justify-center rounded-md border text-center",
-        estCompact ? "min-h-11 min-w-10 px-0.5" : "min-h-16 min-w-24 gap-0.5 px-1",
+        estCompact ? "min-h-11 min-w-10 px-0.5" : "min-h-12 min-w-24 px-1",
         couleursDuJour(jour),
         estEnPointille(jour) ? "border-2 border-dashed border-texte-secondaire" : "border-bordure",
         estAujourdhui && "ring-2 ring-primaire",

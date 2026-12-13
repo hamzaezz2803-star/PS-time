@@ -40,7 +40,7 @@ type ContexteAffichage = { selection: SelectionPlanning; aujourdhui: string; peu
 /** Consultation > Planning > Hebdomadaire, Mensuel ou Annuel (même écran, affichage choisi par l'adresse). */
 export default function PagePlanning({ params, searchParams }: PageProps<"/consultation/planning/[vue]">) {
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6">
+    <div className="mx-auto flex max-w-7xl flex-col gap-4">
       <EnTetePage titre={textes.titrePage} />
       <Suspense fallback={<Chargement message={textes.chargement} />}>
         <ContenuPlanning params={params} searchParams={searchParams} />

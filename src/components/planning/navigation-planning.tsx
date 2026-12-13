@@ -39,7 +39,7 @@ export function NavigationPlanning({ selection, children }: { selection: Selecti
 export function ZonePlanning({ children }: { children: ReactNode }) {
   const { enCours } = useNavigationPlanning();
   return (
-    <div aria-busy={enCours} className={cn("flex flex-col gap-6 transition-opacity duration-150 motion-reduce:transition-none", enCours && "pointer-events-none opacity-55")}>
+    <div aria-busy={enCours} className={cn("flex flex-col gap-4 transition-opacity duration-150 motion-reduce:transition-none", enCours && "pointer-events-none opacity-55")}>
       <p role="status" aria-live="polite" className="sr-only">{enCours ? TEXTES_PLANNING.miseAJour : ""}</p>
       {children}
     </div>

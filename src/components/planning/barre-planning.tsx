@@ -20,7 +20,7 @@ const textes = TEXTES_PLANNING.selection;
 /** Boutons à bascule (un seul enfoncé). */
 function Bascule<V extends string>({ libelle, options, libelles, valeur, onChoisir }: { libelle: string; options: readonly V[]; libelles: Record<V, string>; valeur: V; onChoisir: (valeur: V) => void }) {
   return (
-    <div role="group" aria-label={libelle} className="inline-flex w-fit max-w-full flex-wrap rounded-lg border border-bordure-champ bg-fond p-1">
+    <div role="group" aria-label={libelle} className="inline-flex w-fit max-w-full flex-wrap rounded-lg border border-bordure-champ bg-fond p-0.5">
       {options.map((option) => (
         <button
           key={option}
@@ -83,7 +83,7 @@ function ChoixListe({ id, libelle, invite, valeur, options, onChoisir }: { id: s
   );
 }
 
-/** Choix de l'employé, du département ou du groupe, de l'affichage et de la période. */
+/** Choix de l'employé, du département ou du groupe, de l'affichage et de la période : deux lignes sur grand écran. */
 export function BarrePlanning({ employes, departements, groupes, aujourdhui }: { employes: EmployeChoisissable[]; departements: ElementArbre[]; groupes: { id: string; nom: string }[]; aujourdhui: string }) {
   const { selection, naviguer } = useNavigationPlanning();
   // Sous-départements décalés sous leur parent.
@@ -91,21 +91,23 @@ export function BarrePlanning({ employes, departements, groupes, aujourdhui }: {
   // L'année d'une équipe serait illisible : elle reste celle d'un employé.
   const vues = selection.par === "employe" ? VUES_PLANNING : VUES_PLANNING.filter((vue) => vue !== "annuel");
   return (
-    <section aria-label={textes.libelle} className="flex flex-col gap-4 rounded-xl border border-bordure bg-surface p-4 shadow-carte sm:p-5">
-      <Bascule
-        libelle={textes.par}
-        options={CIBLES_PLANNING}
-        libelles={textes.cibles}
-        valeur={selection.par}
-        onChoisir={(par) => naviguer({ par, vue: par !== "employe" && selection.vue === "annuel" ? "mensuel" : selection.vue })}
-      />
+    <section aria-label={textes.libelle} className="flex flex-col gap-3 rounded-xl border border-bordure bg-surface p-3 shadow-carte sm:px-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Bascule
+          libelle={textes.par}
+          options={CIBLES_PLANNING}
+          libelles={textes.cibles}
+          valeur={selection.par}
+          onChoisir={(par) => naviguer({ par, vue: par !== "employe" && selection.vue === "annuel" ? "mensuel" : selection.vue })}
+        />
+        <Bascule libelle={textes.vue} options={vues} libelles={textes.vues} valeur={selection.vue} onChoisir={(vue) => naviguer({ vue })} />
+        <div className="xl:ms-auto">
+          <ChoixPeriode aujourdhui={aujourdhui} />
+        </div>
+      </div>
       {selection.par === "employe" && <ChoixEmployeUnique employes={employes} departements={departements} employeId={selection.employe} onChoisir={(employe) => naviguer({ employe })} textes={textes} />}
       {selection.par === "departement" && <ChoixListe id="choix-departement" libelle={textes.departement} invite={textes.choisirDepartement} valeur={selection.departement} options={optionsDepartements} onChoisir={(departement) => naviguer({ departement })} />}
       {selection.par === "groupe" && <ChoixListe id="choix-groupe" libelle={textes.groupe} invite={textes.choisirGroupe} valeur={selection.groupe} options={groupes} onChoisir={(groupe) => naviguer({ groupe })} />}
-      <div className="flex flex-col gap-3 border-t border-bordure pt-4 lg:flex-row lg:items-center lg:justify-between">
-        <Bascule libelle={textes.vue} options={vues} libelles={textes.vues} valeur={selection.vue} onChoisir={(vue) => naviguer({ vue })} />
-        <ChoixPeriode aujourdhui={aujourdhui} />
-      </div>
     </section>
   );
 }

@@ -19,7 +19,7 @@ function CaseAnnee({ jour, employeId, aujourdhui, peutOuvrir }: { jour: JourPlan
       employeId={employeId}
       peutOuvrir={peutOuvrir}
       className={cn(
-        "relative flex h-8 items-center justify-center rounded px-1 text-xs font-semibold",
+        "relative flex h-8 items-center lg:h-6 justify-center rounded px-1 text-xs font-semibold",
         couleursDuJour(jour),
         !jour.profilCode && !jour.evenementAffiche && estWeekEnd(jour.jour) && "font-normal",
         estEnPointille(jour) && "outline-2 outline-dashed -outline-offset-2 outline-texte-secondaire",
@@ -65,7 +65,7 @@ export function PlanningAnnuel({ annee, jours, employeId, aujourdhui, peutOuvrir
                       <CaseAffectable jour={jour} employeId={employeId} compacte>
                         <CaseAnnee jour={jour} employeId={employeId} aujourdhui={aujourdhui} peutOuvrir={peutOuvrir} />
                       </CaseAffectable>
-                    ) : <span className="block h-8 rounded bg-canevas/60" aria-label={textes.horsMois} />}
+                    ) : <span className="block h-8 rounded lg:h-6 bg-canevas/60" aria-label={textes.horsMois} />}
                   </td>
                 );
               })}

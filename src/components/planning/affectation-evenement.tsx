@@ -75,10 +75,17 @@ export function ZoneAffectation({ actif, evenements, profils, children }: { acti
 
   return (
     <ContexteAffectation.Provider value={{ choisi, enCours, affecter, demanderRetrait: (demande) => (setRetour(null), setRetrait(demande)) }}>
-      <BarreAffectation titre={textes.barre} elements={evenements.map(versBarreEvenement)} choisi={choisiDe("evenement")} onChoisir={choisirDans("evenement")} enCours={enCours} />
-      <BarreAffectation titre={textesProfils.barre} elements={profils.map(versBarreProfil)} choisi={choisiDe("profil")} onChoisir={choisirDans("profil")} enCours={enCours} />
-      <div role="status" aria-live="polite">{retour?.ok && <MessageSucces message={retour.message} />}</div>
-      <div role="alert" aria-live="assertive">{retour && !retour.ok && !retrait && <MessageErreur message={retour.message} className="text-base" />}</div>
+      {/* Messages gardés dans le même bloc : vides, ils n'ajoutent aucun espace. */}
+      <div>
+        {evenements.length + profils.length > 0 && (
+          <div className="divide-y divide-bordure rounded-xl border border-bordure bg-surface px-3 shadow-carte sm:px-4">
+            <BarreAffectation titre={textes.barre} elements={evenements.map(versBarreEvenement)} choisi={choisiDe("evenement")} onChoisir={choisirDans("evenement")} enCours={enCours} />
+            <BarreAffectation titre={textesProfils.barre} elements={profils.map(versBarreProfil)} choisi={choisiDe("profil")} onChoisir={choisirDans("profil")} enCours={enCours} />
+          </div>
+        )}
+        <div role="status" aria-live="polite" className="not-empty:mt-3">{retour?.ok && <MessageSucces message={retour.message} />}</div>
+        <div role="alert" aria-live="assertive" className="not-empty:mt-3">{retour && !retour.ok && !retrait && <MessageErreur message={retour.message} className="text-base" />}</div>
+      </div>
       {children}
       <FenetreModale ouverte={retrait !== null} onFermer={() => !enCours && setRetrait(null)} titre={retrait?.sorte === "profil" ? textesProfils.titreRetrait : textes.titreRetrait} libelleFermer={textes.fermer}>
         {retrait && (
