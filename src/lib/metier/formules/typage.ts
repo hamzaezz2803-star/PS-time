@@ -18,13 +18,15 @@ export const FONCTIONS: Record<string, { min: number; max: number | null }> = {
   FLOOR: { min: 1, max: 1 },
   CEIL: { min: 1, max: 1 },
   COALESCE: { min: 1, max: null },
+  /** Minutes de présence entre deux heures de la journée. */
+  PRES: { min: 2, max: 2 },
 };
 
 const ARITHMETIQUES = new Set(["+", "-", "*", "/"]);
 const ORDRES = new Set([">", "<", ">=", "<="]);
 
 /** Vérifie que le nœud a le type attendu ; `detail` dit ce qui était attendu. */
-function exiger(noeud: Noeud, attendu: TypeValeur, variables: ReadonlySet<string>): void {
+export function exiger(noeud: Noeud, attendu: TypeValeur, variables: ReadonlySet<string>): void {
   if (typer(noeud, variables) !== attendu) echec("TYPE_INCORRECT", noeud.position, attendu);
 }
 

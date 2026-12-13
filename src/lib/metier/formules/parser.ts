@@ -17,11 +17,11 @@ export type Noeud =
   | { type: "binaire"; operateur: OperateurBinaire; gauche: Noeud; droite: Noeud; position: number }
   | { type: "fonction"; nom: string; arguments: Noeud[]; position: number };
 
-const MOTS_RESERVES = new Set(["AND", "OR", "NOT", "TRUE", "FALSE"]);
+const MOTS_RESERVES = new Set(["AND", "OR", "NOT", "TRUE", "FALSE", "SI", "ALORS", "SINON", "FINSI", "STOP"]);
 const COMPARAISONS = new Set(["=", "!=", ">", "<", ">=", "<="]);
 
-/** Construit l'arbre d'une liste de jetons (terminée par « fin »). */
-export function analyser(jetons: Jeton[]): Noeud {
+/** Lecture des expressions d'une liste de jetons (terminée par « fin ») ; partagée avec les algorithmes. */
+export function lecteurExpressions(jetons: Jeton[]) {
   let index = 0;
   let profondeur = 0;
   let noeuds = 0;
@@ -43,9 +43,12 @@ export function analyser(jetons: Jeton[]): Noeud {
     return texte;
   };
 
-  const creer = (noeud: Noeud): Noeud => {
+  const compter = (position: number) => {
     noeuds += 1;
-    if (noeuds > FORMULE_NOEUDS_MAX) echec("FORMULE_TROP_COMPLEXE", noeud.position);
+    if (noeuds > FORMULE_NOEUDS_MAX) echec("FORMULE_TROP_COMPLEXE", position);
+  };
+  const creer = (noeud: Noeud): Noeud => {
+    compter(noeud.position);
     return noeud;
   };
 
@@ -160,6 +163,12 @@ export function analyser(jetons: Jeton[]): Noeud {
     return creer({ type: "variable", nom: jeton.valeur, position: jeton.position });
   }
 
+  return { courant, avancer, expression, imbrique, compter };
+}
+
+/** Construit l'arbre d'une formule. */
+export function analyser(jetons: Jeton[]): Noeud {
+  const { courant, expression } = lecteurExpressions(jetons);
   const arbre = expression();
   if (courant().type !== "fin") echec("SYNTAXE", courant().position, "fin_attendue");
   return arbre;

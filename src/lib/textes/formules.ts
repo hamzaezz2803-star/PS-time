@@ -8,8 +8,14 @@ const ATTENDUS: Record<string, string> = {
   valeur: "un nombre, une variable ou une fonction",
   fin: "la suite de la formule (elle s'arrête trop tôt)",
   fin_attendue: "la fin de la formule (un élément est en trop)",
-  comparaison_enchainee: "une seule comparaison à la fois (utilisez AND : A > 1 AND A < 5)",
+  comparaison_enchainee: "une seule comparaison à la fois (utilisez ET : A > 1 ET A < 5)",
   nombre: "un nombre",
+  ALORS: "le mot ALORS après la condition",
+  FINSI: "le mot FINSI (un SI n'est pas fermé)",
+  affectation: "le signe = après le nom de la variable",
+  instruction: "une instruction : J = ..., T01 = ..., SI ... ALORS ou STOP",
+  resultat: "au moins une ligne « J = ... » (J est le résultat du jour)",
+  "}": "la fin du commentaire « } »",
   booleen: "une condition (vrai ou faux), par exemple RETARD_MIN > 5",
 };
 
@@ -21,7 +27,7 @@ const MESSAGES: Record<CodeErreurFormule, (detail: string) => string> = {
   CARACTERE_INVALIDE: (detail) => `Le caractère « ${detail} » n'est pas permis.`,
   NOMBRE_INVALIDE: (detail) => `« ${detail} » n'est pas un nombre valide (le séparateur décimal est le point : 1.5).`,
   SYNTAXE: (detail) => `Formule incomplète ou mal écrite : on attendait ${ATTENDUS[detail] ?? detail}.`,
-  VARIABLE_INCONNUE: (detail) => `La variable « ${detail} » n'existe pas pour cette périodicité.`,
+  VARIABLE_INCONNUE: (detail) => `La variable « ${detail} » n'existe pas.`,
   FONCTION_INCONNUE: (detail) => `La fonction « ${detail} » n'existe pas.`,
   NOMBRE_ARGUMENTS: (detail) => `La fonction ${detail} n'a pas le bon nombre de valeurs entre parenthèses.`,
   TYPE_INCORRECT: (detail) => `Ici, on attendait ${ATTENDUS[detail] ?? detail}.`,
@@ -32,11 +38,16 @@ const MESSAGES: Record<CodeErreurFormule, (detail: string) => string> = {
   VALEUR_INVALIDE: () => "Le résultat est trop grand pour être calculé.",
 };
 
-/** Message complet : explication, variables manquantes, et position (comptée à partir de 1). */
-export function messageErreurFormule(erreur: ErreurFormule): string {
+function emplacement(position: number, texte: string): string {
+  const avant = texte.slice(0, position).split("\n");
+  return texte.includes("\n") ? `(ligne ${avant.length}, caractère ${avant[avant.length - 1].length + 1})` : `(caractère ${position + 1})`;
+}
+
+/** Message complet : explication, variables manquantes, et position (comptée à partir de 1 ; la ligne aussi si `texte` en a plusieurs). */
+export function messageErreurFormule(erreur: ErreurFormule, texte = ""): string {
   const parties = [MESSAGES[erreur.code](erreur.detail ?? "")];
   if (erreur.variables && erreur.variables.length > 0) parties.push(`Sans valeur : ${erreur.variables.join(", ")}.`);
-  if (erreur.position !== undefined) parties.push(`(caractère ${erreur.position + 1})`);
+  if (erreur.position !== undefined) parties.push(emplacement(erreur.position, texte));
   return parties.join(" ");
 }
 
@@ -50,6 +61,31 @@ export const AIDE_FONCTIONS = [
   { nom: "FLOOR", insertion: "FLOOR()", syntaxe: "FLOOR(x)", description: "Arrondi vers le bas." },
   { nom: "CEIL", insertion: "CEIL()", syntaxe: "CEIL(x)", description: "Arrondi vers le haut." },
   { nom: "COALESCE", insertion: "COALESCE(, 0)", syntaxe: "COALESCE(a, b, ...)", description: "Première valeur connue : remplace une donnée manquante." },
+  { nom: "PRES", insertion: "PRES(21:00, 30:00)", syntaxe: "PRES(de, à)", description: "Minutes de présence entre deux heures (30:00 = 06:00 le lendemain)." },
+] as const;
+
+/** Aide de l'éditeur : instructions d'un algorithme. */
+export const AIDE_INSTRUCTIONS = [
+  { nom: "J", insertion: "J = ", syntaxe: "J = ...", description: "Résultat du jour." },
+  { nom: "T01", insertion: "T01 = ", syntaxe: "T01 = ...", description: "Variable de travail, de T01 à T99 (0 au départ)." },
+  { nom: "SI", insertion: "SI  ALORS\n  J = 0\nFINSI\n", syntaxe: "SI ... ALORS ... FINSI", description: "Fait la suite seulement si la condition est vraie." },
+  { nom: "SINON", insertion: "SI  ALORS\n  J = 0\nSINON\n  J = 0\nFINSI\n", syntaxe: "SI ... SINON ... FINSI", description: "Une suite si c'est vrai, une autre sinon." },
+  { nom: "STOP", insertion: "STOP\n", syntaxe: "STOP", description: "Arrête le calcul, J garde sa valeur." },
+  { nom: "commentaire", insertion: "{  }\n", syntaxe: "{ commentaire }", description: "Texte ignoré par le calcul." },
+  { nom: "heure", insertion: "08:00", syntaxe: "08:00", description: "Heure ou durée, comptée en minutes (480)." },
+] as const;
+
+/** Algorithmes prêts à adapter. */
+export const MODELES_ALGORITHME = [
+  { nom: "Retard au-delà d'une tolérance", texte: "{ Retard compté au-delà de 10 minutes }\nSI RETARD_MIN > 00:10 ALORS\n  J = RETARD_MIN - 00:10\nSINON\n  J = 0\nFINSI" },
+  { nom: "Heures de nuit", texte: "{ Présence entre 21:00 et 06:00 le lendemain }\nJ = PRES(21:00, 30:00)" },
+  { nom: "Heures du dimanche", texte: "{ Présence du dimanche }\nSI JOUR_SEMAINE = 7 ALORS\n  J = DUREE_TRAVAILLEE_MIN\nFINSI" },
+  { nom: "Travail un jour férié ou de repos", texte: "{ Temps travaillé un jour de repos ou férié }\nSI JOUR_REPOS = 1 ET PRESENT = 1 ALORS\n  J = DUREE_TRAVAILLEE_MIN\nFINSI" },
+  {
+    nom: "Heures sup. de la semaine",
+    texte: "{ Heures au-delà de 44:00 dans la semaine }\nT01 = TRAVAILLE_SEMAINE_AVANT_MIN\nT02 = T01 + COALESCE(DUREE_VALIDEE_MIN, 0)\nJ = MAX(T02 - 44:00, 0) - MAX(T01 - 44:00, 0)",
+  },
+  { nom: "Prime de panier", texte: "{ 1 panier par jour de 6 heures et plus }\nSI DUREE_VALIDEE_MIN >= 06:00 ALORS\n  J = 1\nFINSI" },
 ] as const;
 
 /** Aide de l'éditeur : opérateurs et mots-clés. */
@@ -64,7 +100,7 @@ export const AIDE_OPERATEURS = [
   { symbole: "<=", description: "plus petit ou égal" },
   { symbole: "=", description: "égal" },
   { symbole: "!=", description: "différent" },
-  { symbole: "AND", description: "et" },
-  { symbole: "OR", description: "ou" },
-  { symbole: "NOT", description: "non" },
+  { symbole: "ET", description: "et" },
+  { symbole: "OU", description: "ou" },
+  { symbole: "NON", description: "non" },
 ] as const;

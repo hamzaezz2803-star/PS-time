@@ -6,7 +6,7 @@
  */
 import { calculerFormule, compilerFormule, type ErreurFormule, type ResultatCompilation } from "../formules/formule.ts";
 import { ajouterJours, debutDuCumul, semaineDe, type RemiseCumul } from "./periodes.ts";
-import { variablesDuJour, variablesPour, type JourService, type ValeursVariables } from "./variables.ts";
+import { presencesComptees, variablesDuJour, variablesPour, type JourService, type ValeursVariables } from "./variables.ts";
 import { AUCUN_CODE, type CodesCompteurs } from "./variables-evenements.ts";
 
 /** Droit aux congés qui couvre un jour : début de sa période et ce qu'il donne (utilisable). */
@@ -119,9 +119,9 @@ export function calculerJours(
   const variables = variablesDesJours(jours, contexte);
   const compilations = compteurs.map((compteur) => formuleCompilee(compteur, cache, contexte.codes));
   const variationsParCompteur = compilations.map((compilation) => {
-    return variables.map((valeurs): Calcul => {
+    return variables.map((valeurs, rang): Calcul => {
       if (!compilation.ok) return { ok: false, erreur: compilation.erreur };
-      const resultat = calculerFormule(compilation.formule, valeurs);
+      const resultat = calculerFormule(compilation.formule, valeurs, compilation.formule.litPresences ? presencesComptees(jours[rang]) : null);
       return resultat.ok ? { ok: true, valeur: arrondir(resultat.valeur) } : { ok: false, erreur: resultat.erreur };
     });
   });

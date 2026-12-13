@@ -4,15 +4,18 @@
  * connaissent déjà la réponse (FALSE AND ?, TRUE OR ?). IF ne calcule que la branche retenue.
  */
 import { FORMULE_DECIMALES_MAX } from "../../constantes.ts";
+import { presenceEntre, type Presence } from "../compteurs/temps.ts";
 import { echec } from "./erreurs.ts";
 import type { Noeud } from "./parser.ts";
 
 export type Valeur = number | boolean | null;
 
-type Contexte = {
+export type Contexte = {
   valeurs: ReadonlyMap<string, number | null>;
   /** Variables rencontrées sans valeur, pour expliquer une donnée manquante. */
   manquantes: Set<string>;
+  /** Présences de la journée, lues par PRES ; null si elles sont inconnues. */
+  presences: readonly Presence[] | null;
 };
 
 /** Résultat fini, sinon erreur (dépassement de capacité). */
@@ -46,6 +49,9 @@ function calculerFonction(noeud: Extract<Noeud, { type: "fonction" }>, contexte:
   if (nombres.some((nombre) => nombre === null)) return null;
   const [x, n] = nombres as number[];
   switch (noeud.nom) {
+    case "PRES":
+      if (contexte.presences === null) contexte.manquantes.add("PRES");
+      return contexte.presences && presenceEntre(contexte.presences, x, n);
     case "MIN":
       return Math.min(...(nombres as number[]));
     case "MAX":

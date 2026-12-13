@@ -39,7 +39,7 @@ export type DonneesCompteur = {
 /** Erreur de la formule (variables des événements de l'installation comprises), ou null si elle est valide. */
 export function erreurFormule(formule: string, codes: CodesCompteurs = AUCUN_CODE): string | null {
   const resultat = compilerFormule(formule, variablesPour(codes));
-  return resultat.ok ? null : messageErreurFormule(resultat.erreur);
+  return resultat.ok ? null : messageErreurFormule(resultat.erreur, formule);
 }
 
 /** Le départ du cumul doit être un événement soumis aux droits aux congés (ou rien). */
@@ -55,7 +55,7 @@ export function validerCompteur(formulaire: FormData, codes: CodesCompteurs): Re
     departDroit: lireTexte(formulaire.get("departDroit")),
     unite: lireTexte(formulaire.get("unite")),
     description: lireTexte(formulaire.get("description")),
-    formule: lireTexte(formulaire.get("formule")),
+    formule: lireTexte(formulaire.get("formule")).replace(/\r\n?/g, "\n"),
     estActif: formulaire.get("estActif") === "oui",
   });
   if (!analyse.success) return { ok: false, erreur: "validation", erreursChamps: premieresErreurs(analyse.error) };

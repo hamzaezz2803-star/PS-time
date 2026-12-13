@@ -140,6 +140,14 @@ export function presencesDuJour({ pointages, passages }: Pick<JourService, "poin
   return pointages.length === 0 ? null : presencesReelles(passages ?? passagesAlternes(pointages));
 }
 
+/** Présences lues par PRES : pointées, ou plages fixes d'un profil non badgé (sauf un jour d'absence). */
+export function presencesComptees(journee: JourService): Presence[] | null {
+  if (!journee.horaire || journee.horaire.estBadge) return presencesDuJour(journee);
+  const { retenu } = evenementsDeLaJournee({ jour: journee.jour, dureePrevue: null, aPointe: journee.pointages.length > 0, estRepos: false, evenements: journee.evenements ?? [] });
+  if (retenu?.type === "absence") return null;
+  return (journee.horaire.plages ?? []).filter((plage) => plage.type === "fixe").map(({ debut, fin }) => ({ debut, fin }));
+}
+
 /** Temps badgé et temps validé de la journée, pauses retirées (temps.ts). Un jour sans horaire, tout le temps badgé est validé. */
 function tempsDuJour(jour: JourService): { badge: number | null; valide: number | null } {
   const { horaire } = jour;
