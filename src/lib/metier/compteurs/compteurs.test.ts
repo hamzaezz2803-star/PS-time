@@ -175,6 +175,12 @@ describe("variation et cumul", () => {
     assert.equal(valeur(premier.valeurs[0].cumul), "sans_donnee");
   });
 
+  it("un jour où le compteur ne s'applique pas n'est ni calculé ni cumulé", () => {
+    const contexte = { codes: { evenements: [], droits: [] }, estApplique: (id: string, date: string) => id === "RETARD" && date !== "2026-11-17" };
+    const resultat = calculerJours([compteur("RETARD", "RETARD_MIN")], jours, "2026-11-16", new Map(), contexte);
+    assert.deepEqual(resultat.map((j) => [valeur(j.valeurs[0].variation), valeur(j.valeurs[0].cumul)]), [[10, 10], ["non_applique", 10], [60, 70]]);
+  });
+
   it("part du droit aux congés sur sa période", () => {
     const contexte = {
       codes: { evenements: ["CP"], droits: ["CP"] },

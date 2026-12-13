@@ -4,16 +4,15 @@ import { useMemo, useState } from "react";
 import { Building2, UserRound, UsersRound } from "lucide-react";
 import { ChampSelection } from "@/components/ui/champ-selection";
 import { ChoixCartes, type OptionCarte } from "@/components/ui/choix-cartes";
-import { aplatirArbre, construireArbre, idsDescendants, type ElementArbre } from "@/lib/metier/arbre";
+import { optionsArbre, type ElementArbre } from "@/lib/metier/arbre";
+import { employesVises, type ModeCible } from "@/lib/metier/ciblage";
 import { ChoixEmployes, type EmployeChoisissable, type TextesChoixEmployes } from "./choix-employes";
-
-type Mode = "personne" | "groupe" | "departement";
 
 export type GroupeChoisissable = { id: string; nom: string };
 
 export type TextesChoixCible = TextesChoixEmployes & {
   modeSelection: string;
-  modes: Record<Mode, string>;
+  modes: Record<ModeCible, string>;
   groupe: string;
   choisirGroupe: string;
   aucunGroupe: string;
@@ -58,26 +57,16 @@ export function ChoixCibleEmployes({
   selectionInitiale: string[];
   textes: TextesChoixCible;
 }) {
-  const [mode, setMode] = useState<Mode>("personne");
+  const [mode, setMode] = useState<ModeCible>("personne");
   const [groupeId, setGroupeId] = useState("");
   const [departementId, setDepartementId] = useState("");
-  const options: OptionCarte<Mode>[] = [
+  const options: OptionCarte<ModeCible>[] = [
     { valeur: "personne", libelle: textes.modes.personne, Icone: UserRound },
     { valeur: "groupe", libelle: textes.modes.groupe, Icone: UsersRound },
     { valeur: "departement", libelle: textes.modes.departement, Icone: Building2 },
   ];
-  const optionsDepartements = useMemo(
-    () => aplatirArbre(construireArbre(departements)).map((departement) => ({ valeur: departement.id, libelle: " ".repeat(departement.profondeur * 4) + departement.nom })),
-    [departements],
-  );
-  const retenus = useMemo(() => {
-    if (mode === "groupe") return groupeId ? employes.filter((employe) => employe.groupeId === groupeId) : [];
-    if (mode === "departement" && departementId) {
-      const ids = new Set([departementId, ...idsDescendants(departements, departementId)]);
-      return employes.filter((employe) => ids.has(employe.departementId));
-    }
-    return [];
-  }, [mode, groupeId, departementId, employes, departements]);
+  const optionsDepartements = useMemo(() => optionsArbre(departements), [departements]);
+  const retenus = useMemo(() => employesVises(mode, mode === "groupe" ? groupeId : departementId, employes, departements), [mode, groupeId, departementId, employes, departements]);
 
   return (
     <div className="flex flex-col gap-3">

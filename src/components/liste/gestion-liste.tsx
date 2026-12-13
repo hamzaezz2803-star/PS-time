@@ -63,6 +63,8 @@ export function GestionListe<T extends { id: string; nom: string }>({
   actionSupprimer,
   estEnLectureSeule,
   variantes,
+  parPage,
+  sansCreation,
 }: {
   elements: T[];
   colonnes: ColonneListe<T>[];
@@ -75,12 +77,18 @@ export function GestionListe<T extends { id: string; nom: string }>({
   estEnLectureSeule?: (element: T) => boolean;
   /** Plusieurs lignes par élément (ex. compteur : V01 puis C01). */
   variantes?: readonly string[];
+  /** Longue liste : nombre de lignes affichées d'abord, puis « Afficher la suite ». */
+  parPage?: number;
+  /** La création se fait ailleurs dans la page : pas de bouton « Nouveau ». */
+  sansCreation?: boolean;
 }) {
   const [fenetre, setFenetre] = useState<Fenetre | null>(null);
   const [messageSucces, setMessageSucces] = useState<string>();
   const [idEnEvidence, setIdEnEvidence] = useState<string | null>(null);
   const [recherche, setRecherche] = useState("");
-  const visibles = elements.filter((element) => correspondARecherche(element.nom, recherche));
+  const [pages, setPages] = useState(1);
+  const trouves = elements.filter((element) => correspondARecherche(element.nom, recherche));
+  const visibles = parPage ? trouves.slice(0, pages * parPage) : trouves;
 
   const ouvrir = (nouvelle: Fenetre) => {
     setMessageSucces(undefined);
@@ -125,10 +133,12 @@ export function GestionListe<T extends { id: string; nom: string }>({
               className="w-full sm:w-64"
             />
           )}
-          <Bouton onClick={() => ouvrir({ type: "creation" })} className="w-full sm:w-fit">
-            <Plus className="size-5" aria-hidden="true" />
-            {textes.nouveau}
-          </Bouton>
+          {!sansCreation && (
+            <Bouton onClick={() => ouvrir({ type: "creation" })} className="w-full sm:w-fit">
+              <Plus className="size-5" aria-hidden="true" />
+              {textes.nouveau}
+            </Bouton>
+          )}
         </div>
 
         {elements.length === 0 ? (
@@ -147,6 +157,13 @@ export function GestionListe<T extends { id: string; nom: string }>({
             estEnLectureSeule={estEnLectureSeule}
             variantes={variantes}
           />
+        )}
+        {trouves.length > visibles.length && (
+          <div className="border-t border-bordure p-3 text-center">
+            <Bouton variante="contour" onClick={() => setPages(pages + 1)}>
+              {TEXTES_LISTE.afficherSuite(trouves.length - visibles.length)}
+            </Bouton>
+          </div>
         )}
       </section>
 

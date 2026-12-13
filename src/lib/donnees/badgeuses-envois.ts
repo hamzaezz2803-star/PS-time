@@ -13,6 +13,7 @@ import { jourDansFuseau } from "@/lib/metier/dates";
 import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import type { EnvoiEmployes, Resultat } from "@/types";
 import { obtenirBase } from "./base";
+import { employesAutorises } from "./badgeuses-autorisations";
 import { badgeuses, employes, envoisBadgeuses } from "./schema";
 
 const textes = TEXTES_APPAREILS.connues;
@@ -25,7 +26,7 @@ const reponseAttendue = and(
 
 const limiteReponse = () => new Date(Date.now() - DELAI_REPONSE_ENVOI_BADGEUSE_MS);
 
-/** Met en attente l'envoi de tous les employés en poste ; un envoi déjà fait est refait. */
+/** Met en attente l'envoi des employés en poste autorisés sur la badgeuse (tous si elle est ouverte) ; un envoi déjà fait est refait. */
 export async function demanderEnvoiEmployes(badgeuseId: string): Promise<Resultat<{ nombre: number; refuses: string[]; badgeuse: string }>> {
   const base = obtenirBase();
   const [badgeuse] = await base.select().from(badgeuses).where(eq(badgeuses.id, badgeuseId)).limit(1);
@@ -34,13 +35,13 @@ export async function demanderEnvoiEmployes(badgeuseId: string): Promise<Resulta
 
   const aujourdhui = jourDansFuseau(new Date(), FUSEAU_HORAIRE);
   const enPoste = await base
-    .select({ id: employes.id, prenom: employes.prenom, nom: employes.nom, numeroBadge: employes.numeroBadge })
+    .select({ id: employes.id, prenom: employes.prenom, nom: employes.nom, numeroBadge: employes.numeroBadge, groupeId: employes.groupeId, departementId: employes.departementId })
     .from(employes)
     .where(or(isNull(employes.dateFinEmploi), gte(employes.dateFinEmploi, aujourdhui)))
     .orderBy(asc(employes.matricule))
     .limit(EMPLOYES_PAR_BADGEUSE_MAX + 1);
   if (enPoste.length > EMPLOYES_PAR_BADGEUSE_MAX) return { ok: false, erreur: textes.envoi.tropNombreux(EMPLOYES_PAR_BADGEUSE_MAX) };
-  const { aEnvoyer, refuses } = attribuerNumeros(enPoste);
+  const { aEnvoyer, refuses } = attribuerNumeros(await employesAutorises(badgeuseId, enPoste));
   if (aEnvoyer.length === 0) return { ok: false, erreur: textes.envoi.aucun };
 
   await base.transaction(async (transaction) => {

@@ -82,7 +82,7 @@ export const TEXTES_DETAIL_JOUR = {
     cumul: "Cumul",
     depuis: (date: string) => `depuis le ${date}`,
     nonCalculable: "Non calculable",
-    raisons: { sans_droit: "Aucun droit aux congés ce jour-là", sans_donnee: "Aucune donnée" },
+    raisons: { sans_droit: "Aucun droit aux congés ce jour-là", sans_donnee: "Aucune donnée", non_applique: "Non appliqué" },
     personnalises: "Personnalisés",
     tous: "Tous",
     familles: "Familles de compteurs",

@@ -45,6 +45,7 @@ export const TEXTES_NAVIGATION = {
   detailJour: "Détail jour",
   appareils: "Appareils",
   badgeuses: "Badgeuses",
+  autorisationsBadgeuses: "Autorisations",
   administration: "Administration",
   congesEtCompteurs: "Congés et compteurs",
   systeme: "Système",

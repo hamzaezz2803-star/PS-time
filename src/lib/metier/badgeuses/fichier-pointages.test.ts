@@ -121,6 +121,7 @@ describe("statutAEcrire", () => {
     assert.equal(statutAEcrire(false, "ok"), "OK");
     assert.equal(statutAEcrire(false, "echec"), "ECHEC");
     assert.equal(statutAEcrire(false, "inconnu"), "BADGE_INCONNU");
+    assert.equal(statutAEcrire(false, "non_autorise"), "NON_AUTORISE");
   });
 
   it("ajoute une ligne de rattrapage, jamais un doublon", () => {

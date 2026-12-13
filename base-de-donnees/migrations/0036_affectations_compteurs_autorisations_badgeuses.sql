@@ -61,4 +61,18 @@ CREATE UNIQUE INDEX "badgeuses_code_idx" ON "badgeuses" USING btree ("code");-->
 CREATE INDEX "badgeuses_departement_idx" ON "badgeuses" USING btree ("departement_id");--> statement-breakpoint
 CREATE INDEX "badgeuses_refus_employe_idx" ON "badgeuses" USING btree ("refus_employe_id");--> statement-breakpoint
 ALTER TABLE "badgeuses" ADD CONSTRAINT "badgeuses_code_format" CHECK ("badgeuses"."code" ~ '^[A-Z0-9][A-Z0-9_-]{0,9}$');--> statement-breakpoint
-ALTER TABLE "badgeuses" ADD CONSTRAINT "badgeuses_libelle_non_vide" CHECK (char_length(trim("badgeuses"."libelle")) > 0);
+ALTER TABLE "badgeuses" ADD CONSTRAINT "badgeuses_libelle_non_vide" CHECK (char_length(trim("badgeuses"."libelle")) > 0);--> statement-breakpoint
+ALTER TABLE "affectations_compteurs" ALTER CONSTRAINT "affectations_compteurs_compteur_id_compteurs_id_fk" DEFERRABLE INITIALLY IMMEDIATE;--> statement-breakpoint
+ALTER TABLE "affectations_compteurs" ALTER CONSTRAINT "affectations_compteurs_employe_id_employes_id_fk" DEFERRABLE INITIALLY IMMEDIATE;--> statement-breakpoint
+ALTER TABLE "affectations_compteurs" ALTER CONSTRAINT "affectations_compteurs_groupe_id_groupes_id_fk" DEFERRABLE INITIALLY IMMEDIATE;--> statement-breakpoint
+ALTER TABLE "affectations_compteurs" ALTER CONSTRAINT "affectations_compteurs_departement_id_departements_id_fk" DEFERRABLE INITIALLY IMMEDIATE;--> statement-breakpoint
+ALTER TABLE "affectations_compteurs" ALTER CONSTRAINT "affectations_compteurs_saisi_par_utilisateurs_id_fk" DEFERRABLE INITIALLY IMMEDIATE;--> statement-breakpoint
+ALTER TABLE "autorisations_badgeuses" ALTER CONSTRAINT "autorisations_badgeuses_badgeuse_id_badgeuses_id_fk" DEFERRABLE INITIALLY IMMEDIATE;--> statement-breakpoint
+ALTER TABLE "autorisations_badgeuses" ALTER CONSTRAINT "autorisations_badgeuses_employe_id_employes_id_fk" DEFERRABLE INITIALLY IMMEDIATE;--> statement-breakpoint
+ALTER TABLE "autorisations_badgeuses" ALTER CONSTRAINT "autorisations_badgeuses_groupe_id_groupes_id_fk" DEFERRABLE INITIALLY IMMEDIATE;--> statement-breakpoint
+ALTER TABLE "autorisations_badgeuses" ALTER CONSTRAINT "autorisations_badgeuses_departement_id_departements_id_fk" DEFERRABLE INITIALLY IMMEDIATE;--> statement-breakpoint
+ALTER TABLE "autorisations_badgeuses" ALTER CONSTRAINT "autorisations_badgeuses_saisi_par_utilisateurs_id_fk" DEFERRABLE INITIALLY IMMEDIATE;--> statement-breakpoint
+ALTER TABLE "badgeuses" ALTER CONSTRAINT "badgeuses_departement_id_departements_id_fk" DEFERRABLE INITIALLY IMMEDIATE;--> statement-breakpoint
+ALTER TABLE "badgeuses" ALTER CONSTRAINT "badgeuses_refus_employe_id_employes_id_fk" DEFERRABLE INITIALLY IMMEDIATE;--> statement-breakpoint
+CREATE TRIGGER affectations_compteurs_modifie_le BEFORE UPDATE ON "affectations_compteurs" FOR EACH ROW EXECUTE FUNCTION public.maj_modifie_le();--> statement-breakpoint
+CREATE TRIGGER autorisations_badgeuses_modifie_le BEFORE UPDATE ON "autorisations_badgeuses" FOR EACH ROW EXECUTE FUNCTION public.maj_modifie_le();

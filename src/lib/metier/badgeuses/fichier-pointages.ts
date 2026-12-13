@@ -12,8 +12,9 @@ export const ENTETE_FICHIER_POINTAGES = "date;heure;matricule;nom_prenom;type;mo
 /**
  * OK : en base. ECHEC : base injoignable, rattrapé plus tard. RATTRAPE : ligne ajoutée quand un
  * pointage écrit ECHEC arrive en base. BADGE_INCONNU : aucun employé n'a ce numéro de badge.
+ * NON_AUTORISE : l'employé n'a pas d'autorisation sur cette badgeuse ce jour-là.
  */
-export type StatutSynchro = "OK" | "ECHEC" | "RATTRAPE" | "BADGE_INCONNU";
+export type StatutSynchro = "OK" | "ECHEC" | "RATTRAPE" | "BADGE_INCONNU" | "NON_AUTORISE";
 
 const TYPES: Record<EtatPointage, string> = {
   entree: "ENTREE",
@@ -115,7 +116,7 @@ export function transactionsAReprendre<T extends Readonly<Record<string, string>
 }
 
 /** Issue d'un passage en base : enregistré (ou déjà présent), badge inconnu, ou base en échec. */
-export type IssueBase = "ok" | "inconnu" | "echec";
+export type IssueBase = "ok" | "inconnu" | "non_autorise" | "echec";
 
 /**
  * Statut de la ligne à ajouter au fichier, null si rien à ajouter. Un passage déjà écrit ECHEC
@@ -123,6 +124,7 @@ export type IssueBase = "ok" | "inconnu" | "echec";
  */
 export function statutAEcrire(dejaDansFichier: boolean, issue: IssueBase): StatutSynchro | null {
   if (issue === "inconnu") return "BADGE_INCONNU";
+  if (issue === "non_autorise") return "NON_AUTORISE";
   if (!dejaDansFichier) return issue === "ok" ? "OK" : "ECHEC";
   return issue === "ok" ? "RATTRAPE" : null;
 }

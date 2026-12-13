@@ -6,6 +6,7 @@ import { EnTetePage } from "@/components/ui/en-tete-page";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { reseauxDuServeur } from "@/lib/donnees/badgeuses";
 import { listerBadgeusesConnues } from "@/lib/donnees/badgeuses-gestion";
+import { listerDepartements } from "@/lib/donnees/departements";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { TEXTES_APPAREILS as textes } from "@/lib/textes/appareils";
 
@@ -43,12 +44,12 @@ async function ContenuAppareils() {
   // Réservé au super administrateur : vérifié ici et dans chaque action, jamais seulement dans le menu.
   const utilisateur = await obtenirUtilisateurPourEspace();
   if (!utilisateur.estSuperAdmin) return <PageEnErreur message={textes.droits} />;
-  let connues;
+  let connues, departements;
   try {
-    connues = await listerBadgeusesConnues();
+    [connues, departements] = await Promise.all([listerBadgeusesConnues(), listerDepartements()]);
   } catch (erreur) {
     console.error("Échec de la lecture des badgeuses", { type: erreur instanceof Error ? erreur.name : "inconnu" });
     return <PageEnErreur message={textes.messages.echec} />;
   }
-  return <GestionBadgeuses rechercheImpossible={reseauxDuServeur().length === 0} connues={connues} />;
+  return <GestionBadgeuses rechercheImpossible={reseauxDuServeur().length === 0} connues={connues} departements={departements} />;
 }

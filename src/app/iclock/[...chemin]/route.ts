@@ -56,7 +56,7 @@ function accuser(parametres: URLSearchParams): Response {
 }
 
 /** Envoi de données : seuls les passages sont lus ; un badge ou une empreinte ajouté fait relire la badgeuse. */
-async function recevoirDonnees(requete: NextRequest, badgeuse: { id: string; modele: string | null }): Promise<Response> {
+async function recevoirDonnees(requete: NextRequest, badgeuse: { id: string; nom: string | null }): Promise<Response> {
   const parametres = requete.nextUrl.searchParams;
   const table = parametres.get("table") ?? "";
   const contenu = parametres.get("tablename") ?? "";
@@ -65,7 +65,7 @@ async function recevoirDonnees(requete: NextRequest, badgeuse: { id: string; mod
     const corps = await lireCorps(requete);
     if (corps === null) return refuser(413);
     const { bilan, crees } = await enregistrerPassages(badgeuse.id, lirePassages(corps));
-    await notifierPointagesBadgeuse(badgeuse.modele, crees);
+    await notifierPointagesBadgeuse(badgeuse.nom, crees);
     if (Object.values(bilan).some((nombre) => nombre > 0)) console.info("Passages reçus d'une badgeuse", { badgeuse: badgeuse.id, ...bilan });
   }
   if (table !== "tabledata") return repondre("OK");

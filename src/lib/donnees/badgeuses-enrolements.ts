@@ -115,7 +115,7 @@ export async function lireEnrolements(employeId: string): Promise<EnrolementsEmp
       const sansReponse = envoyeeLe === null || ((termineeLe === null || termineeLe < envoyeeLe) && envoyeeLe > recent(DELAI_LECTURE_BADGEUSE_MS));
       return {
         id: badgeuse.id,
-        nom: textes.badgeuse(badgeuse.modele, badgeuse.adresse),
+        nom: textes.badgeuse(badgeuse.libelle ?? badgeuse.modele, badgeuse.adresse),
         estEnLigne: enLigne,
         lueLe: termineeLe?.toISOString() ?? null,
         lectureEnCours: enLigne && sansReponse,

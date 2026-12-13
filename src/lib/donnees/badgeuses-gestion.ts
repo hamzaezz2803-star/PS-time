@@ -1,30 +1,38 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, gt, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, count, desc, eq, getTableColumns, gt, inArray, isNull, or } from "drizzle-orm";
 import { DELAI_BADGEUSE_EN_LIGNE_MS, DELAI_CHANGEMENT_ADRESSE_MS, DELAI_ENROLEMENT_MS } from "@/lib/constantes";
 import { estEnLigne } from "@/lib/metier/badgeuses/adms";
 import { commandeAdresse, refusAdresse, statutAdresse } from "@/lib/metier/badgeuses/adresse";
 import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
-import type { BadgeuseConnue, Resultat } from "@/types";
+import type { FicheBadgeuse } from "@/lib/validation/badgeuses";
+import type { BadgeuseConnue } from "@/types";
 import { obtenirBase } from "./base";
 import { reseauxDuServeur } from "./badgeuses";
 import { avancementEnvois } from "./badgeuses-envois";
-import { badgeuses, enrolementsBadgeuses, envoisBadgeuses, identifiantsBadgeuses } from "./schema";
+import { indexEnDoublon } from "./erreurs";
+import { badgeuses, departements, employes, enrolementsBadgeuses, envoisBadgeuses, identifiantsBadgeuses } from "./schema";
 
 const textes = TEXTES_APPAREILS.connues;
 
 export const SANS_ADRESSE_DEMANDEE = { adresseDemandee: null, adresseDemandeeLe: null, adresseEnvoyeeLe: null, adresseCode: null };
 
 /** De quoi nommer une badgeuse dans l'historique. */
-type NomBadgeuse = { numeroSerie: string; modele: string | null };
-const colonnesNom = { numeroSerie: badgeuses.numeroSerie, modele: badgeuses.modele };
+type NomBadgeuse = { numeroSerie: string; modele: string | null; code: string | null; libelle: string | null };
+const colonnesNom = { numeroSerie: badgeuses.numeroSerie, modele: badgeuses.modele, code: badgeuses.code, libelle: badgeuses.libelle };
 
 /** Badgeuses qui ont déjà appelé le serveur, celles à autoriser d'abord. */
 export async function listerBadgeusesConnues(): Promise<BadgeuseConnue[]> {
   const base = obtenirBase();
   const maintenant = new Date();
   const [lignes, envois, badges, doigts] = await Promise.all([
-    base.select().from(badgeuses).orderBy(asc(badgeuses.estAutorisee), desc(badgeuses.dernierContactLe)).limit(200),
+    base
+      .select({ ...getTableColumns(badgeuses), zone: departements.nom, refusPrenom: employes.prenom, refusNom: employes.nom })
+      .from(badgeuses)
+      .leftJoin(departements, eq(departements.id, badgeuses.departementId))
+      .leftJoin(employes, eq(employes.id, badgeuses.refusEmployeId))
+      .orderBy(asc(badgeuses.estAutorisee), desc(badgeuses.dernierContactLe))
+      .limit(200),
     avancementEnvois(),
     base.select({ id: identifiantsBadgeuses.badgeuseId, total: count() }).from(identifiantsBadgeuses).where(eq(identifiantsBadgeuses.element, "badge")).groupBy(identifiantsBadgeuses.badgeuseId),
     base
@@ -44,6 +52,11 @@ export async function listerBadgeusesConnues(): Promise<BadgeuseConnue[]> {
       id: ligne.id,
       numeroSerie: ligne.numeroSerie,
       modele: ligne.modele,
+      code: ligne.code,
+      libelle: ligne.libelle,
+      departementId: ligne.departementId,
+      zone: ligne.zone,
+      refus: ligne.refusNom !== null && ligne.refusLe ? { employe: `${ligne.refusPrenom} ${ligne.refusNom}`, le: ligne.refusLe.toISOString() } : null,
       version: ligne.version,
       adresse: ligne.adresse,
       estAutorisee: ligne.estAutorisee,
@@ -85,23 +98,40 @@ export async function viderCommandes(ids: readonly string[]): Promise<void> {
   });
 }
 
-/** Demande une nouvelle adresse IP à une badgeuse autorisée et en ligne, qui vient la chercher. */
-export async function demanderAdresse(id: string, adresse: string): Promise<Resultat<NomBadgeuse & { ancienne: string }>> {
-  return obtenirBase().transaction(async (transaction) => {
-    // Toutes verrouillées : deux badgeuses ne reçoivent jamais la même adresse.
-    const toutes = await transaction.select().from(badgeuses).orderBy(asc(badgeuses.id)).for("update");
-    const badgeuse = toutes.find((ligne) => ligne.id === id);
-    if (!badgeuse) return { ok: false, erreur: textes.introuvable };
-    if (!badgeuse.estAutorisee || !estEnLigne(badgeuse.dernierContactLe, new Date(), DELAI_BADGEUSE_EN_LIGNE_MS)) return { ok: false, erreur: textes.adresse.horsLigne };
-    const autres = toutes.filter((ligne) => ligne.id !== id).flatMap((ligne) => [ligne.adresse, ligne.adresseDemandee ?? ligne.adresse]);
-    const refus = refusAdresse(badgeuse.adresse, adresse, [...autres, ...reseauxDuServeur().map((reseau) => reseau.adresseServeur)]);
-    if (refus) return { ok: false, erreur: textes.adresse.refus[refus] };
-    await transaction
-      .update(badgeuses)
-      .set({ ...SANS_ADRESSE_DEMANDEE, adresseDemandee: adresse, adresseDemandeeLe: new Date() })
-      .where(eq(badgeuses.id, id));
-    return { ok: true, donnees: { numeroSerie: badgeuse.numeroSerie, modele: badgeuse.modele, ancienne: badgeuse.adresse } };
-  });
+type LigneBadgeuse = typeof badgeuses.$inferSelect;
+
+/** Raison de refuser cette nouvelle adresse à une badgeuse (autorisée et en ligne, même réseau, adresse libre), sinon null. */
+function erreurAdresse(badgeuse: LigneBadgeuse, toutes: readonly LigneBadgeuse[], adresse: string): string | null {
+  if (!badgeuse.estAutorisee || !estEnLigne(badgeuse.dernierContactLe, new Date(), DELAI_BADGEUSE_EN_LIGNE_MS)) return textes.adresse.horsLigne;
+  const autres = toutes.filter((ligne) => ligne.id !== badgeuse.id).flatMap((ligne) => [ligne.adresse, ligne.adresseDemandee ?? ligne.adresse]);
+  const refus = refusAdresse(badgeuse.adresse, adresse, [...autres, ...reseauxDuServeur().map((reseau) => reseau.adresseServeur)]);
+  return refus ? textes.adresse.refus[refus] : null;
+}
+
+export type ResultatFiche = { ok: true; badgeuse: NomBadgeuse; ancienneAdresse: string | null } | { ok: false; champ: "code" | "adresse" | null; erreur: string };
+
+/**
+ * Enregistre la fiche d'une badgeuse (code, libellé, zone) et, si l'adresse IP change, la lui
+ * demande : elle vient chercher la commande. Tout ou rien : une adresse refusée n'enregistre rien.
+ */
+export async function modifierFicheBadgeuse(id: string, { adresse, ...fiche }: FicheBadgeuse): Promise<ResultatFiche> {
+  try {
+    return await obtenirBase().transaction(async (transaction) => {
+      // Toutes verrouillées : deux badgeuses ne reçoivent jamais la même adresse.
+      const toutes = await transaction.select().from(badgeuses).orderBy(asc(badgeuses.id)).for("update");
+      const badgeuse = toutes.find((ligne) => ligne.id === id);
+      if (!badgeuse) return { ok: false, champ: null, erreur: textes.introuvable };
+      const changeAdresse = adresse !== badgeuse.adresse;
+      const erreur = changeAdresse ? erreurAdresse(badgeuse, toutes, adresse) : null;
+      if (erreur) return { ok: false, champ: "adresse", erreur };
+      const demande = changeAdresse ? { ...SANS_ADRESSE_DEMANDEE, adresseDemandee: adresse, adresseDemandeeLe: new Date() } : {};
+      const [modifiee] = await transaction.update(badgeuses).set({ ...fiche, ...demande }).where(eq(badgeuses.id, id)).returning(colonnesNom);
+      return { ok: true, badgeuse: modifiee, ancienneAdresse: changeAdresse ? badgeuse.adresse : null };
+    });
+  } catch (erreur) {
+    if (indexEnDoublon(erreur) === "badgeuses_code_idx") return { ok: false, champ: "code", erreur: textes.fiche.erreurs.codePris };
+    throw erreur;
+  }
 }
 
 /** Commande de changement d'adresse, remise une seule fois et jamais après son délai. */

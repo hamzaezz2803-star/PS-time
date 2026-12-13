@@ -346,7 +346,7 @@ export type VersionCompteur = {
 };
 
 /** Un nombre, ou le message expliquant pourquoi il n'y en a pas. */
-export type NombreAffiche = { valeur: number | null; message: string | null };
+export type NombreAffiche = { valeur: number | null; message: string | null; /** Compteur non appliqué ce jour-là (jour d'application) : pas une erreur. */ estNonApplique?: boolean };
 
 /** Variation du jour (V) et cumul (C) d'un compteur, prêts à afficher ; `debutCumul` : premier jour du cumul. */
 export type ValeurAffichee = { idCompteur: string; variation: NombreAffiche; cumul: NombreAffiche; debutCumul: string | null };
@@ -577,6 +577,11 @@ export type BadgeuseConnue = {
   id: string;
   numeroSerie: string;
   modele: string | null;
+  /** Fiche saisie par le super administrateur ; zone = département. */
+  code: string | null;
+  libelle: string | null;
+  departementId: string | null;
+  zone: string | null;
   version: string | null;
   adresse: string;
   estAutorisee: boolean;
@@ -585,6 +590,8 @@ export type BadgeuseConnue = {
   dernierPassageLe: string | null;
   badgeInconnu: string | null;
   badgeInconnuLe: string | null;
+  /** Dernier passage refusé : employé non autorisé sur cette badgeuse. */
+  refus: { employe: string; le: string } | null;
   /** Personnes et empreintes en mémoire, null tant que la badgeuse n'a pas été lue. */
   nombrePersonnes: number | null;
   nombreEmpreintes: number | null;
@@ -596,6 +603,18 @@ export type BadgeuseConnue = {
   /** Envoi des employés, null si aucun n'a été demandé. */
   envoi: EnvoiEmployes | null;
 };
+
+/** Règle ciblée telle qu'affichée : pour qui et de quand à quand (`nom` sert à la recherche et aux fenêtres). */
+type RegleCibleeListe = { id: string; nom: string; typeCible: import("@/lib/metier/ciblage").TypeCible; cible: string; dateDebut: string; dateFin: string | null };
+
+/** À qui et quels jours un compteur s'applique. */
+export type AffectationCompteur = RegleCibleeListe & { compteur: string; nomCourt: number; jours: number[] };
+
+/** Qui peut pointer sur une badgeuse. */
+export type AutorisationBadgeuse = RegleCibleeListe & { badgeuse: string };
+
+/** Badgeuse proposée dans la page Autorisations. */
+export type BadgeuseChoisissable = { id: string; nom: string; detail: string };
 
 /** Avancement de l'envoi des employés à une badgeuse. */
 export type EnvoiEmployes = { total: number; reussis: number; enCours: number; echecs: string[] };

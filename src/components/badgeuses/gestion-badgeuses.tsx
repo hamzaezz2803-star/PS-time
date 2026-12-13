@@ -7,6 +7,7 @@ import { Bouton } from "@/components/ui/bouton";
 import { EnTetePage } from "@/components/ui/en-tete-page";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { formaterHeure } from "@/lib/formats";
+import type { ElementArbre } from "@/lib/metier/arbre";
 import { fusionnerBadgeuse, trierBadgeuses, type EtatBadgeuse } from "@/lib/metier/badgeuses/etat";
 import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import type { BadgeuseConnue } from "@/types";
@@ -17,7 +18,7 @@ import { TableauBadgeuses } from "./tableau-badgeuses";
 const textes = TEXTES_APPAREILS;
 
 /** Titre et recherche, badgeuses reliées, puis celles trouvées sur le réseau (rien n'est enregistré). */
-export function GestionBadgeuses({ rechercheImpossible, connues }: { rechercheImpossible: boolean; connues: readonly BadgeuseConnue[] }) {
+export function GestionBadgeuses({ rechercheImpossible, connues, departements }: { rechercheImpossible: boolean; connues: readonly BadgeuseConnue[]; departements: ElementArbre[] }) {
   const [trouvees, setBadgeuses] = useState<EtatBadgeuse[]>([]);
   const [derniere, setDerniere] = useState<Date | null>(null);
   const [erreur, setErreur] = useState<string>();
@@ -59,7 +60,7 @@ export function GestionBadgeuses({ rechercheImpossible, connues }: { rechercheIm
       </div>
       <MessageErreur message={rechercheImpossible ? textes.recherche.impossible : erreur} className="rounded-lg border border-erreur/30 bg-erreur/5 p-3 text-base" />
 
-      {connues.length > 0 && <TableauBadgeuses badgeuses={connues} />}
+      {connues.length > 0 && <TableauBadgeuses badgeuses={connues} departements={departements} />}
 
       {badgeuses.length > 0 && (
         <section aria-labelledby="titre-detectees" className="flex flex-col gap-4">

@@ -30,6 +30,7 @@ import {
   Repeat,
   ScanLine,
   ShieldCheck,
+  UserCheck,
   UserRound,
   Users,
   UsersRound,
@@ -41,6 +42,7 @@ import {
   CHEMIN_CONSULTATION_EVENEMENTS,
   CHEMIN_APPAREILS,
   CHEMIN_APPARENCE,
+  CHEMIN_AUTORISATIONS_BADGEUSES,
   CHEMIN_ENTREPRISE,
   CHEMIN_JOURS_FERIES,
   CHEMIN_SAUVEGARDE,
@@ -211,7 +213,14 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
   {
     libelle: T.appareils,
     icone: Fingerprint,
-    sections: [{ liens: [{ libelle: T.badgeuses, icone: ScanLine, href: CHEMIN_APPAREILS, reserveSuperAdmin: true }] }],
+    sections: [
+      {
+        liens: [
+          { libelle: T.badgeuses, icone: ScanLine, href: CHEMIN_APPAREILS, reserveSuperAdmin: true },
+          { libelle: T.autorisationsBadgeuses, icone: UserCheck, href: CHEMIN_AUTORISATIONS_BADGEUSES, reserveSuperAdmin: true },
+        ],
+      },
+    ],
   },
 ];
 
@@ -232,8 +241,10 @@ export function menusVisibles(droits: Droits): MenuNavigation[] {
   });
 }
 
-/** Vrai si le chemin affiché est cette page (ou une de ses sous-pages). */
-export const estLienActif = (href: string, chemin: string) => chemin === href || chemin.startsWith(`${href}/`);
+const CHEMINS_DU_MENU = new Set(MENUS_NAVIGATION.flatMap((menu) => menu.sections ?? []).flatMap((section) => section.liens.map((lien) => lien.href)));
+
+/** Vrai si le chemin affiché est cette page, ou une de ses sous-pages qui n'a pas sa propre entrée de menu. */
+export const estLienActif = (href: string, chemin: string) => chemin === href || (chemin.startsWith(`${href}/`) && !CHEMINS_DU_MENU.has(chemin));
 
 /** Libellés du fil d'Ariane pour un chemin : menu, intertitre éventuel, puis page (ex. Présence, Compteurs, Détail jour). */
 export function cheminVersFilAriane(chemin: string): string[] {

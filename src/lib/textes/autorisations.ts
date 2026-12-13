@@ -1,0 +1,47 @@
+import { TEXTES_CIBLES } from "./cibles";
+
+/** Textes de la page Appareils > Autorisations. */
+export const TEXTES_AUTORISATIONS = {
+  titrePage: "Autorisations de pointage",
+  chargement: "Chargement des autorisations...",
+  droits: "Cette page est réservée au super administrateur.",
+  echec: "L'opération a échoué. Réessayez dans un instant.",
+
+  saisie: "Affecter aux badgeuses",
+  employes: "Employés",
+  badgeuses: "Badgeuses",
+  aucuneBadgeuse: "Aucune badgeuse pour l'instant.",
+  versBadgeuses: "Ajouter une badgeuse",
+  ouverte: "Ouverte à tous",
+  restreinte: "Réservée aux autorisés",
+  choisirCible: { groupe: "Choisissez un groupe.", departement: "Choisissez un département." },
+  concernes: (n: number) => (n <= 1 ? `${n} employé` : `${n} employés`),
+  enregistrer: "Enregistrer",
+  enregistrementEnCours: "Enregistrement...",
+  cree: (n: number) => (n === 0 ? "Ces autorisations existaient déjà." : n === 1 ? "Autorisation enregistrée." : `${n} autorisations enregistrées.`),
+  modifie: "Autorisation modifiée.",
+  supprime: "Autorisation supprimée.",
+  introuvable: "Cette autorisation n'existe plus. La liste a été actualisée.",
+  historique: (n: number) => (n === 1 ? "1 autorisation de pointage" : `${n} autorisations de pointage`),
+  historiqueUne: (badgeuse: string) => `Autorisation de pointage · ${badgeuse}`,
+  erreurs: { badgeuses: "Cochez au moins une badgeuse." },
+
+  // Liste (composant commun)
+  titre: "Autorisations enregistrées",
+  total: (n: number) => (n <= 1 ? `${n} autorisation` : `${n} autorisations`),
+  nouveau: "",
+  vide: "Aucune autorisation : toutes les badgeuses sont ouvertes à tous.",
+  videAction: "",
+  titreCreation: "",
+  titreModification: (nom: string) => nom,
+  titreSuppression: "Supprimer l'autorisation",
+  confirmerSuppression: (nom: string) => `Supprimer l'autorisation « ${nom} » ?`,
+  explicationSuppression: "Une badgeuse sans aucune autorisation est de nouveau ouverte à tous.",
+  oui: "Supprimer",
+  annuler: "Annuler",
+  modifier: (nom: string) => `Modifier ${nom}`,
+  supprimer: (nom: string) => `Supprimer ${nom}`,
+  actions: "Actions",
+  fermer: "Fermer",
+  colonnes: { badgeuse: "Badgeuse", ...TEXTES_CIBLES.colonnes },
+} as const;

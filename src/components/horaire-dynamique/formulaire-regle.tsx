@@ -11,15 +11,15 @@ import { ChampSelection, type OptionSelection } from "@/components/ui/champ-sele
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { PiedFormulaire } from "@/components/ui/pied-formulaire";
 import { COULEUR_REGLE_DEFAUT, COULEURS_REGLE, type CouleurRegle } from "@/lib/constantes";
-import { JOURS_ISO, normaliserJours, regleEnConflit } from "@/lib/metier/horaire-dynamique";
+import { normaliserJours, regleEnConflit } from "@/lib/metier/horaire-dynamique";
 import { minutesVersHeure } from "@/lib/metier/programme";
 import { TEXTES_HORAIRE_DYNAMIQUE as textes } from "@/lib/textes/horaire-dynamique";
 import { heureDePlage } from "@/lib/validation/profil-horaire";
 import { cn } from "@/lib/utils";
 import type { RegleHoraireListe } from "@/types";
+import { ChoixJours, JOURS_OUVRES } from "./choix-jours";
 import { ChoixCouleurRegle } from "./couleur-regle";
 
-const JOURS_OUVRES = [1, 2, 3, 4, 5];
 
 /** Création (sans `element`) ou modification d'une règle : fenêtre, profil, jours, active. */
 export function FormulaireRegle({
@@ -84,7 +84,6 @@ function ContenuRegle({
       ? regleEnConflit({ id: regle?.id ?? "", debut: minutesDebut, fin: minutesFin, jours: normaliserJours(jours), profilId: "", estActif }, regles)
       : null;
 
-  const basculerJour = (jour: number) => setJours((actuels) => (actuels.includes(jour) ? actuels.filter((j) => j !== jour) : [...actuels, jour]));
 
   return (
     <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 sm:px-6">
@@ -98,34 +97,7 @@ function ContenuRegle({
       <ChoixCouleurRegle valeur={couleur} onChange={setCouleur} apercu={{ code: nomApercu.length > 0 ? codeApercu : "", nom: nomApercu.length > 0 ? nomApercu.join(" · ") : codeApercu }} />
       <MessageErreur message={erreurs?.couleur} />
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium text-texte">{textes.jours}</legend>
-        <div className="flex flex-wrap items-center gap-2">
-          {JOURS_ISO.map((jour) => {
-            const estCoche = jours.includes(jour);
-            return (
-              <label
-                key={jour}
-                title={textes.joursLongs[jour - 1]}
-                className={cn(
-                  "flex size-11 cursor-pointer items-center justify-center rounded-lg border text-base font-semibold transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primaire lg:size-10",
-                  estCoche ? "border-primaire bg-primaire text-sur-couleur" : "border-bordure-champ bg-surface text-texte-secondaire hover:bg-fond",
-                )}
-              >
-                <input type="checkbox" name="jours" value={jour} checked={estCoche} onChange={() => basculerJour(jour)} className="sr-only" aria-label={textes.joursLongs[jour - 1]} />
-                <span aria-hidden="true">{textes.joursCourts[jour - 1]}</span>
-              </label>
-            );
-          })}
-          <span className="mx-1 h-6 w-px bg-bordure" aria-hidden="true" />
-          <button type="button" onClick={() => setJours(JOURS_OUVRES)} className="min-h-11 rounded-md px-2 text-sm font-semibold text-primaire hover:bg-ciel focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-9">
-            {textes.joursOuvres}
-          </button>
-          <button type="button" onClick={() => setJours([...JOURS_ISO])} className="min-h-11 rounded-md px-2 text-sm font-semibold text-primaire hover:bg-ciel focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-9">
-            {textes.tousLesJours}
-          </button>
-        </div>
-      </fieldset>
+      <ChoixJours legende={textes.jours} jours={jours} onChanger={setJours} />
 
       <CaseACocher nom="estActif" libelle={textes.estActif} checked={estActif} onChange={(e) => setEstActif(e.target.checked)} />
 

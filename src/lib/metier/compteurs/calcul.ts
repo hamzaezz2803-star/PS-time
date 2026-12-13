@@ -23,6 +23,8 @@ export type ContexteCalcul = {
   droitsAu?: (jour: string) => ValeursVariables;
   droitAu?: (code: string, jour: string) => DroitDuJour | null;
   premierJourMois?: number;
+  /** Jours d'application : faux si le compteur ne s'applique pas à l'employé ce jour-là. */
+  estApplique?: (idCompteur: string, jour: string) => boolean;
 };
 const SANS_CONTEXTE: ContexteCalcul = { codes: AUCUN_CODE };
 
@@ -30,7 +32,7 @@ const SANS_CONTEXTE: ContexteCalcul = { codes: AUCUN_CODE };
 export type DefinitionCompteur = { id: string; version: number; formule: string; remiseCumul: RemiseCumul; departDroit: string | null };
 
 /** Valeur calculée, ou la raison de son absence (jamais remplacée par 0). */
-export type Calcul = { ok: true; valeur: number } | { ok: false; erreur: ErreurFormule } | { ok: false; raison: "sans_droit" | "sans_donnee" };
+export type Calcul = { ok: true; valeur: number } | { ok: false; erreur: ErreurFormule } | { ok: false; raison: "sans_droit" | "sans_donnee" | "non_applique" };
 
 /** Variation (V) et cumul (C) d'un compteur pour un jour ; `debutCumul` : premier jour additionné. */
 export type ValeurCompteur = { idCompteur: string; version: number; variation: Calcul; cumul: Calcul; debutCumul: string | null };
@@ -118,9 +120,10 @@ export function calculerJours(
   if (jours.length === 0) return [];
   const variables = variablesDesJours(jours, contexte);
   const compilations = compteurs.map((compteur) => formuleCompilee(compteur, cache, contexte.codes));
-  const variationsParCompteur = compilations.map((compilation) => {
+  const variationsParCompteur = compilations.map((compilation, numero) => {
     return variables.map((valeurs, rang): Calcul => {
       if (!compilation.ok) return { ok: false, erreur: compilation.erreur };
+      if (contexte.estApplique && !contexte.estApplique(compteurs[numero].id, jours[rang].jour)) return { ok: false, raison: "non_applique" };
       const resultat = calculerFormule(compilation.formule, valeurs, compilation.formule.litPresences ? presencesComptees(jours[rang]) : null);
       return resultat.ok ? { ok: true, valeur: arrondir(resultat.valeur) } : { ok: false, erreur: resultat.erreur };
     });

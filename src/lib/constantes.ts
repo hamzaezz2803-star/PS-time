@@ -394,6 +394,12 @@ export const STATISTIQUES_EMPLOYES_MAX = 2000;
 export const STATISTIQUES_DEPARTEMENTS_MAX = 8;
 export const CHEMIN_COMPTEURS = "/presence/compteurs";
 export const LIMITE_COMPTEURS = 500;
+/** Lignes créées en un seul enregistrement (compteurs ou badgeuses × cibles). */
+export const REGLES_CIBLEES_PAR_ENVOI_MAX = 2000;
+/** Garde-fou de lecture des affectations de compteurs et des autorisations sur les badgeuses. */
+export const LIMITE_REGLES_CIBLEES = 5000;
+/** Lignes affichées d'un coup dans ces deux listes. */
+export const REGLES_CIBLEES_PAR_PAGE = 50;
 export const LONGUEUR_MAX_LIBELLE_COMPTEUR = 100;
 export const LONGUEUR_MAX_DESCRIPTION_COMPTEUR = 500;
 /** Description d'un événement (Paramétrage > Événements). */
@@ -442,6 +448,9 @@ export const CHEMIN_IMPRESSION_ETAT = (etat: string) => `${CHEMIN_IMPRESSION_ETA
 export const ETAT_LIGNES_ECRAN_MAX = 500;
 /** Appareils > Badgeuses : détection sur le réseau local et synchronisation, rien en base. */
 export const CHEMIN_APPAREILS = "/appareils";
+export const CHEMIN_AUTORISATIONS_BADGEUSES = "/appareils/autorisations";
+export const LONGUEUR_MAX_CODE_BADGEUSE = 10;
+export const LONGUEUR_MAX_LIBELLE_BADGEUSE = 60;
 /** Port réseau des badgeuses ZKTeco (TCP). */
 export const PORT_BADGEUSE = 4370;
 /** Attente d'une adresse pendant la recherche : une badgeuse du réseau local répond bien plus vite. */

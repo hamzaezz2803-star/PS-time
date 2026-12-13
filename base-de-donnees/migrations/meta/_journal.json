@@ -260,6 +260,13 @@
       "when": 1797168459205,
       "tag": "0036_affectations_compteurs_autorisations_badgeuses",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797168524095,
+      "tag": "0037_compteurs_standards_temps_valide",
+      "breakpoints": true
     }
   ]
 }
