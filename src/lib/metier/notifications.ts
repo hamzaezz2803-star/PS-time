@@ -14,6 +14,7 @@ export type ModuleNotification = Module | "administration";
 export const MODULE_DE_L_OBJET = {
   site: "personnel",
   departement: "personnel",
+  niveau: "personnel",
   poste: "personnel",
   employe: "personnel",
   profil_horaire: "planning",
@@ -49,6 +50,7 @@ export const estActionNotification = (valeur: string): valeur is ActionNotificat
 const PAGE_DE_L_OBJET: Record<ObjetNotification, Page | null> = {
   site: "sites",
   departement: "departements",
+  niveau: "departements",
   poste: "postes",
   employe: "personnes",
   profil_horaire: "profils_horaires",

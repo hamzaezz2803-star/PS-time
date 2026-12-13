@@ -1,29 +1,39 @@
 "use client";
 
 import { useMemo } from "react";
-import { Building2, UsersRound } from "lucide-react";
-import { supprimerDepartement } from "@/app/(connecte)/personnel/departements/actions";
+import { Building2, PowerOff, UsersRound } from "lucide-react";
+import { desactiverDepartement, reactiverDepartement, supprimerDepartement } from "@/app/(connecte)/administration/niveaux/actions";
 import { GestionArbre } from "@/components/arbre/gestion-arbre";
+import type { EmployeChoisissable } from "@/components/employes/choix-employes";
 import type { OptionSelection } from "@/components/ui/champ-selection";
+import { Pastille } from "@/components/ui/pastille";
 import { TEXTES_DEPARTEMENTS } from "@/lib/textes/departements";
-import type { Departement } from "@/types";
+import type { Departement, Niveau } from "@/types";
 import { FormulaireDepartement } from "./formulaire-departement";
 
 const TEXTES = { ...TEXTES_DEPARTEMENTS.formulaire, ...TEXTES_DEPARTEMENTS.arbre };
-/** Un département qui en regroupe d'autres est un bâtiment ; un sous-département, une équipe. */
+/** Une unité qui en regroupe d'autres est un bâtiment ; une unité simple, une équipe. */
 const ICONES = { parent: Building2, enfant: UsersRound };
+const ETAT = { textesDesactiver: TEXTES_DEPARTEMENTS.desactivation, textesReactiver: TEXTES_DEPARTEMENTS.reactivation, desactiver: desactiverDepartement, reactiver: reactiverDepartement };
 
-/** Liste des départements en arbre (avec leur site) ; création, modification et suppression en fenêtre. */
+/** Structure de l'organisation en arbre : niveau et responsable de chaque unité ; tout se modifie en fenêtre. */
 export function GestionDepartements({
   departements,
+  niveaux,
   nombresEmployes,
+  employes,
   sites,
 }: {
   departements: Departement[];
+  niveaux: Niveau[];
   nombresEmployes: Record<string, number>;
+  employes: EmployeChoisissable[];
   sites: OptionSelection[];
 }) {
-  const nomsSites = useMemo(() => new Map(sites.map((site) => [site.valeur, site.libelle])), [sites]);
+  const nomsNiveaux = useMemo(() => new Map(niveaux.map(({ id, nom }) => [id, nom])), [niveaux]);
+  const nomsEmployes = useMemo(() => new Map(employes.map(({ id, nomComplet }) => [id, nomComplet])), [employes]);
+  const responsable = (unite: Departement) => (unite.responsableId ? nomsEmployes.get(unite.responsableId) : undefined);
+
   return (
     <GestionArbre
       elements={departements}
@@ -31,10 +41,25 @@ export function GestionDepartements({
       icones={ICONES}
       nombresEmployes={nombresEmployes}
       cumulerSousElements
-      detail={(departement) => (departement.siteId ? nomsSites.get(departement.siteId) : undefined)}
+      etat={ETAT}
+      texteRecherche={(unite) => `${unite.nom} ${unite.code} ${responsable(unite) ?? ""}`}
+      detail={(unite) => (
+        <span className="flex items-center gap-3">
+          {!unite.estActif && (
+            <>
+              <PowerOff className="size-4 sm:hidden" role="img" aria-label={TEXTES.desactivee} />
+              <span className="hidden sm:inline">
+                <Pastille ton="neutre">{TEXTES.desactivee}</Pastille>
+              </span>
+            </>
+          )}
+          <span className="hidden w-24 truncate sm:inline">{nomsNiveaux.get(unite.niveauId)}</span>
+          <span className="hidden w-44 truncate md:inline">{responsable(unite) ?? TEXTES.sansResponsable}</span>
+        </span>
+      )}
       actionSupprimer={supprimerDepartement}
-      rendreFormulaire={({ element, optionsParent, onTermine, onAnnuler }) => (
-        <FormulaireDepartement departement={element} optionsParent={optionsParent} sites={sites} onTermine={onTermine} onAnnuler={onAnnuler} />
+      rendreFormulaire={({ element, parentId, optionsParent, onTermine, onAnnuler }) => (
+        <FormulaireDepartement departement={element} parentId={parentId} departements={departements} optionsParent={optionsParent} niveaux={niveaux} employes={employes} sites={sites} onTermine={onTermine} onAnnuler={onAnnuler} />
       )}
     />
   );

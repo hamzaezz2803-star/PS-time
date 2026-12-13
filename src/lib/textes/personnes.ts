@@ -44,8 +44,8 @@ export const TEXTES_PERSONNES = {
     enregistrer: "Créer l'employé",
     enregistrementEnCours: "Création...",
     cree: (nom: string) => `Employé « ${nom} » créé.`,
-    aucunDepartement: "Créez d'abord au moins un département : chaque employé doit y être rattaché.",
-    lienDepartements: "Aller aux départements",
+    aucunDepartement: "Créez d'abord au moins une unité : chaque employé doit y être rattaché.",
+    lienDepartements: "Aller à Niveaux / Organisation",
   },
   modification: {
     titre: (nom: string) => `Modifier « ${nom} »`,

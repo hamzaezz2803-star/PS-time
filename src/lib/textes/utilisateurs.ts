@@ -79,7 +79,7 @@ export const TEXTES_UTILISATEURS = {
   modules: { personnel: "Personnel", planning: "Consultation et horaire", presence: "Présence", etats: "État" },
   pages: {
     sites: { libelle: "Sites", detail: "Entreprises et établissements" },
-    departements: { libelle: "Départements", detail: "Arbre des départements" },
+    departements: { libelle: "Niveaux / Organisation", detail: "Unités, responsables et types de niveaux" },
     postes: { libelle: "Postes", detail: "Arbre des postes" },
     personnes: { libelle: "Personnes", detail: "Fiches des employés et exports" },
     planning: { libelle: "Planning", detail: "Planning hebdomadaire, mensuel et annuel" },

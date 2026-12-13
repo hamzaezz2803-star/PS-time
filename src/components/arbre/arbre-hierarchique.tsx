@@ -31,6 +31,8 @@ type ProprietesArbre<T extends ElementArbre> = {
   detail?: (element: T) => ReactNode;
   /** Boutons affichés au bout de chaque ligne (ex. modifier, supprimer). */
   actions?: (element: T) => ReactNode;
+  /** Vrai : les actions sont masquées sur téléphone, un nom long y passe à la ligne au lieu d'être coupé. */
+  nomEntierMobile?: boolean;
 };
 
 function Ligne<T extends ElementArbre>({
@@ -82,7 +84,7 @@ function Ligne<T extends ElementArbre>({
           >
             <Icone className="size-4" />
           </span>
-          <span className={cn("truncate", aDesEnfants && "font-semibold")}>{noeud.nom}</span>
+          <span className={cn(proprietes.nomEntierMobile ? "min-w-0 break-words sm:truncate" : "truncate", aDesEnfants && "font-semibold")}>{noeud.nom}</span>
           {nombreEmployes !== undefined && (
             <span
               title={proprietes.textes.employes(nombreEmployes)}

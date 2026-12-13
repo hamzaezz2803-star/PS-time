@@ -75,6 +75,7 @@ async function ContenuPersonnes({ searchParams }: { searchParams: ParametresRech
     <>
       <GestionEmployes
         departements={optionsDepartements}
+        unitesInactives={departements.filter(({ estActif }) => !estActif).map(({ id }) => id)}
         postes={versOptions(construireArbre(postes, comparerPostes))}
         sites={sites}
       >

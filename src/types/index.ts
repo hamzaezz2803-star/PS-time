@@ -47,7 +47,7 @@ export type EtatFormulaire<Champ extends string = string> = {
   succes?: { message: string; idSelectionne: string | null };
 };
 
-export type EtatFormulaireDepartement = EtatFormulaire<"nom" | "parentId" | "siteId">;
+export type EtatFormulaireDepartement = EtatFormulaire<"code" | "nom" | "niveauId" | "parentId" | "responsableId" | "siteId">;
 export type EtatFormulairePoste = EtatFormulaire<"code" | "nom" | "ordre" | "parentId" | "siteId">;
 
 /** Ligne de l'historique (traçabilité) : qui a fait quoi, sur quel élément, dans quel module, et quand. */
@@ -68,7 +68,7 @@ export type EntreeHistorique = {
 export type Notification = {
   id: string;
   action: "creation" | "modification" | "suppression";
-  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "pointage_badgeuse" | "evenement" | "absence" | "demande_conge" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie";
+  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "pointage_badgeuse" | "evenement" | "absence" | "demande_conge" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie" | "niveau";
   libelle: string | null;
   lien: string | null;
   auteurId: string | null;
@@ -111,7 +111,15 @@ export type Departement = {
   nom: string;
   parentId: string | null;
   siteId: string | null;
+  code: string;
+  niveauId: string;
+  /** Employé responsable de l'unité, ou null. */
+  responsableId: string | null;
+  estActif: boolean;
 };
+
+/** Type de niveau de l'organisation (Organisme, Direction...) ; `nom` = son libellé. */
+export type Niveau = { id: string; nom: string; ordre: number; estActif: boolean; nombreUnites: number };
 
 /** Poste (fonction) : élément d'arbre avec un numéro unique et un ordre d'affichage. */
 export type Poste = {

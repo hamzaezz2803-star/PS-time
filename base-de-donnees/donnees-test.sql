@@ -17,6 +17,8 @@ DELETE FROM compteurs WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM evenements_employes WHERE id::text LIKE '00000000-0000-4000-8000-%' OR employe_id::text LIKE '00000000-0000-4000-8000-%' OR evenement_id::text LIKE '00000000-0000-4000-8000-%';
 -- Droits aux congés de test, et ceux saisis dans l'application pour un employé ou un événement de test.
 DELETE FROM droits_conges WHERE id::text LIKE '00000000-0000-4000-8000-%' OR employe_id::text LIKE '00000000-0000-4000-8000-%' OR evenement_id::text LIKE '00000000-0000-4000-8000-%';
+-- Demandes de congé saisies dans l'application sur un employé ou un événement de test.
+DELETE FROM demandes_conges WHERE employe_id::text LIKE '00000000-0000-4000-8000-%' OR evenement_id::text LIKE '00000000-0000-4000-8000-%';
 -- Événements de test.
 DELETE FROM evenements WHERE id::text LIKE '00000000-0000-4000-8000-%';
 -- Règles d'horaire dynamique de test, et celles saisies dans l'application sur un profil de test.
@@ -38,16 +40,16 @@ INSERT INTO sites (id, nom, adresse) VALUES
   ('00000000-0000-4000-8000-000000000901', 'Siège', '1 rue Fictive, Casablanca'),
   ('00000000-0000-4000-8000-000000000902', 'Usine', 'Zone industrielle fictive, Kénitra');
 
--- 2. Départements (arbre).
-INSERT INTO departements (id, nom, parent_id) VALUES
-  ('00000000-0000-4000-8000-000000000101', 'Direction', NULL),
-  ('00000000-0000-4000-8000-000000000102', 'Production', NULL),
-  ('00000000-0000-4000-8000-000000000103', 'Atelier A', '00000000-0000-4000-8000-000000000102'),
-  ('00000000-0000-4000-8000-000000000104', 'Atelier B', '00000000-0000-4000-8000-000000000102'),
-  ('00000000-0000-4000-8000-000000000105', 'Logistique', NULL),
-  ('00000000-0000-4000-8000-000000000106', 'Administration', NULL),
-  ('00000000-0000-4000-8000-000000000107', 'Ressources humaines', '00000000-0000-4000-8000-000000000106'),
-  ('00000000-0000-4000-8000-000000000108', 'Comptabilité', '00000000-0000-4000-8000-000000000106');
+-- 2. Unités (arbre, table departements) : directions (niveau 2) et départements (niveau 3), types de niveaux de la migration 0038.
+INSERT INTO departements (id, code, nom, niveau_id, parent_id) VALUES
+  ('00000000-0000-4000-8000-000000000101', 'TEST-1', 'Direction', (SELECT id FROM niveaux WHERE ordre = 2), NULL),
+  ('00000000-0000-4000-8000-000000000102', 'TEST-2', 'Production', (SELECT id FROM niveaux WHERE ordre = 2), NULL),
+  ('00000000-0000-4000-8000-000000000103', 'TEST-3', 'Atelier A', (SELECT id FROM niveaux WHERE ordre = 3), '00000000-0000-4000-8000-000000000102'),
+  ('00000000-0000-4000-8000-000000000104', 'TEST-4', 'Atelier B', (SELECT id FROM niveaux WHERE ordre = 3), '00000000-0000-4000-8000-000000000102'),
+  ('00000000-0000-4000-8000-000000000105', 'TEST-5', 'Logistique', (SELECT id FROM niveaux WHERE ordre = 2), NULL),
+  ('00000000-0000-4000-8000-000000000106', 'TEST-6', 'Administration', (SELECT id FROM niveaux WHERE ordre = 2), NULL),
+  ('00000000-0000-4000-8000-000000000107', 'TEST-7', 'Ressources humaines', (SELECT id FROM niveaux WHERE ordre = 3), '00000000-0000-4000-8000-000000000106'),
+  ('00000000-0000-4000-8000-000000000108', 'TEST-8', 'Comptabilité', (SELECT id FROM niveaux WHERE ordre = 3), '00000000-0000-4000-8000-000000000106');
 
 -- 3. Postes (arbre).
 INSERT INTO postes (id, code, nom, ordre, parent_id) VALUES
@@ -563,5 +565,31 @@ FROM (
 ) t
 WHERE t.minutes IS NOT NULL
   AND (t.jour + make_interval(mins => t.minutes - CASE WHEN extract(month FROM t.jour) BETWEEN 4 AND 10 THEN 60 ELSE 0 END)) AT TIME ZONE 'UTC' <= now();
+
+-- 18. Organisation de démonstration : OCP (organisme) > DOSI (direction) > Service Réseau et Service
+-- Applications. Un responsable par unité (T019 à T022) et deux employés par service (T023 à T026).
+-- Sans horaire ni pointage : ils ne changent pas les statistiques de présence.
+INSERT INTO departements (id, code, nom, niveau_id, parent_id) VALUES
+  ('00000000-0000-4000-8000-000000000111', 'OCP', 'OCP', (SELECT id FROM niveaux WHERE ordre = 1), NULL),
+  ('00000000-0000-4000-8000-000000000112', 'DOSI', 'DOSI', (SELECT id FROM niveaux WHERE ordre = 2), '00000000-0000-4000-8000-000000000111'),
+  ('00000000-0000-4000-8000-000000000113', 'DOSI-RES', 'Service Réseau', (SELECT id FROM niveaux WHERE ordre = 4), '00000000-0000-4000-8000-000000000112'),
+  ('00000000-0000-4000-8000-000000000114', 'DOSI-APP', 'Service Applications', (SELECT id FROM niveaux WHERE ordre = 4), '00000000-0000-4000-8000-000000000112');
+INSERT INTO employes (id, matricule, numero_badge, prenom, nom, departement_id, genre, type_emploi, date_embauche, date_debut_emploi) VALUES
+  ('00000000-0000-4000-8000-000000000319', 'T019', 'B1019', 'Amina', 'Filali', '00000000-0000-4000-8000-000000000111', 'femme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000320', 'T020', 'B1020', 'Khalid', 'Raji', '00000000-0000-4000-8000-000000000112', 'homme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000321', 'T021', 'B1021', 'Samira', 'Haddad', '00000000-0000-4000-8000-000000000113', 'femme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000322', 'T022', 'B1022', 'Younes', 'Sabri', '00000000-0000-4000-8000-000000000114', 'homme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000323', 'T023', 'B1023', 'Reda', 'Mernissi', '00000000-0000-4000-8000-000000000113', 'homme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000324', 'T024', 'B1024', 'Ghita', 'Lamrani', '00000000-0000-4000-8000-000000000113', 'femme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000325', 'T025', 'B1025', 'Ilyas', 'Bennis', '00000000-0000-4000-8000-000000000114', 'homme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000326', 'T026', 'B1026', 'Meryem', 'Cherkaoui', '00000000-0000-4000-8000-000000000114', 'femme', 'cdi', '2024-01-08', '2024-01-08');
+UPDATE departements d SET responsable_id = r.employe_id
+FROM (VALUES
+  ('00000000-0000-4000-8000-000000000111'::uuid, '00000000-0000-4000-8000-000000000319'::uuid),
+  ('00000000-0000-4000-8000-000000000112'::uuid, '00000000-0000-4000-8000-000000000320'::uuid),
+  ('00000000-0000-4000-8000-000000000113'::uuid, '00000000-0000-4000-8000-000000000321'::uuid),
+  ('00000000-0000-4000-8000-000000000114'::uuid, '00000000-0000-4000-8000-000000000322'::uuid)
+) AS r(unite_id, employe_id)
+WHERE d.id = r.unite_id;
 
 COMMIT;

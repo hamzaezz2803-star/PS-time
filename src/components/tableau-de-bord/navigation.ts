@@ -1,6 +1,5 @@
 import {
   Briefcase,
-  Building2,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
@@ -26,6 +25,7 @@ import {
   Landmark,
   LayoutDashboard,
   ListChecks,
+  Network,
   Palette,
   Repeat,
   ScanLine,
@@ -103,7 +103,10 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
       {
         // Motifs d'absence et de présence (08/12/2026, demande du responsable : sortis du menu Présence).
         titre: T.parametrage,
-        liens: [{ libelle: T.evenements, icone: CalendarX2, href: CHEMIN_EVENEMENTS, page: "evenements" }],
+        liens: [
+          { libelle: T.niveaux, icone: Network, href: CHEMIN_DEPARTEMENTS, page: "departements" },
+          { libelle: T.evenements, icone: CalendarX2, href: CHEMIN_EVENEMENTS, page: "evenements" },
+        ],
       },
       {
         // Chaque page garde son propre droit : un administrateur ne voit que celles qui lui sont accordées.
@@ -131,10 +134,9 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
     icone: Users,
     sections: [
       {
-        // Ordre de saisie : un site, ses départements, ses postes, puis ses employés.
+        // Les unités (anciens départements) sont dans Administration > Niveaux / Organisation.
         liens: [
           { libelle: T.sites, icone: Factory, href: CHEMIN_SITES, page: "sites" },
-          { libelle: T.departements, icone: Building2, href: CHEMIN_DEPARTEMENTS, page: "departements" },
           { libelle: T.postes, icone: Briefcase, href: CHEMIN_POSTES, page: "postes" },
           { libelle: T.personnes, icone: UserRound, href: CHEMIN_PERSONNES, page: "personnes" },
         ],

@@ -11,7 +11,7 @@ export const TEXTES_NAVIGATION = {
   personnel: "Personnel",
   sites: "Sites",
   personnes: "Personnes",
-  departements: "Départements",
+  niveaux: "Niveaux / Organisation",
   postes: "Postes",
   consultation: "Consultation",
   planning: "Planning",

@@ -108,7 +108,8 @@ export const CHEMIN_CHANGER_MOT_DE_PASSE = "/changer-mot-de-passe";
 export const CHEMIN_PROFIL = "/profil";
 /** Photo de profil du compte connecté (jamais celle d'un autre compte). */
 export const CHEMIN_PHOTO_PROFIL = "/profil/photo";
-export const CHEMIN_DEPARTEMENTS = "/personnel/departements";
+/** Niveaux / Organisation : arbre des unités (table `departements`) et types de niveaux. */
+export const CHEMIN_DEPARTEMENTS = "/administration/niveaux";
 
 /** Sites (entreprises ou établissements) gérés par l'installation. */
 export const CHEMIN_SITES = "/personnel/sites";
@@ -119,6 +120,10 @@ export const LONGUEUR_MAX_ADRESSE_SITE = 255;
 /** Garde-fou de lecture : une entreprise a rarement plus de quelques dizaines de départements. */
 export const LIMITE_DEPARTEMENTS = 1000;
 export const LONGUEUR_MAX_NOM_DEPARTEMENT = 100;
+export const LONGUEUR_MAX_CODE_UNITE = 20;
+/** Types de niveaux (Organisme, Direction, Département, Service...). */
+export const NIVEAUX_MAX = 10;
+export const LONGUEUR_MAX_LIBELLE_NIVEAU = 50;
 
 /** Fuseau d'affichage par défaut au Maroc (les dates sont stockées en UTC). */
 export const FUSEAU_HORAIRE = "Africa/Casablanca";

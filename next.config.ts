@@ -24,6 +24,8 @@ const nextConfig: NextConfig = {
   // Pas encore de page d'accueil : la racine mène à la connexion (307, non mis en cache).
   redirects: async () => [
     { source: "/", destination: "/connexion", permanent: false },
+    // Ancienne page Départements (favoris, anciennes notifications) : remplacée par la structure.
+    { source: "/personnel/departements", destination: "/administration/niveaux", permanent: false },
   ],
   partialPrefetching: true,
   experimental: {

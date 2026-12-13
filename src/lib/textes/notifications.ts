@@ -5,7 +5,8 @@ import { AUTEUR_POINTAGE_MANUEL } from "./exceptions";
 /** Nom de chaque élément, avec son article (« le site », « l'employé »...). */
 const OBJETS: Record<Notification["objet"], { avec: string; sans: string }> = {
   site: { avec: "le site", sans: "un site" },
-  departement: { avec: "le département", sans: "un département" },
+  departement: { avec: "l'unité", sans: "une unité" },
+  niveau: { avec: "le niveau", sans: "un niveau" },
   poste: { avec: "le poste", sans: "un poste" },
   employe: { avec: "l'employé", sans: "un employé" },
   profil_horaire: { avec: "le profil horaire", sans: "un profil horaire" },

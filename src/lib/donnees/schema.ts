@@ -13,6 +13,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -286,8 +287,33 @@ const referenceSite = () =>
   uuid("site_id").references(() => sites.id, { onDelete: "no action" });
 
 /**
+ * Types de niveaux de l'organisation (Organisme, Direction, Département, Service...). L'ordre va du
+ * plus haut (1) au plus bas. Contrainte d'unicité différable (écrite à la main dans la migration
+ * 0038) : deux niveaux voisins échangent leur place en une seule requête.
+ */
+export const niveaux = pgTable(
+  "niveaux",
+  {
+    id: identifiantUnique(),
+    libelle: varchar("libelle", { length: 50 }).notNull(),
+    ordre: int("ordre").notNull(),
+    estActif: boolean("est_actif").notNull().default(true),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("niveaux_libelle_idx").on(sql`lower(${table.libelle})`),
+    unique("niveaux_ordre_unique").on(table.ordre),
+    check("niveaux_libelle_non_vide", sql`char_length(trim(${table.libelle})) > 0`),
+    check("niveaux_ordre_positif", sql`${table.ordre} >= 1`),
+  ],
+);
+
+/**
  * Départements de l'entreprise, organisés en arbre (un parent, plusieurs enfants).
  * Un département qui a des sous-départements ne peut pas être supprimé (restrict).
+ * Aussi l'arbre des unités de l'organisation (Administration > Niveaux / Organisation) : code,
+ * type de niveau, responsable et état. Une unité désactivée reste lisible mais n'est plus proposée.
  */
 export const departements = pgTable(
   "departements",
@@ -298,6 +324,13 @@ export const departements = pgTable(
       (): AnyPgColumn => departements.id,
       { onDelete: "no action" },
     ),
+    code: varchar("code", { length: 20 }).notNull(),
+    niveauId: uuid("niveau_id")
+      .notNull()
+      .references(() => niveaux.id, { onDelete: "no action" }),
+    // Une seule colonne : une unité n'a jamais plus d'un responsable.
+    responsableId: uuid("responsable_id").references((): AnyPgColumn => employes.id, { onDelete: "set null" }),
+    estActif: boolean("est_actif").notNull().default(true),
     siteId: referenceSite(),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
@@ -306,7 +339,11 @@ export const departements = pgTable(
     // Deux sous-départements d'un même parent ne peuvent pas porter le même nom.
     // (À la racine, parent_id est NULL : l'application fait la vérification.)
     uniqueIndex("departements_parent_nom_idx").on(table.parentId, sql`lower(${table.nom})`),
+    uniqueIndex("departements_code_idx").on(table.code),
     index("departements_parent_idx").on(table.parentId),
+    index("departements_niveau_idx").on(table.niveauId),
+    index("departements_responsable_idx").on(table.responsableId),
+    check("departements_code_format", sql`${table.code} ~ '^[A-Z0-9][A-Z0-9_-]{0,19}$'`),
     index("departements_site_idx").on(table.siteId),
     check("departements_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
     check(
