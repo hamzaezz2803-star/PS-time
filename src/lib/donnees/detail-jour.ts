@@ -134,7 +134,10 @@ export async function chargerDetailJour(employeId: string, date: string): Promis
               profilCode: jourDetail.profil.code,
               profilNom: jourDetail.profil.nom,
               estDynamique: jourDetail.profil.estDynamique,
-              ...jourDetail.horaire,
+              debutPrevu: jourDetail.horaire.debutPrevu,
+              finPrevue: jourDetail.horaire.finPrevue,
+              dureePrevue: jourDetail.horaire.dureePrevue,
+              estBadge: jourDetail.horaire.estBadge,
               entree: tries[0] ?? null,
               sortie: tries.length >= 2 && tries[tries.length - 1] > tries[0] ? tries[tries.length - 1] : null,
             }

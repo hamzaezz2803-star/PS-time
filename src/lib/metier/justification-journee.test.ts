@@ -27,11 +27,12 @@ describe("effetDe", () => {
 
 describe("appliquerJustification", () => {
   const valeurs = { DUREE_PREVUE_MIN: 480, DUREE_TRAVAILLEE_MIN: null, RETARD_MIN: 25, DEPART_ANTICIPE_MIN: null, AVANCE_MIN: null, DEPASSEMENT_MIN: null, PRESENT: 1 };
-  it("ne change rien sans événement affecté depuis le Planning", () => {
-    assert.equal(appliquerJustification(valeurs, { type: "presence" }), valeurs);
+  it("ne change rien sans événement, ni pour une absence saisie ailleurs que dans le Planning", () => {
+    assert.equal(appliquerJustification(valeurs, { type: "absence" }), valeurs);
     assert.equal(appliquerJustification(valeurs, null), valeurs);
   });
-  it("présence : le théorique compte comme réalisé, sans retard ni dépassement", () => {
+  it("présence : le théorique compte comme réalisé, d'où que vienne la saisie", () => {
+    assert.equal(appliquerJustification(valeurs, { type: "presence" }).DUREE_VALIDEE_MIN, 480);
     const resultat = appliquerJustification(valeurs, { type: "presence", effet: "presence_distance", estJustification: true });
     assert.equal(resultat.DUREE_TRAVAILLEE_MIN, 480);
     assert.equal(resultat.RETARD_MIN, 0);

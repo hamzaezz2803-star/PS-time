@@ -59,7 +59,8 @@ export function anomaliesDuJour(journee: JourService, resume: ResumeJour, aujour
   const estBadge = journee.horaire?.estBadge === true;
   if (estPasse && estBadge && journee.pointages.length === 0 && !resume.evenement) anomalies.push("absence");
   if ((resume.retardMinutes ?? 0) > 0) anomalies.push("retard");
-  if (estPasse && estBadge && resume.entree !== null && resume.sortie === null) anomalies.push("sortie_manquante");
+  // Temps inconnu malgré des pointages : une sortie, ou un départ ou retour de pause, a été oublié.
+  if (estPasse && estBadge && journee.pointages.length > 0 && resume.travailleMinutes === null) anomalies.push("sortie_manquante");
   return anomalies;
 }
 

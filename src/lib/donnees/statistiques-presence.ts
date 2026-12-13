@@ -3,8 +3,8 @@ import "server-only";
 import { and, asc, eq, gte, lt, type SQL } from "drizzle-orm";
 import { FUSEAU_HORAIRE, STATISTIQUES_EMPLOYES_MAX, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
 import { ajouterJours, joursEntre } from "@/lib/metier/compteurs/periodes";
-import { horaireDuProfil } from "@/lib/metier/compteurs/variables";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
+import { journeeDeService } from "@/lib/metier/journee-service";
 import { jourDeService, planningDuJour } from "@/lib/metier/planning-jour";
 import type { EmployeStatistiques, EvenementEnJournees, Maintenant } from "@/lib/metier/statistiques-presence";
 import { evenementsEnJourneesDeLaPeriode, joursPartielsParEmploye } from "./absences";
@@ -21,7 +21,7 @@ export type EmployeEquipe = EmployeStatistiques & { matricule: string; nomComple
 /** Tous les pointages de la période (un jour de marge de chaque côté pour le fuseau), en heure de Casablanca. */
 async function pointagesDeLaPeriode(debut: string, fin: string) {
   const lignes = await obtenirBase()
-    .select({ employeId: pointages.employeId, horodatage: pointages.horodatage })
+    .select({ employeId: pointages.employeId, horodatage: pointages.horodatage, etat: pointages.etat })
     .from(pointages)
     .where(
       and(
@@ -110,18 +110,7 @@ export async function chargerJourneesEquipe(debut: string, fin: string, filtre?:
         finEmploi: employe.dateFinEmploi,
         evenements,
         joursPartiels: joursPartiels.get(employe.id),
-        jours: jours.map((jour) => {
-          const prevu = planningDuJour(employe, jour, donnees);
-          return {
-            jour,
-            horaire: prevu.type === "travail" ? horaireDuProfil(prevu.profil) : null,
-            profil: prevu.type === "travail" ? { code: prevu.profil.code, nom: prevu.profil.nom, estDynamique: prevu.rotation === null && !prevu.profilJour } : null,
-            profilJour: prevu.type === "aucun" ? null : (prevu.profilJour ?? null),
-            estSansPlanning: prevu.type === "aucun",
-            ferie: prevu.type === "repos" ? (prevu.ferie ?? null) : null,
-            pointages: siens.filter((pointage) => pointage.jour === jour).map((pointage) => pointage.minutes),
-          };
-        }),
+        jours: jours.map((jour) => journeeDeService(jour, planningDuJour(employe, jour, donnees), siens)),
       };
     }),
   };

@@ -57,13 +57,6 @@ function formuleCompilee(compteur: DefinitionCompteur, cache: CacheFormules, cod
   return resultat;
 }
 
-/** Débit / crédit d'une journée : travaillé moins prévu, inconnu si l'un des deux l'est. */
-function debitCredit(valeurs: ValeursVariables): number | null {
-  const travaille = valeurs.DUREE_TRAVAILLEE_MIN;
-  const prevu = valeurs.DUREE_PREVUE_MIN;
-  return typeof travaille === "number" && typeof prevu === "number" ? travaille - prevu : null;
-}
-
 /**
  * Variables de chaque journée chargée (dans l'ordre, sans trou), avec TRAVAILLE_SEMAINE_AVANT_MIN
  * (temps travaillé connu du lundi à la veille ; inconnu si le lundi n'a pas été chargé) et
@@ -83,7 +76,7 @@ export function variablesDesJours(jours: readonly JourService[], contexte: Conte
     }
     valeurs.TRAVAILLE_SEMAINE_AVANT_MIN = premier !== undefined && semaine >= premier ? travailleAvant : null;
     travailleAvant += valeurs.DUREE_TRAVAILLEE_MIN ?? 0;
-    valeurs.DEBIT_CREDIT_VEILLE_MIN = veille ? debitCredit(veille) : null;
+    valeurs.DEBIT_CREDIT_VEILLE_MIN = veille?.DEBIT_CREDIT_MIN ?? null;
     veille = valeurs;
     return valeurs;
   });

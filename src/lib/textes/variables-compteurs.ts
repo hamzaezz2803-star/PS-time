@@ -6,23 +6,29 @@ type NomVariable = (typeof VARIABLES_COMPTEURS)[number]["nom"];
 export const TEXTES_VARIABLES: Record<NomVariable, { libelle: string; regle: string }> = {
   DUREE_PREVUE_MIN: { libelle: "Durée prévue", regle: "Somme des plages fixes du profil horaire du jour. Inconnue sans horaire." },
   DUREE_TRAVAILLEE_MIN: {
-    libelle: "Durée travaillée",
-    regle: "Du premier au dernier pointage du jour (2 pointages au moins). Inconnue s'il manque la sortie.",
+    libelle: "Temps badgé",
+    regle: "Somme des présences réelles, pauses retirées (pause minimum du profil si elle n'a pas été pointée). Inconnu s'il manque un pointage.",
+  },
+  DUREE_VALIDEE_MIN: { libelle: "Temps validé", regle: "Même calcul avec les heures validées. Inconnu s'il manque un pointage." },
+  DUREE_TOTALE_MIN: { libelle: "Temps total", regle: "Temps validé plus les événements de présence saisis en heures ou en demi-journée." },
+  DEBIT_CREDIT_MIN: {
+    libelle: "Débit / crédit",
+    regle: "Temps validé moins prévu ; 0 pour un événement justifié ; moins le prévu pour une absence non justifiée ou non payée ; temps travaillé un jour de repos. Inconnu tant que la journée n'est pas finie.",
   },
   TRAVAILLE_SEMAINE_AVANT_MIN: {
     libelle: "Travaillé de la semaine avant ce jour",
-    regle: "Durées travaillées connues du lundi à la veille. Sert aux seuils de la semaine (ex. heures au-delà de 44 h).",
+    regle: "Temps badgés connus du lundi à la veille. Sert aux seuils de la semaine (ex. heures au-delà de 44 h).",
   },
   DEBIT_CREDIT_VEILLE_MIN: {
     libelle: "Débit / crédit de la veille",
-    regle: "Travaillé moins prévu de la veille ; inconnu si l'un des deux l'est.",
+    regle: "Débit / crédit de la veille ; inconnu s'il l'était.",
   },
   RETARD_MIN: { libelle: "Retard", regle: "Premier pointage après le début de la première plage fixe : l'écart, sinon 0." },
   AVANCE_MIN: { libelle: "Avance", regle: "Premier pointage avant le début de la première plage fixe : l'écart, sinon 0." },
   DEPART_ANTICIPE_MIN: { libelle: "Départ anticipé", regle: "Dernier pointage avant la fin de la dernière plage fixe : l'écart, sinon 0." },
   DEPASSEMENT_MIN: { libelle: "Dépassement", regle: "Dernier pointage après la fin de la dernière plage fixe : l'écart, sinon 0." },
   NB_POINTAGES: { libelle: "Nombre de pointages", regle: "Pointages de la journée (tous états confondus)." },
-  DUREE_NUIT_MIN: { libelle: "Durée de nuit", regle: "Présence (de l'entrée à la sortie) avant 6 h ou après 21 h. Inconnue s'il manque la sortie." },
+  DUREE_NUIT_MIN: { libelle: "Durée de nuit", regle: "Présence avant 6 h ou après 21 h. Inconnue s'il manque un pointage." },
   DUREE_ABSENCE_MIN: {
     libelle: "Durée d'absence",
     regle: "Événement d'absence retenu en journée entière (durée prévue du jour) plus les absences saisies en heures.",
@@ -33,13 +39,16 @@ export const TEXTES_VARIABLES: Record<NomVariable, { libelle: string; regle: str
   },
   JOURS_ABSENCE: { libelle: "Jour d'absence justifiée", regle: "1 si un événement d'absence est retenu en journée entière, sinon 0." },
   JOURS_NON_PAYES: { libelle: "Jour d'absence non payée", regle: "1 si l'événement retenu en journée entière a l'effet « Absence non payée », sinon 0." },
+  JOUR_SEMAINE: { libelle: "Jour de la semaine", regle: "1 = lundi, 2 = mardi ... 7 = dimanche." },
+  JOUR_REPOS: { libelle: "Jour de repos", regle: "1 un jour de repos du planning ou un jour férié, sinon 0." },
+  JOUR_FERIE: { libelle: "Jour férié", regle: "1 un jour férié qui tombe dans le planning, sinon 0." },
   A_HORAIRE: { libelle: "A un horaire", regle: "1 si un profil de travail est prévu ce jour-là (horaire dynamique ou rotation), sinon 0." },
   PRESENT: { libelle: "Présent", regle: "1 s'il y a au moins un pointage (ou un profil non badgé), sinon 0." },
   NB_JOURS: { libelle: "Jour", regle: "1 pour chaque jour : le cumul compte les jours écoulés." },
   NB_JOURS_PLANIFIES: { libelle: "Jour planifié", regle: "1 si le jour a un horaire de travail, sinon 0." },
   NB_JOURS_TRAVAILLES: { libelle: "Jour travaillé", regle: "1 si l'employé est présent, sinon 0." },
   NB_ABSENCES: { libelle: "Absence", regle: "1 si le jour est planifié sans aucun pointage (aujourd'hui compris), sinon 0." },
-  NB_JOURS_INCOMPLETS: { libelle: "Jour incomplet", regle: "1 si l'employé est présent sans sortie (un seul pointage), sinon 0." },
+  NB_JOURS_INCOMPLETS: { libelle: "Jour incomplet", regle: "1 si l'employé est présent et qu'un pointage manque, sinon 0." },
 };
 
 /** Variables propres à chaque événement (code en majuscules). */

@@ -4,7 +4,7 @@
  * testée dans resume-jour.test.ts ; mêmes règles que les compteurs et les statistiques.
  */
 import type { EffetEvenement } from "../constantes.ts";
-import { appliquerJustification, entreeSortie, estJourDeRepos, variablesDuJour, type JourService, type ValeursVariables } from "./compteurs/variables.ts";
+import { appliquerJustification, entreeSortie, estJourDeRepos, journeeSelonEvenement, variablesDuJour, type JourService, type ValeursVariables } from "./compteurs/variables.ts";
 import { effetDe, evenementRetenu, type EvenementCandidat } from "./evenements.ts";
 
 /**
@@ -44,16 +44,6 @@ const resumeEvenement = (evenement: EvenementPeriode): EvenementResume => ({
   effet: effetDe(evenement),
   justification: evenement.estJustification ? (evenement.saisieId ?? null) : null,
 });
-
-/**
- * Journée telle qu'elle compte une fois l'événement retenu connu : un profil non badgé présume
- * la présence aux heures prévues, sauf un jour d'absence retenue (congé, maladie...), où rien
- * n'est présumé (sinon l'employé serait à la fois absent et présent 4 h).
- */
-export function journeeSelonEvenement(journee: JourService, retenu: Retenu): JourService {
-  if (retenu?.type !== "absence" || !journee.horaire || journee.horaire.estBadge) return journee;
-  return { ...journee, horaire: { ...journee.horaire, estBadge: true } };
-}
 
 /**
  * Variables d'une journée selon l'événement retenu : pas de présence présumée un jour d'absence
