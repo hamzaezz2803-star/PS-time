@@ -13,21 +13,40 @@ import { useCodesEvenements } from "./contexte-codes";
 
 const textes = TEXTES_COMPTEURS.test;
 
-/** Champ vide ou illisible = donnée manquante (null), jamais 0. */
+/** Champ vide ou illisible = donnée manquante (null), jamais 0. « 08:30 » est compté en minutes. */
 const lireNombre = (saisie: string | undefined): number | null => {
   if (saisie === undefined || saisie.trim() === "") return null;
+  const heure = /^(\d{1,2}):([0-5]\d)$/.exec(saisie.trim());
+  if (heure) return Number(heure[1]) * 60 + Number(heure[2]);
   const nombre = Number(saisie.replace(",", "."));
   return Number.isFinite(nombre) ? nombre : null;
 };
 
-/** Essai de la formule avec des valeurs saisies, calculé directement dans le navigateur. */
+/** Champs d'essai de PRES : une présence, de telle heure à telle heure. */
+const CHAMPS_PRESENCE = [
+  { nom: "arrivee", libelle: textes.arrivee },
+  { nom: "depart", libelle: textes.depart },
+];
+
+/** Essai du calcul avec des valeurs saisies, calculé directement dans le navigateur. */
 export function TestFormule({ formule, unite }: { formule: string; unite: UniteCompteur }) {
   const [saisies, setSaisies] = useState<Record<string, string>>({});
   const { codes } = useCodesEvenements();
 
   const compilation = compilerFormule(formule, variablesPour(codes));
+  const champs = compilation.ok
+    ? [
+        ...(compilation.formule.litPresences ? CHAMPS_PRESENCE : []),
+        ...compilation.formule.variables.map((nom) => ({ nom, libelle: TEXTES_VARIABLES[nom as keyof typeof TEXTES_VARIABLES]?.libelle })),
+      ]
+    : [];
+  const [debut, fin] = [lireNombre(saisies.arrivee), lireNombre(saisies.depart)];
   const resultat = compilation.ok
-    ? calculerFormule(compilation.formule, Object.fromEntries(compilation.formule.variables.map((nom) => [nom, lireNombre(saisies[nom])])))
+    ? calculerFormule(
+        compilation.formule,
+        Object.fromEntries(compilation.formule.variables.map((nom) => [nom, lireNombre(saisies[nom])])),
+        debut !== null && fin !== null ? [{ debut, fin }] : null,
+      )
     : null;
 
   return (
@@ -39,17 +58,16 @@ export function TestFormule({ formule, unite }: { formule: string; unite: UniteC
       <div className="flex flex-col gap-3 border-t border-bordure p-3.5">
         {!compilation.ok ? (
           <p className="text-sm text-texte-secondaire">{textes.formuleInvalide}</p>
-        ) : compilation.formule.variables.length === 0 ? (
+        ) : champs.length === 0 ? (
           <p className="text-sm text-texte-secondaire">{textes.aucuneVariable}</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
-            {compilation.formule.variables.map((nom) => (
+            {champs.map(({ nom, libelle }) => (
               <label key={nom} className="flex flex-col gap-1 text-sm">
-                <span className="font-mono text-primaire">{nom}</span>
-                <span className="text-texte-secondaire">{TEXTES_VARIABLES[nom as keyof typeof TEXTES_VARIABLES]?.libelle}</span>
+                {libelle !== undefined && CHAMPS_PRESENCE.some((champ) => champ.nom === nom) ? null : <span className="font-mono text-primaire">{nom}</span>}
+                <span className="text-texte-secondaire">{libelle}</span>
                 <input
                   type="text"
-                  inputMode="decimal"
                   value={saisies[nom] ?? ""}
                   onChange={(evenement) => setSaisies((actuelles) => ({ ...actuelles, [nom]: evenement.target.value }))}
                   className="h-11 rounded-lg border border-bordure-champ bg-surface px-3 text-base tabular-nums focus-visible:border-primaire focus-visible:outline-2 focus-visible:outline-primaire lg:h-10"

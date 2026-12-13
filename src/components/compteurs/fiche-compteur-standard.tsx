@@ -28,7 +28,7 @@ export function FicheCompteurStandard({ compteur, fiche, onFermer }: { compteur:
         </div>
         <div className="flex flex-col gap-1">
           <span className="text-sm font-medium text-texte-secondaire">{textes.standard.formule}</span>
-          <code className="rounded-md bg-fond px-3 py-2 font-mono text-sm break-all text-texte ring-1 ring-inset ring-bordure">{compteur.formule}</code>
+          <code className="rounded-md bg-fond px-3 py-2 font-mono text-sm whitespace-pre-wrap break-words text-texte ring-1 ring-inset ring-bordure">{compteur.formule}</code>
         </div>
         {erreur && (
           <p className="flex items-start gap-2 rounded-lg bg-attention/5 px-3 py-2 text-sm text-attention ring-1 ring-inset ring-attention/25">

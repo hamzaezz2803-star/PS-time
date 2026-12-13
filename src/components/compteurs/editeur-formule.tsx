@@ -15,6 +15,8 @@ const COULEURS: Record<TypeMorceau, string> = {
   variable_inconnue: "text-erreur underline decoration-wavy decoration-erreur/60",
   fonction: "text-marine underline decoration-marine/25",
   mot_cle: "text-attention",
+  travail: "text-succes underline decoration-succes/30",
+  commentaire: "text-texte-secondaire",
   operateur: "text-texte-secondaire",
   invalide: "bg-erreur/15 text-erreur",
 };
@@ -23,7 +25,7 @@ const COULEURS: Record<TypeMorceau, string> = {
 const TEXTE_COMMUN = "whitespace-pre-wrap break-words px-3.5 py-3 font-mono text-[15px] leading-6";
 
 /**
- * Zone de saisie de formule avec coloration : le texte coloré est dessiné sous une zone de
+ * Zone de saisie d'un algorithme (ou d'une formule) avec coloration : le texte coloré est dessiné sous une zone de
  * saisie transparente. État de validation annoncé aux lecteurs d'écran.
  */
 export function EditeurFormule({
@@ -47,7 +49,7 @@ export function EditeurFormule({
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor="formule" className="text-sm font-medium text-texte">{textes.formule}</label>
-      <div className="relative min-h-32 overflow-hidden rounded-lg border border-bordure-champ bg-surface shadow-[0_1px_2px_rgb(15_27_51/0.04)] focus-within:border-primaire focus-within:outline-2 focus-within:outline-primaire has-aria-invalid:border-erreur">
+      <div className="relative min-h-40 overflow-hidden rounded-lg border border-bordure-champ bg-surface shadow-[0_1px_2px_rgb(15_27_51/0.04)] focus-within:border-primaire focus-within:outline-2 focus-within:outline-primaire has-aria-invalid:border-erreur">
         <pre ref={fond} aria-hidden="true" className={cn(TEXTE_COMMUN, "pointer-events-none absolute inset-0 m-0 overflow-hidden")}>
           {colorerFormule(valeur, variablesConnues).map((morceau, index) => (
             <span key={index} className={COULEURS[morceau.type]}>{morceau.texte}</span>
@@ -62,14 +64,14 @@ export function EditeurFormule({
           value={valeur}
           onChange={(evenement) => onChange(evenement.target.value)}
           onScroll={aligner}
-          rows={4}
+          rows={10}
           maxLength={FORMULE_LONGUEUR_MAX}
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"
           aria-invalid={erreur ? true : undefined}
           aria-describedby="etat-formule"
-          className={cn(TEXTE_COMMUN, "relative block min-h-32 w-full resize-y bg-transparent text-transparent caret-texte outline-none placeholder:text-texte-secondaire selection:bg-primaire/20")}
+          className={cn(TEXTE_COMMUN, "relative block min-h-40 w-full resize-y bg-transparent text-transparent caret-texte outline-none placeholder:text-texte-secondaire selection:bg-primaire/20")}
         />
       </div>
       <p id="etat-formule" aria-live="polite" className={cn("flex items-start gap-2 text-sm", erreur ? "text-erreur" : "text-succes")}>

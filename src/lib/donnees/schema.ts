@@ -1188,11 +1188,23 @@ export const badgeuses = pgTable(
     adresseDemandeeLe: date("adresse_demandee_le"),
     adresseEnvoyeeLe: date("adresse_envoyee_le"),
     adresseCode: int("adresse_code"),
+    // Fiche saisie par le super administrateur : code, libellé et zone (département).
+    code: varchar("code", { length: 10 }),
+    libelle: varchar("libelle", { length: 60 }),
+    departementId: uuid("departement_id").references(() => departements.id, { onDelete: "set null" }),
+    // Dernier passage refusé d'un employé non autorisé sur cette badgeuse.
+    refusEmployeId: uuid("refus_employe_id").references(() => employes.id, { onDelete: "set null" }),
+    refusLe: date("refus_le"),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
   (table) => [
     uniqueIndex("badgeuses_numero_serie_idx").on(table.numeroSerie),
+    uniqueIndex("badgeuses_code_idx").on(table.code),
+    index("badgeuses_departement_idx").on(table.departementId),
+    index("badgeuses_refus_employe_idx").on(table.refusEmployeId),
+    check("badgeuses_code_format", sql`${table.code} ~ '^[A-Z0-9][A-Z0-9_-]{0,9}$'`),
+    check("badgeuses_libelle_non_vide", sql`char_length(trim(${table.libelle})) > 0`),
     check("badgeuses_numero_serie_format", sql`${table.numeroSerie} ~ '^[A-Za-z0-9]{6,30}$'`),
     check("badgeuses_nombres_positifs", sql`${table.nombrePersonnes} >= 0 AND ${table.nombreEmpreintes} >= 0`),
     check("badgeuses_adresse_demandee_complete", sql`(${table.adresseDemandee} IS NULL) = (${table.adresseDemandeeLe} IS NULL)`),
@@ -1349,5 +1361,68 @@ export const validationsDemandes = pgTable(
     check("validations_demandes_niveau_valide", sql`${table.niveau} BETWEEN 1 AND 3`),
     check("validations_demandes_decision_valide", sql`${table.decision} IN (${listeSql(DECISIONS_VALIDATION)})`),
     check("validations_demandes_motif_refus", sql`${table.decision} <> 'refusee' OR ${table.motif} IS NOT NULL`),
+  ],
+);
+
+/** Cible d'une affectation de compteur ou d'une autorisation : un employé, un groupe OU un département (sous-départements compris). */
+const colonnesCible = () => ({
+  employeId: uuid("employe_id").references(() => employes.id, { onDelete: "cascade" }),
+  groupeId: uuid("groupe_id").references(() => groupes.id, { onDelete: "cascade" }),
+  departementId: uuid("departement_id").references(() => departements.id, { onDelete: "cascade" }),
+  dateDebut: jour("date_debut").notNull(),
+  dateFin: jour("date_fin"),
+  saisiPar: referenceAuteur("saisi_par"),
+  creeLe: dateCreation(),
+  modifieLe: dateModification(),
+});
+
+/**
+ * À qui et quels jours un compteur s'applique (« Jour d'application » de Gestor). Un compteur sans
+ * aucune ligne s'applique à tous, tous les jours ; dès qu'il en a une, seulement à ses cibles.
+ */
+export const affectationsCompteurs = pgTable(
+  "affectations_compteurs",
+  {
+    id: identifiantUnique(),
+    compteurId: uuid("compteur_id")
+      .notNull()
+      .references(() => compteurs.id, { onDelete: "cascade" }),
+    // Chiffres de 1 (lundi) à 7 (dimanche), ex. « 12345 ».
+    joursApplication: varchar("jours_application", { length: 7 }).notNull().default("1234567"),
+    ...colonnesCible(),
+  },
+  (table) => [
+    index("affectations_compteurs_compteur_idx").on(table.compteurId),
+    index("affectations_compteurs_employe_idx").on(table.employeId),
+    index("affectations_compteurs_groupe_idx").on(table.groupeId),
+    index("affectations_compteurs_departement_idx").on(table.departementId),
+    index("affectations_compteurs_saisi_par_idx").on(table.saisiPar),
+    check("affectations_compteurs_une_cible", sql`num_nonnulls(${table.employeId}, ${table.groupeId}, ${table.departementId}) = 1`),
+    check("affectations_compteurs_dates_coherentes", sql`${table.dateFin} IS NULL OR ${table.dateFin} >= ${table.dateDebut}`),
+    check("affectations_compteurs_jours_valides", sql`${table.joursApplication} ~ '^1?2?3?4?5?6?7?$' AND ${table.joursApplication} <> ''`),
+  ],
+);
+
+/**
+ * Qui peut pointer sur une badgeuse, et de quelle date à quelle date. Une badgeuse sans aucune
+ * ligne reste ouverte à tous ; dès qu'elle en a une, seulement à ses cibles.
+ */
+export const autorisationsBadgeuses = pgTable(
+  "autorisations_badgeuses",
+  {
+    id: identifiantUnique(),
+    badgeuseId: uuid("badgeuse_id")
+      .notNull()
+      .references(() => badgeuses.id, { onDelete: "cascade" }),
+    ...colonnesCible(),
+  },
+  (table) => [
+    index("autorisations_badgeuses_badgeuse_idx").on(table.badgeuseId),
+    index("autorisations_badgeuses_employe_idx").on(table.employeId),
+    index("autorisations_badgeuses_groupe_idx").on(table.groupeId),
+    index("autorisations_badgeuses_departement_idx").on(table.departementId),
+    index("autorisations_badgeuses_saisi_par_idx").on(table.saisiPar),
+    check("autorisations_badgeuses_une_cible", sql`num_nonnulls(${table.employeId}, ${table.groupeId}, ${table.departementId}) = 1`),
+    check("autorisations_badgeuses_dates_coherentes", sql`${table.dateFin} IS NULL OR ${table.dateFin} >= ${table.dateDebut}`),
   ],
 );

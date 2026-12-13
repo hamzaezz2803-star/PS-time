@@ -253,6 +253,13 @@
       "when": 1797164607640,
       "tag": "0035_evenements_demi_journee",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797168459205,
+      "tag": "0036_affectations_compteurs_autorisations_badgeuses",
+      "breakpoints": true
     }
   ]
 }

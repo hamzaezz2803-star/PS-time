@@ -20,7 +20,7 @@ const ATTENDUS: Record<string, string> = {
 };
 
 const MESSAGES: Record<CodeErreurFormule, (detail: string) => string> = {
-  FORMULE_VIDE: () => "Saisissez une formule.",
+  FORMULE_VIDE: () => "Saisissez l'algorithme.",
   FORMULE_TROP_LONGUE: () => `La formule est trop longue (${FORMULE_LONGUEUR_MAX} caractères au maximum).`,
   FORMULE_TROP_PROFONDE: () => `La formule a trop de niveaux imbriqués (${FORMULE_PROFONDEUR_MAX} au maximum).`,
   FORMULE_TROP_COMPLEXE: () => `La formule est trop complexe (${FORMULE_NOEUDS_MAX} éléments au maximum).`,

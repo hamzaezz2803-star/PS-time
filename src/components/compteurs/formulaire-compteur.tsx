@@ -80,7 +80,7 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
   };
 
   return (
-    <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto px-5 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto px-5 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex min-w-0 flex-col gap-5">
         <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
           <ChampFormulaire nom="code" libelle={textes.code} defaultValue={valeurSaisie(etat, "code", compteur?.code ?? "")} readOnly={compteur !== undefined} erreur={erreurs?.code} className="font-mono uppercase read-only:bg-fond" maxLength={30} required />
@@ -116,7 +116,7 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
       </div>
 
       <div className="lg:sticky lg:top-0 lg:self-start">
-        <AideFormule onInserer={inserer} />
+        <AideFormule onInserer={inserer} onChoisirModele={setFormule} ongletInitial={compteur ? "variables" : "modeles"} />
       </div>
     </div>
   );
