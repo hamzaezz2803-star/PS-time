@@ -4,13 +4,13 @@ import { MODELES_ALGORITHME, messageErreurFormule } from "../../textes/formules.
 import { variablesPour } from "../compteurs/variables.ts";
 import { AUCUN_CODE } from "../compteurs/variables-evenements.ts";
 import { colorerFormule } from "./coloration.ts";
-import { calculerFormule, compilerFormule } from "./formule.ts";
+import { calculerFormule, compilerFormule, type Etape } from "./formule.ts";
 
 const VARIABLES = variablesPour(AUCUN_CODE);
 const calculer = (texte: string, valeurs: Record<string, number | null> = {}, presences: { debut: number; fin: number }[] | null = null) => {
   const compilation = compilerFormule(texte, VARIABLES);
   assert.ok(compilation.ok, compilation.ok ? "" : messageErreurFormule(compilation.erreur, texte));
-  return calculerFormule(compilation.formule, valeurs, presences);
+  return calculerFormule(compilation.formule, valeurs, { presences, presencesFinales: presences, plages: [] });
 };
 const erreur = (texte: string) => {
   const compilation = compilerFormule(texte, VARIABLES);
@@ -40,6 +40,34 @@ describe("algorithme d'un compteur", () => {
   it("mesure une présence entre deux heures, nuit comprise", () => {
     assert.deepEqual(calculer("J = PRES(21:00, 30:00)", {}, [{ debut: 1200, fin: 1740 }]), { ok: true, valeur: 480 });
     assert.equal(calculer("J = PRES(21:00, 30:00)", {}, null).ok, false);
+  });
+
+  it("divise en tranches entières et refuse la division par zéro", () => {
+    assert.deepEqual(calculer("J = DIV(DEPASSEMENT_MIN, 15) * 15", { DEPASSEMENT_MIN: 44 }), { ok: true, valeur: 30 });
+    assert.deepEqual(calculer("J = MOD(NUMERO_SEMAINE, 2)", { NUMERO_SEMAINE: 47 }), { ok: true, valeur: 1 });
+    assert.deepEqual(calculer("J = MOD(5, 0)"), { ok: false, erreur: { code: "DIVISION_PAR_ZERO", position: 11 } });
+  });
+
+  it("explique le calcul pas à pas", () => {
+    const compilation = compilerFormule(RETARD, VARIABLES);
+    assert.ok(compilation.ok);
+    const etapes: Etape[] = [];
+    calculerFormule(compilation.formule, { RETARD_MIN: 25 }, null, etapes);
+    assert.deepEqual(etapes, [
+      { type: "si", estVrai: true, position: RETARD.indexOf("SI") },
+      { type: "affectation", nom: "T01", valeur: 15, position: RETARD.indexOf("T01") },
+      { type: "affectation", nom: "J", valeur: 30, position: RETARD.indexOf("J =") },
+    ]);
+    const inconnues: Etape[] = [];
+    calculerFormule(compilation.formule, {}, null, inconnues);
+    assert.deepEqual(inconnues, [{ type: "si", estVrai: null, position: RETARD.indexOf("SI") }]);
+  });
+
+  it("n'accepte un type de plage que dans PRES et ABSENCE", () => {
+    assert.equal(erreur("J = PRES(08:00, 12:00, VARIABLE) + ABSENCE(00:00, 24:00)"), null);
+    assert.match(erreur("J = PRES(08:00, 12:00, MIDI)") ?? "", /type de plage/);
+    assert.match(erreur("J = PRES(08:00, 12:00, 3)") ?? "", /type de plage/);
+    assert.match(erreur("J = FIXE") ?? "", /FIXE/);
   });
 
   it("refuse un algorithme mal écrit, avec la ligne", () => {

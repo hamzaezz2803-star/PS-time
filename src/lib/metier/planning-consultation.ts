@@ -4,7 +4,7 @@
  * testées dans planning-consultation.test.ts ; mêmes règles que les compteurs et le Détail jour.
  */
 import { bornesDuMois, moisVoisin } from "./calendrier.ts";
-import { ajouterJours } from "./compteurs/periodes.ts";
+import { ajouterJours, numeroSemaine } from "./compteurs/periodes.ts";
 import { estJourDeRepos, type JourService } from "./compteurs/variables.ts";
 import { AUCUNE_COULEUR_CHOISIE, teinteDuJour, type CouleursPlanning, type TeinteCase } from "./couleurs-planning.ts";
 import { resumerJour, type EvenementPeriode, type EvenementResume, type ResumeJour } from "./resume-jour.ts";
@@ -86,16 +86,7 @@ export function jourDePlanning(
   };
 }
 
-/** Numéro de semaine ISO 8601 (la semaine 1 contient le premier jeudi de l'année). */
-export function numeroSemaine(jour: string): number {
-  const date = new Date(`${jour}T12:00:00Z`);
-  const rangJour = (date.getUTCDay() + 6) % 7; // lundi = 0
-  date.setUTCDate(date.getUTCDate() - rangJour + 3); // jeudi de la même semaine
-  const premierJeudi = new Date(Date.UTC(date.getUTCFullYear(), 0, 4));
-  const rangPremier = (premierJeudi.getUTCDay() + 6) % 7;
-  premierJeudi.setUTCDate(premierJeudi.getUTCDate() - rangPremier + 3);
-  return 1 + Math.round((date.getTime() - premierJeudi.getTime()) / (7 * 24 * 60 * 60 * 1000));
-}
+export { numeroSemaine };
 
 // Définis dans calendrier.ts (léger, partagé avec le calendrier du navigateur).
 export { bornesDuMois, moisVoisin };

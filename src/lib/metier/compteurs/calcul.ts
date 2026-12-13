@@ -6,7 +6,9 @@
  */
 import { calculerFormule, compilerFormule, type ErreurFormule, type ResultatCompilation } from "../formules/formule.ts";
 import { ajouterJours, debutDuCumul, semaineDe, type RemiseCumul } from "./periodes.ts";
-import { presencesComptees, variablesDuJour, variablesPour, type JourService, type ValeursVariables } from "./variables.ts";
+import { anciennete } from "./calendrier-jour.ts";
+import { journeeLue } from "./journee-lue.ts";
+import { variablesDuJour, variablesPour, type JourService, type ValeursVariables } from "./variables.ts";
 import { AUCUN_CODE, type CodesCompteurs } from "./variables-evenements.ts";
 
 /** Droit aux congés qui couvre un jour : début de sa période et ce qu'il donne (utilisable). */
@@ -23,6 +25,8 @@ export type ContexteCalcul = {
   droitsAu?: (jour: string) => ValeursVariables;
   droitAu?: (code: string, jour: string) => DroitDuJour | null;
   premierJourMois?: number;
+  /** Date d'embauche (AAAA-MM-JJ), pour l'ancienneté ; absente = ancienneté inconnue. */
+  embauche?: string | null;
   /** Jours d'application : faux si le compteur ne s'applique pas à l'employé ce jour-là. */
   estApplique?: (idCompteur: string, jour: string) => boolean;
 };
@@ -70,7 +74,7 @@ export function variablesDesJours(jours: readonly JourService[], contexte: Conte
   let travailleAvant = 0;
   let veille: ValeursVariables | null = null;
   return jours.map((journee) => {
-    const valeurs = { ...variablesDuJour(journee, contexte.codes), ...contexte.droitsAu?.(journee.jour) };
+    const valeurs: ValeursVariables = { ...variablesDuJour(journee, contexte.codes), ...contexte.droitsAu?.(journee.jour), ...anciennete(contexte.embauche ?? null, journee.jour) };
     const semaine = semaineDe(journee.jour).debut;
     if (semaine !== lundi) {
       lundi = semaine;
@@ -124,7 +128,7 @@ export function calculerJours(
     return variables.map((valeurs, rang): Calcul => {
       if (!compilation.ok) return { ok: false, erreur: compilation.erreur };
       if (contexte.estApplique && !contexte.estApplique(compteurs[numero].id, jours[rang].jour)) return { ok: false, raison: "non_applique" };
-      const resultat = calculerFormule(compilation.formule, valeurs, compilation.formule.litPresences ? presencesComptees(jours[rang]) : null);
+      const resultat = calculerFormule(compilation.formule, valeurs, compilation.formule.litJournee ? journeeLue(jours[rang]) : null);
       return resultat.ok ? { ok: true, valeur: arrondir(resultat.valeur) } : { ok: false, erreur: resultat.erreur };
     });
   });

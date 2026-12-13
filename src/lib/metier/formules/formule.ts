@@ -7,14 +7,15 @@
  * (algorithme.ts).
  */
 import { FORMULE_LONGUEUR_MAX } from "../../constantes.ts";
-import type { Presence } from "../compteurs/temps.ts";
-import { analyserAlgorithme, estAlgorithme, executerAlgorithme, expressionsDe, verifierAlgorithme, type Instruction } from "./algorithme.ts";
+import { analyserAlgorithme, estAlgorithme, executerAlgorithme, expressionsDe, verifierAlgorithme, type Etape, type Instruction } from "./algorithme.ts";
 import { calculer } from "./evaluation.ts";
 import { EchecFormule, type ErreurFormule } from "./erreurs.ts";
 import { decouper } from "./lexer.ts";
 import { analyser, type Noeud } from "./parser.ts";
+import { FONCTIONS_DE_PLAGE, type JourneeLue } from "./plages.ts";
 import { typer } from "./typage.ts";
 
+export type { Etape } from "./algorithme.ts";
 export type { CodeErreurFormule, ErreurFormule } from "./erreurs.ts";
 
 /** Formule vérifiée, prête à être calculée autant de fois qu'il faut (réutilisable entre employés). */
@@ -22,8 +23,9 @@ export type FormuleCompilee = {
   calcul: { type: "formule"; arbre: Noeud } | { type: "algorithme"; instructions: Instruction[] };
   /** Variables utilisées, en majuscules, sans doublon et triées. */
   variables: string[];
-  /** La fonction PRES lit les présences de la journée. */
-  litPresences: boolean;
+  /** PRES ou ABSENCE lisent les présences de la journée ; `litPlages` : aussi les plages du profil. */
+  litJournee: boolean;
+  litPlages: boolean;
 };
 
 export type ResultatCompilation = { ok: true; formule: FormuleCompilee } | { ok: false; erreur: ErreurFormule };
@@ -37,6 +39,13 @@ function sansException<T>(action: () => T): T | { ok: false; erreur: ErreurFormu
     if (erreur instanceof EchecFormule) return { ok: false, erreur: erreur.erreur };
     throw erreur;
   }
+}
+
+/** PRES avec un type de plage, ou ABSENCE (plages fixes par défaut). */
+function litDesPlages(noeud: Noeud): boolean {
+  if (noeud.type === "unaire") return litDesPlages(noeud.operande);
+  if (noeud.type === "binaire") return litDesPlages(noeud.gauche) || litDesPlages(noeud.droite);
+  return noeud.type === "fonction" && (noeud.nom === "ABSENCE" || (noeud.nom === "PRES" && noeud.arguments.length > 2) || noeud.arguments.some(litDesPlages));
 }
 
 /** Noms des variables et des fonctions utilisées. */
@@ -58,7 +67,8 @@ function nomsUtilises(noeud: Noeud): string[] {
 function compilee(calcul: FormuleCompilee["calcul"], connues: ReadonlySet<string>): ResultatCompilation {
   const noeuds = calcul.type === "formule" ? [calcul.arbre] : expressionsDe(calcul.instructions).map(({ noeud }) => noeud);
   const noms = new Set(noeuds.flatMap(nomsUtilises));
-  return { ok: true, formule: { calcul, variables: [...noms].filter((nom) => connues.has(nom)).sort(), litPresences: noms.has("PRES") } };
+  const variables = [...noms].filter((nom) => connues.has(nom)).sort();
+  return { ok: true, formule: { calcul, variables, litJournee: [...FONCTIONS_DE_PLAGE].some((nom) => noms.has(nom)), litPlages: noeuds.some(litDesPlages) } };
 }
 
 /**
@@ -87,15 +97,16 @@ export function compilerFormule(formule: string, variablesConnues: Iterable<stri
 
 /**
  * Calcule une formule compilée avec les valeurs données (clé : nom de variable, en majuscules ou
- * non ; null ou absente = donnée manquante) et les présences de la journée (PRES). On ne renvoie jamais 0 à la place d'une erreur.
+ * non ; null ou absente = donnée manquante) et la journée lue par PRES et ABSENCE. On ne renvoie jamais 0 à la place d'une erreur. `etapes` reçoit,
+ * si elle est donnée, chaque instruction exécutée (essai pas à pas).
  */
-export function calculerFormule(formule: FormuleCompilee, valeurs: Readonly<Record<string, number | null>>, presences: readonly Presence[] | null = null): ResultatCalcul {
+export function calculerFormule(formule: FormuleCompilee, valeurs: Readonly<Record<string, number | null>>, journee: JourneeLue | null = null, etapes?: Etape[]): ResultatCalcul {
   const enMajuscules = new Map(Object.entries(valeurs).map(([nom, valeur]) => [nom.toUpperCase(), valeur]));
-  const contexte = { valeurs: enMajuscules, manquantes: new Set<string>(), presences };
+  const contexte = { valeurs: enMajuscules, manquantes: new Set<string>(), journee };
 
   return sansException((): ResultatCalcul => {
     const { calcul } = formule;
-    const valeur = calcul.type === "formule" ? calculer(calcul.arbre, contexte) : executerAlgorithme(calcul.instructions, contexte);
+    const valeur = calcul.type === "formule" ? calculer(calcul.arbre, contexte) : executerAlgorithme(calcul.instructions, contexte, etapes);
     if (valeur === null) return { ok: false, erreur: { code: "DONNEE_MANQUANTE", variables: [...contexte.manquantes].sort() } };
     // Le typage garantit un nombre ; -0 est ramené à 0 pour l'affichage.
     return { ok: true, valeur: (valeur as number) + 0 };

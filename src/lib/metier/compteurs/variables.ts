@@ -8,6 +8,7 @@ import type { ProfilHoraire } from "../../../types/index.ts";
 import { NUIT_DEBUT_MINUTES, NUIT_FIN_MINUTES } from "../../constantes.ts";
 import { effetDe, type EvenementCandidat } from "../evenements.ts";
 import { theoriqueMinutes, type Plage } from "../profil-horaire.ts";
+import { reperesDuJour } from "./calendrier-jour.ts";
 import { dureeNette, passagesAlternes, presencesReelles, presencesValidees, type Passage, type Presence } from "./temps.ts";
 import {
   AUCUN_CODE,
@@ -46,7 +47,17 @@ export const VARIABLES_COMPTEURS = [
   { nom: "DUREE_EVT_PRESENCE_MIN", unite: "minutes" },
   { nom: "JOURS_ABSENCE", unite: "jours" },
   { nom: "JOURS_NON_PAYES", unite: "jours" },
+  { nom: "DEBUT_PREVU_MIN", unite: "minutes" },
+  { nom: "FIN_PREVUE_MIN", unite: "minutes" },
+  { nom: "ARRIVEE_MIN", unite: "minutes" },
+  { nom: "DEPART_MIN", unite: "minutes" },
+  { nom: "DUREE_PAUSE_MIN", unite: "minutes" },
   { nom: "JOUR_SEMAINE", unite: "nombre" },
+  { nom: "JOUR_MOIS", unite: "nombre" },
+  { nom: "MOIS", unite: "nombre" },
+  { nom: "NUMERO_SEMAINE", unite: "nombre" },
+  { nom: "ANCIENNETE_MOIS", unite: "nombre" },
+  { nom: "ANCIENNETE_ANNEES", unite: "nombre" },
   { nom: "JOUR_REPOS", unite: "nombre" },
   { nom: "JOUR_FERIE", unite: "nombre" },
   { nom: "A_HORAIRE", unite: "nombre" },
@@ -140,13 +151,11 @@ export function presencesDuJour({ pointages, passages }: Pick<JourService, "poin
   return pointages.length === 0 ? null : presencesReelles(passages ?? passagesAlternes(pointages));
 }
 
-/** Présences lues par PRES : pointées, ou plages fixes d'un profil non badgé (sauf un jour d'absence). */
-export function presencesComptees(journee: JourService): Presence[] | null {
-  if (!journee.horaire || journee.horaire.estBadge) return presencesDuJour(journee);
-  const { retenu } = evenementsDeLaJournee({ jour: journee.jour, dureePrevue: null, aPointe: journee.pointages.length > 0, estRepos: false, evenements: journee.evenements ?? [] });
-  if (retenu?.type === "absence") return null;
-  return (journee.horaire.plages ?? []).filter((plage) => plage.type === "fixe").map(({ debut, fin }) => ({ debut, fin }));
-}
+/** Plages du profil ; à défaut, une plage fixe du début à la fin prévus. */
+export const plagesPrevues = ({ plages = [], debutPrevu, finPrevue }: HorairePrevu): Plage[] => (plages.length > 0 ? plages : [{ debut: debutPrevu, fin: finPrevue, type: "fixe" }]);
+
+/** Pauses pointées : les trous entre les présences. */
+const pausePointee = (presences: Presence[] | null) => presences && presences.slice(1).reduce((total, { debut }, rang) => total + debut - presences[rang].fin, 0);
 
 /** Temps badgé et temps validé de la journée, pauses retirées (temps.ts). Un jour sans horaire, tout le temps badgé est validé. */
 function tempsDuJour(jour: JourService): { badge: number | null; valide: number | null } {
@@ -158,8 +167,7 @@ function tempsDuJour(jour: JourService): { badge: number | null; valide: number 
   const badge = dureeNette(reelles, plages, repasMinimum);
   if (!horaire) return { badge, valide: badge };
   const passages = jour.passages ?? passagesAlternes(jour.pointages);
-  const prevues: Plage[] = plages.length > 0 ? plages : [{ debut: horaire.debutPrevu, fin: horaire.finPrevue, type: "fixe" }];
-  return { badge, valide: dureeNette(presencesValidees(passages, prevues), plages, repasMinimum) };
+  return { badge, valide: dureeNette(presencesValidees(passages, plagesPrevues(horaire)), plages, repasMinimum) };
 }
 
 /**
@@ -200,7 +208,12 @@ export function variablesDuJour(journee: JourService, codes: CodesCompteurs = AU
     DEPART_ANTICIPE_MIN: ecart((h, minute) => h.finPrevue - minute, sortie),
     DEPASSEMENT_MIN: ecart((h, minute) => minute - h.finPrevue, sortie),
     NB_POINTAGES: jour.pointages.length,
-    JOUR_SEMAINE: numeroJourSemaine(jour.jour),
+    DEBUT_PREVU_MIN: horaire ? horaire.debutPrevu : null,
+    FIN_PREVUE_MIN: horaire ? horaire.finPrevue : null,
+    ARRIVEE_MIN: entree,
+    DEPART_MIN: sortie,
+    DUREE_PAUSE_MIN: pausePointee(presences),
+    ...reperesDuJour(jour.jour),
     JOUR_REPOS: estJourDeRepos(jour) ? 1 : 0,
     JOUR_FERIE: jour.ferie ? 1 : 0,
     A_HORAIRE: horaire ? 1 : 0,
@@ -219,9 +232,6 @@ export function variablesDuJour(journee: JourService, codes: CodesCompteurs = AU
   completes.DEBIT_CREDIT_MIN = debitCreditDuJour(jour, completes, retenu, enHeures);
   return avecComptesDuJour(completes);
 }
-
-/** 1 = lundi ... 7 = dimanche. */
-const numeroJourSemaine = (jour: string) => new Date(`${jour}T12:00:00Z`).getUTCDay() || 7;
 
 const minutesDeNuitPresences = (presences: Presence[] | null) =>
   presences && presences.reduce((total, { debut, fin }) => total + (minutesDeNuit(debut, fin, NUIT_FIN_MINUTES, NUIT_DEBUT_MINUTES) ?? 0), 0);

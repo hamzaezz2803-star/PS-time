@@ -8,7 +8,7 @@ import { codesDesEvenements, variablePris, variableSolde, type CodesCompteurs, t
 import type { CodeEvenementCompteur } from "@/types";
 import { obtenirBase } from "./base";
 import { calculerSoldes, COLONNES_SOLDE } from "./droits-conges-soldes";
-import { droitsConges, evenements, evenementsEmployes } from "./schema";
+import { droitsConges, employes, evenements, evenementsEmployes } from "./schema";
 
 const typeEvenement = (type: string): "absence" | "presence" => (type === "presence" ? "presence" : "absence");
 
@@ -20,6 +20,11 @@ export async function listerCodesCompteurs(): Promise<CodeEvenementCompteur[]> {
     .orderBy(asc(evenements.code));
 }
 
+/** Date d'embauche de l'employé, sinon début de son emploi (ancienneté). */
+async function embaucheDeLEmploye(employeId: string): Promise<string | null> {
+  const [ligne] = await obtenirBase().select({ embauche: employes.dateEmbauche, debut: employes.dateDebutEmploi }).from(employes).where(eq(employes.id, employeId));
+  return ligne?.embauche ?? ligne?.debut ?? null;
+}
 
 /** Événements d'un employé (journées entières et heures) qui touchent la période. */
 async function evenementsDeLEmploye(employeId: string, debut: string, fin: string): Promise<EvenementCompteur[]> {
@@ -82,7 +87,7 @@ async function droitsDeLEmploye(employeId: string, codes: CodesCompteurs, debut:
 
 /**
  * Ce que le calcul des compteurs d'un employé demande en plus des pointages : codes d'événements,
- * ses événements (rattachés à chaque journée) et l'état de ses droits aux congés.
+ * ses événements (rattachés à chaque journée), l'état de ses droits aux congés et sa date d'embauche.
  */
 export async function chargerContexteEmploye(
   employeId: string,
@@ -91,9 +96,9 @@ export async function chargerContexteEmploye(
   aujourdhui: string,
 ): Promise<{ contexte: ContexteCalcul; avecEvenements: (jours: JourService[]) => JourService[] }> {
   const codes = codesDesEvenements(await listerCodesCompteurs());
-  const [evenementsPeriode, droits] = await Promise.all([evenementsDeLEmploye(employeId, debut, fin), droitsDeLEmploye(employeId, codes, debut, fin, aujourdhui)]);
+  const [evenementsPeriode, embauche, droits] = await Promise.all([evenementsDeLEmploye(employeId, debut, fin), embaucheDeLEmploye(employeId), droitsDeLEmploye(employeId, codes, debut, fin, aujourdhui)]);
   return {
-    contexte: { codes, ...droits },
+    contexte: { codes, embauche, ...droits },
     avecEvenements: (jours) => jours.map((jour) => ({ ...jour, evenements: evenementsPeriode.filter((evenement) => evenement.debut <= jour.jour && jour.jour <= evenement.fin) })),
   };
 }

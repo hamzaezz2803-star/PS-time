@@ -66,3 +66,14 @@ export function debutDuCumul(jour: string, remise: RemiseCumul, premierJourMois 
   const mois = Number(jour.slice(5, 7));
   return mois === 1 ? `${annee - 1}-12-${quantieme}` : `${annee}-${deuxChiffres(mois - 1)}-${quantieme}`;
 }
+
+/** Numéro de semaine ISO 8601 (la semaine 1 contient le premier jeudi de l'année). */
+export function numeroSemaine(jour: string): number {
+  const date = new Date(`${jour}T12:00:00Z`);
+  const rangJour = (date.getUTCDay() + 6) % 7; // lundi = 0
+  date.setUTCDate(date.getUTCDate() - rangJour + 3); // jeudi de la même semaine
+  const premierJeudi = new Date(Date.UTC(date.getUTCFullYear(), 0, 4));
+  const rangPremier = (premierJeudi.getUTCDay() + 6) % 7;
+  premierJeudi.setUTCDate(premierJeudi.getUTCDate() - rangPremier + 3);
+  return 1 + Math.round((date.getTime() - premierJeudi.getTime()) / (7 * 24 * 60 * 60 * 1000));
+}

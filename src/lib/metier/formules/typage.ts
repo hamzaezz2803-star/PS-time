@@ -5,6 +5,7 @@
  */
 import { echec } from "./erreurs.ts";
 import type { Noeud } from "./parser.ts";
+import { estNomDePlage, FONCTIONS_DE_PLAGE } from "./plages.ts";
 
 export type TypeValeur = "nombre" | "booleen";
 
@@ -18,8 +19,12 @@ export const FONCTIONS: Record<string, { min: number; max: number | null }> = {
   FLOOR: { min: 1, max: 1 },
   CEIL: { min: 1, max: 1 },
   COALESCE: { min: 1, max: null },
-  /** Minutes de présence entre deux heures de la journée. */
-  PRES: { min: 2, max: 2 },
+  /** Division entière et son reste (tranches de 15 minutes, une semaine sur deux...). */
+  DIV: { min: 2, max: 2 },
+  MOD: { min: 2, max: 2 },
+  /** Minutes présentes ou absentes entre deux heures, au choix dans un type de plage (plages.ts). */
+  PRES: { min: 2, max: 3 },
+  ABSENCE: { min: 2, max: 3 },
 };
 
 const ARITHMETIQUES = new Set(["+", "-", "*", "/"]);
@@ -48,7 +53,9 @@ function typerFonction(noeud: Extract<Noeud, { type: "fonction" }>, variables: R
     noeud.arguments.slice(1).forEach((argument) => exiger(argument, type, variables));
     return type;
   }
-  noeud.arguments.forEach((argument) => exiger(argument, "nombre", variables));
+  const [, , plage] = FONCTIONS_DE_PLAGE.has(noeud.nom) ? noeud.arguments : [];
+  if (plage && !(plage.type === "variable" && estNomDePlage(plage.nom))) echec("TYPE_INCORRECT", plage.position, "plage");
+  noeud.arguments.filter((argument) => argument !== plage).forEach((argument) => exiger(argument, "nombre", variables));
   return "nombre";
 }
 

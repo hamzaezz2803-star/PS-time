@@ -4,6 +4,7 @@
  * bout, redonne exactement la formule.
  */
 import { estVariableDeTravail } from "./algorithme.ts";
+import { estNomDePlage } from "./plages.ts";
 import { FONCTIONS } from "./typage.ts";
 
 export type TypeMorceau = "texte" | "nombre" | "variable" | "variable_inconnue" | "fonction" | "mot_cle" | "travail" | "commentaire" | "operateur" | "invalide";
@@ -14,7 +15,7 @@ const MOTIF = /(\s+)|(\{[^}]*\}?)|(\d{1,2}:[0-5]\d(?!\d)|\d+(?:\.\d+)?|\.\d+)|([
 
 function typeDuNom(nom: string, variables: ReadonlySet<string>): TypeMorceau {
   const majuscules = nom.toUpperCase();
-  if (MOTS_CLES.has(majuscules)) return "mot_cle";
+  if (MOTS_CLES.has(majuscules) || estNomDePlage(majuscules)) return "mot_cle";
   if (estVariableDeTravail(majuscules)) return "travail";
   if (FONCTIONS[majuscules]) return "fonction";
   return variables.has(majuscules) ? "variable" : "variable_inconnue";

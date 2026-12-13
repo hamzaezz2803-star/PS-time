@@ -15,6 +15,7 @@ const ATTENDUS: Record<string, string> = {
   affectation: "le signe = après le nom de la variable",
   instruction: "une instruction : J = ..., T01 = ..., SI ... ALORS ou STOP",
   resultat: "au moins une ligne « J = ... » (J est le résultat du jour)",
+  plage: "un type de plage : FIXE, VARIABLE, EXTREMITE, REPAS, RETARD_TOLERE, NEUTRALISEE ou INTERDITE",
   "}": "la fin du commentaire « } »",
   booleen: "une condition (vrai ou faux), par exemple RETARD_MIN > 5",
 };
@@ -62,6 +63,10 @@ export const AIDE_FONCTIONS = [
   { nom: "CEIL", insertion: "CEIL()", syntaxe: "CEIL(x)", description: "Arrondi vers le haut." },
   { nom: "COALESCE", insertion: "COALESCE(, 0)", syntaxe: "COALESCE(a, b, ...)", description: "Première valeur connue : remplace une donnée manquante." },
   { nom: "PRES", insertion: "PRES(21:00, 30:00)", syntaxe: "PRES(de, à)", description: "Minutes de présence entre deux heures (30:00 = 06:00 le lendemain)." },
+  { nom: "PRES dans une plage", insertion: "PRES(00:00, 24:00, VARIABLE)", syntaxe: "PRES(de, à, plage)", description: "Présence dans un type de plage : FIXE, VARIABLE, EXTREMITE, REPAS, RETARD_TOLERE, NEUTRALISEE, INTERDITE." },
+  { nom: "ABSENCE", insertion: "ABSENCE(00:00, 24:00, FIXE)", syntaxe: "ABSENCE(de, à, plage)", description: "Minutes de la plage sans présence (plages fixes si elle n'est pas dite). Inconnue tant que la journée n'est pas finie." },
+  { nom: "DIV", insertion: "DIV(, 15)", syntaxe: "DIV(a, b)", description: "Division entière : nombre de tranches complètes." },
+  { nom: "MOD", insertion: "MOD(, 2)", syntaxe: "MOD(a, b)", description: "Reste de la division entière." },
 ] as const;
 
 /** Aide de l'éditeur : instructions d'un algorithme. */
@@ -85,6 +90,9 @@ export const MODELES_ALGORITHME = [
     nom: "Heures sup. de la semaine",
     texte: "{ Heures au-delà de 44:00 dans la semaine }\nT01 = TRAVAILLE_SEMAINE_AVANT_MIN\nT02 = T01 + COALESCE(DUREE_VALIDEE_MIN, 0)\nJ = MAX(T02 - 44:00, 0) - MAX(T01 - 44:00, 0)",
   },
+  { nom: "Dépassement par tranche", texte: "{ Dépassement compté par quart d'heure complet }\nJ = DIV(DEPASSEMENT_MIN, 15) * 15" },
+  { nom: "Absence pendant l'horaire", texte: "{ Temps non pointé pendant les plages fixes }\nJ = ABSENCE(00:00, 48:00, FIXE)" },
+  { nom: "Pause trop longue", texte: "{ Pause au-delà d'une heure }\nJ = MAX(DUREE_PAUSE_MIN - 01:00, 0)" },
   { nom: "Prime de panier", texte: "{ 1 panier par jour de 6 heures et plus }\nSI DUREE_VALIDEE_MIN >= 06:00 ALORS\n  J = 1\nFINSI" },
 ] as const;
 

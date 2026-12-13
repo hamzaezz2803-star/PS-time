@@ -24,6 +24,9 @@ export type Instruction =
   | { type: "si"; condition: Noeud; alors: Instruction[]; sinon: Instruction[]; position: number }
   | { type: "stop"; position: number };
 
+/** Instruction exécutée, pour l'essai pas à pas : valeur donnée, condition (null = donnée manquante) ou arrêt. */
+export type Etape = { position: number } & ({ type: "affectation"; nom: string; valeur: number | null } | { type: "si"; estVrai: boolean | null } | { type: "stop" });
+
 export const RESULTAT_ALGORITHME = "J";
 const VARIABLE_DE_TRAVAIL = /^(J|T\d\d)$/;
 export const estVariableDeTravail = (nom: string) => VARIABLE_DE_TRAVAIL.test(nom) && nom !== "T00";
@@ -109,19 +112,26 @@ export function verifierAlgorithme(instructions: readonly Instruction[], variabl
 }
 
 /** Valeur de J ; null si une donnée manque (une condition inconnue rend tout le résultat inconnu). */
-export function executerAlgorithme(instructions: readonly Instruction[], contexte: Contexte): number | null {
+export function executerAlgorithme(instructions: readonly Instruction[], contexte: Contexte, etapes?: Etape[]): number | null {
   const valeurs = new Map(contexte.valeurs);
   for (const nom of affectees(instructions)) valeurs.set(nom, 0);
   const local = { ...contexte, valeurs };
 
   const executer = (suite: readonly Instruction[]): "suite" | "stop" | "inconnu" => {
     for (const instruction of suite) {
-      if (instruction.type === "stop") return "stop";
+      const { position } = instruction;
+      if (instruction.type === "stop") {
+        etapes?.push({ type: "stop", position });
+        return "stop";
+      }
       if (instruction.type === "affectation") {
-        valeurs.set(instruction.nom, calculer(instruction.valeur, local) as number | null);
+        const valeur = calculer(instruction.valeur, local) as number | null;
+        valeurs.set(instruction.nom, valeur);
+        etapes?.push({ type: "affectation", nom: instruction.nom, valeur, position });
         continue;
       }
-      const condition = calculer(instruction.condition, local);
+      const condition = calculer(instruction.condition, local) as boolean | null;
+      etapes?.push({ type: "si", estVrai: condition, position });
       if (condition === null) return "inconnu";
       const issue = executer(condition ? instruction.alors : instruction.sinon);
       if (issue !== "suite") return issue;
