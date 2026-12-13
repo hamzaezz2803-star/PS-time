@@ -942,6 +942,8 @@ export const evenementsEmployes = pgTable(
     // Vides : journées entières.
     debutMinutes: int("debut_minutes"),
     finMinutes: int("fin_minutes"),
+    // Vrai : demi-journée (0,5 jour) ; ses minutes valent la moitié de la durée prévue ce jour-là.
+    estDemiJournee: boolean("est_demi_journee").notNull().default(false),
     remarque: varchar("remarque", { length: 255 }),
     // Vrai : affecté à une journée depuis le Planning par le super administrateur pour en remplacer
     // le statut (passe devant les pointages et les autres événements ; un seul par employé et par jour).
@@ -957,6 +959,7 @@ export const evenementsEmployes = pgTable(
     index("evenements_employes_evenement_idx").on(table.evenementId),
     index("evenements_employes_dates_idx").on(table.dateDebut, table.dateFin),
     index("evenements_employes_saisi_par_idx").on(table.saisiPar),
+    check("evenements_employes_demi_journee_un_jour", sql`NOT ${table.estDemiJournee} OR ${table.debutMinutes} IS NOT NULL`),
     check("evenements_employes_dates_coherentes", sql`${table.dateFin} >= ${table.dateDebut}`),
     check(
       "evenements_employes_heures_valides",

@@ -58,7 +58,7 @@ export const TEXTES_PLANNING = {
     retard: "Retard",
     sortie_manquante: "Sortie manquante",
   },
-  evenementEnHeures: "Événement saisi en heures",
+  evenementEnHeures: "Événement en heures ou en demi-journée",
   nonValides: (codes: string) => `Non validés : ${codes}`,
   equipe: {
     legendeTableau: "Planning de l'équipe : une ligne par employé, une colonne par jour",
@@ -124,7 +124,7 @@ export const TEXTES_PLANNING = {
     presence: "Événement de présence (formation, mission...)",
     repos: "Repos ou week-end",
     aucunHoraire: "Aucun horaire (pas d'affectation)",
-    enHeures: "Événement saisi en heures",
+    enHeures: "Événement partiel (heures, demi-journée) ou non validé (l'employé a pointé)",
     anomalie: "Anomalie (absence non justifiée, retard, sortie manquante)",
     aujourdhui: "Aujourd'hui",
     couleursChoisies: "Couleurs choisies dans Apparence",

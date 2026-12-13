@@ -93,6 +93,16 @@
   --couleur-regle-jaune-fond: #fef9c3;
   --couleur-regle-ardoise: #334155;
   --couleur-regle-ardoise-fond: #e2e8f0;
+
+  /* Plages d'un profil horaire (13/12/2026, demande du responsable) : teintes claires bien
+     distinctes, toujours avec la légende et l'info-bulle. */
+  --couleur-plage-fixe: #86efac;
+  --couleur-plage-variable: #93c5fd;
+  --couleur-plage-extremite: #fde047;
+  --couleur-plage-repas: #fdba74;
+  --couleur-plage-retard-tolere: #f9a8d4;
+  --couleur-plage-neutralisee: #e2e8f0;
+  --couleur-plage-interdite: #f87171;
 }
 
 /* Taille du texte (data-taille) : toutes les tailles sont en rem, elles suivent la page entière. */
@@ -166,6 +176,13 @@ html[data-taille="tres_grande"] {
   --color-regle-jaune-fond: var(--couleur-regle-jaune-fond);
   --color-regle-ardoise: var(--couleur-regle-ardoise);
   --color-regle-ardoise-fond: var(--couleur-regle-ardoise-fond);
+  --color-plage-fixe: var(--couleur-plage-fixe);
+  --color-plage-variable: var(--couleur-plage-variable);
+  --color-plage-extremite: var(--couleur-plage-extremite);
+  --color-plage-repas: var(--couleur-plage-repas);
+  --color-plage-retard-tolere: var(--couleur-plage-retard-tolere);
+  --color-plage-neutralisee: var(--couleur-plage-neutralisee);
+  --color-plage-interdite: var(--couleur-plage-interdite);
 
   --font-sans: var(--font-texte), ui-sans-serif, system-ui, sans-serif;
 
@@ -309,6 +326,14 @@ body {
     --couleur-regle-jaune-fond: #33290a;
     --couleur-regle-ardoise: #cbd5e1;
     --couleur-regle-ardoise-fond: #1e293b;
+
+    --couleur-plage-fixe: #22a55a;
+    --couleur-plage-variable: #3b82f6;
+    --couleur-plage-extremite: #eab308;
+    --couleur-plage-repas: #ea7a2a;
+    --couleur-plage-retard-tolere: #d0609a;
+    --couleur-plage-neutralisee: #475569;
+    --couleur-plage-interdite: #dc4444;
   }
 }
 

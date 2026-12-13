@@ -99,3 +99,18 @@ describe("durée de nuit (21 h à 6 h)", () => {
     assert.equal(minutesDeNuit(1320, 1860, 360, 1260), 480);
   });
 });
+
+describe("demi-journée", () => {
+  const demi = evenement("CP", "absence", { debutMinutes: 480, finMinutes: 720, estDemiJournee: true });
+
+  it("compte 0,5 jour et ses minutes, même si l'employé pointe l'autre moitié", () => {
+    const valeurs = variablesDuJour(journee([demi], { pointages: [780, 1020] }), CODES);
+    assert.deepEqual([valeurs.JOURS_CP, valeurs.JOURS_ABSENCE, valeurs.MIN_CP, valeurs.DUREE_ABSENCE_MIN], [0.5, 0.5, 240, 240]);
+  });
+
+  it("ne compte rien un jour de repos ou si un autre événement est retenu", () => {
+    assert.equal(variablesDuJour(journee([demi], { horaire: null }), CODES).JOURS_CP, 0);
+    const avecMaladie = variablesDuJour(journee([demi, evenement("MAL", "absence")]), CODES);
+    assert.deepEqual([avecMaladie.JOURS_CP, avecMaladie.JOURS_MAL], [0, 1]);
+  });
+});

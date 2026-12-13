@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useMemo, useState, type ReactNode } from "react";
 import { Menu } from "lucide-react";
 import { LogoEntreprise } from "@/components/entreprise/logo-entreprise";
 import { CHEMIN_ESPACE } from "@/lib/constantes";
@@ -16,6 +16,7 @@ import { BasculeMode } from "./bascule-mode";
 import { Horloge } from "./horloge";
 import { BOUTON_TIROIR_VISIBLE, MENUS_VISIBLES, SOUS_TITRE_LOGO } from "./navigation";
 import { Notifications } from "./notifications";
+import { SuiviParcours } from "./suivi-parcours";
 
 const BOUTON_ICONE =
   "flex size-11 shrink-0 items-center justify-center rounded-lg text-texte-secondaire transition-colors duration-150 hover:bg-canevas hover:text-texte focus-visible:outline-2 focus-visible:outline-primaire";
@@ -62,6 +63,9 @@ export function CadreTableauDeBord({
 
   return (
     <ContexteMenu value={etat}>
+      <Suspense fallback={null}>
+        <SuiviParcours />
+      </Suspense>
       <div className="flex min-h-dvh flex-col bg-fond">
         <header className="sticky top-0 z-30 border-b border-bordure bg-surface/95 backdrop-blur">
           <div className="flex h-16 items-center gap-2 px-2 sm:px-4 lg:gap-3 lg:px-6">

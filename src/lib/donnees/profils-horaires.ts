@@ -24,6 +24,7 @@ export async function listerProfils(): Promise<ProfilHoraire[]> {
         repasMinimumMinutes: profilsHoraires.repasMinimumMinutes,
         repasMaximumMinutes: profilsHoraires.repasMaximumMinutes,
         couleurFond: profilsHoraires.couleurFond,
+        couleurTexte: profilsHoraires.couleurTexte,
       })
       .from(profilsHoraires)
       .orderBy(asc(profilsHoraires.code))

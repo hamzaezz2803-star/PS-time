@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { couvreLaJournee, evenementRetenu, heuresEnMinutes, minutesEnHeures, niveauPriorite, nombreDeJours, saisiesSeChevauchent } from "./evenements.ts";
+import { couvreLaJournee, evenementRetenu, heuresEnMinutes, minutesEnHeures, niveauPriorite, nombreDeJours, saisiesSeChevauchent, demiJourneeAPlacer, placerDansLaJournee } from "./evenements.ts";
 
 describe("durée d'un événement en heures", () => {
   it("lit un nombre d'heures entier ou décimal (virgule ou point)", () => {
@@ -79,5 +79,31 @@ describe("événement retenu un même jour", () => {
     const autreConge = { ...conge, code: "CP2" };
     assert.equal(evenementRetenu([conge, autreConge], false), conge);
     assert.equal(evenementRetenu([], false), null);
+  });
+});
+
+describe("placerDansLaJournee", () => {
+  const HORAIRE = { debutPrevu: 480, dureePrevue: 480 };
+  const deuxHeures = { debut: "2026-12-10", fin: "2026-12-10", debutMinutes: 0, finMinutes: 120, estAPlacer: true };
+
+  it("donne à une demi-journée la moitié de la durée prévue, au début de l'horaire", () => {
+    assert.deepEqual(placerDansLaJournee(demiJourneeAPlacer("2026-12-10"), HORAIRE), { debut: "2026-12-10", fin: "2026-12-10", debutMinutes: 480, finMinutes: 720, estDemiJournee: true });
+  });
+
+  it("compte 4 h à partir de 08:00 sans horaire prévu", () => {
+    const placee = placerDansLaJournee(demiJourneeAPlacer("2026-12-10"), null);
+    assert.deepEqual([placee.debutMinutes, placee.finMinutes], [480, 720]);
+  });
+
+  it("place un nombre d'heures sans dépasser minuit (service de nuit)", () => {
+    const jour = placerDansLaJournee(deuxHeures, HORAIRE);
+    assert.deepEqual([jour.debutMinutes, jour.finMinutes], [480, 600]);
+    const nuit = placerDansLaJournee({ ...deuxHeures, finMinutes: 240 }, { debutPrevu: 1320, dureePrevue: 480 });
+    assert.deepEqual([nuit.debutMinutes, nuit.finMinutes], [1200, 1440]);
+  });
+
+  it("ne change pas une saisie déjà placée", () => {
+    const saisie = { debut: "2026-12-10", fin: "2026-12-10", debutMinutes: 600, finMinutes: 720 };
+    assert.deepEqual(placerDansLaJournee(saisie, HORAIRE), saisie);
   });
 });

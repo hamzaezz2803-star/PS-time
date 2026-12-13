@@ -14,7 +14,7 @@ const textes = TEXTES_PLANNING;
 /** Classes d'une case : couleur d'origine selon le type ; une couleur choisie dans Apparence est posée en style par LienJour. */
 export const couleursDuJour = (jour: JourPlanning): string => classesTeinte(jour.teinte);
 
-/** Événement retenu avec son effet (« MIS · Mission, présence à distance »). */
+/** Événement avec son effet (« MIS · Mission, présence à distance »). */
 export const evenementAvecEffet = ({ code, nom, effet }: NonNullable<JourPlanning["evenement"]>): string => `${code} · ${nom}, ${EFFETS_LISIBLES[effet].toLowerCase()}`;
 
 /** Ce qu'affiche une case sans code : « Férié », « Repos », ou « Aucun horaire » sans affectation. */
@@ -22,7 +22,7 @@ export const libelleSansCode = (jour: JourPlanning): string => (jour.ferie ? tex
 
 /** Info-bulle d'une case : date, code et libellé, anomalies et événements non validés. */
 export function infoBulleDuJour(jour: JourPlanning): string {
-  const quoi = jour.evenement ? evenementAvecEffet(jour.evenement) : (jour.profilCode ?? (jour.ferie ? textes.ferieNom(jour.ferie) : libelleSansCode(jour)));
+  const quoi = jour.evenementAffiche ? evenementAvecEffet(jour.evenementAffiche) : (jour.profilCode ?? (jour.ferie ? textes.ferieNom(jour.ferie) : libelleSansCode(jour)));
   return [
     `${formaterJour(jour.jour)} · ${quoi}`,
     ...jour.anomalies.map((anomalie) => textes.anomalies[anomalie]),

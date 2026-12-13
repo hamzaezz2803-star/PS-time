@@ -2,17 +2,19 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ChevronRight } from "lucide-react";
+import { CHEMIN_ESPACE } from "@/lib/constantes";
+import { ecranPrecedent } from "@/lib/metier/parcours";
 import { TEXTES_NAVIGATION } from "@/lib/textes/navigation";
 import { cheminVersFilAriane } from "./navigation";
+import { lireParcours } from "./suivi-parcours";
 
-/** Page de repli du bouton Retour quand l'onglet n'a pas de page précédente (lien ouvert directement). */
-const PAGE_DE_REPLI = "/espace";
-
-/** Bouton Retour (11/12/2026, demande du responsable) : page précédente, sinon le tableau de bord. */
+/**
+ * Bouton Retour : écran d'où l'on vient, avec ses choix (ex. du Détail jour au Planning du même
+ * employé, même après un changement de date), sinon le tableau de bord.
+ */
 function BoutonRetour() {
   const routeur = useRouter();
-  const revenir = () =>
-    window.history.length > 1 ? routeur.back() : routeur.push(PAGE_DE_REPLI);
+  const revenir = () => routeur.push(ecranPrecedent(lireParcours()) ?? CHEMIN_ESPACE);
   return (
     <button
       type="button"
@@ -30,7 +32,7 @@ export function FilAriane() {
   const chemin = usePathname();
   const etapes = cheminVersFilAriane(chemin);
   // Pas de retour depuis le tableau de bord ; sur une page hors du menu (Mon profil...), le bouton seul.
-  const aRetour = chemin !== PAGE_DE_REPLI;
+  const aRetour = chemin !== CHEMIN_ESPACE;
   if (!aRetour && etapes.length === 0) return null;
 
   return (

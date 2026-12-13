@@ -239,6 +239,8 @@ export type ProfilHoraire = {
   repasMaximumMinutes: number | null;
   /** Fond du code dans le planning (`#rrggbb`), ou null : couleur par défaut. Absent quand non lu. */
   couleurFond?: string | null;
+  /** Texte du code choisi dans Apparence, ou null : le plus lisible sur le fond. */
+  couleurTexte?: string | null;
   plages: { debut: number; fin: number; type: "interdite" | "neutralisee" | "variable" | "extremite" | "fixe" | "repas" | "retard_tolere" }[];
 };
 
@@ -464,6 +466,7 @@ export type AbsenceListe = {
   /** Vides : journées entières. */
   debutMinutes: number | null;
   finMinutes: number | null;
+  estDemiJournee: boolean;
   remarque: string | null;
   saisiPar: string | null;
   /** Affecté depuis le Planning : retiré là-bas, jamais modifié ici. */
@@ -491,6 +494,9 @@ export type EvenementPlanningBarre = {
 };
 
 export type EvenementDuJour = {
+  /** Saisie (evenements_employes), pour la corriger depuis le Détail jour. */
+  id: string;
+  evenementId: string;
   code: string;
   nom: string;
   type: "absence" | "presence";
@@ -499,17 +505,27 @@ export type EvenementDuJour = {
   effet: import("@/lib/constantes").EffetEvenement;
   /** Affecté à cette journée depuis le Planning par le super administrateur (l'emporte sur tout, sauf un repos). */
   estJustification: boolean;
-  /** Journée entière : retenu ce jour-là (priorité, pointages) ou non validé ; null pour une saisie en heures. */
+  /** Journée entière : retenu ce jour-là (priorité, pointages) ou non validé ; null pour une saisie en heures ou en demi-journée. */
   estValide: boolean | null;
   debut: string;
   fin: string;
   debutMinutes: number | null;
   finMinutes: number | null;
+  estDemiJournee: boolean;
   remarque: string | null;
 };
 
 /** Événement proposé dans la saisie des absences (affiché dans le planning). */
-export type EvenementSaisissable = { id: string; code: string; nom: string; estSaisiEnHeures: boolean };
+export type EvenementSaisissable = {
+  id: string;
+  code: string;
+  nom: string;
+  /** Seul un événement « Heures » se saisit en heures ; journée et demi-journée sont toujours possibles. */
+  estSaisiEnHeures: boolean;
+  estDemiJourneeParDefaut: boolean;
+  /** Nombre d'heures proposé (événement « Heures »), en minutes. */
+  dureeMinutes: number | null;
+};
 
 /** Absence qui consomme un droit aux congés : jours pris (passés) et prévus (à venir). */
 export type AbsenceDuDroit = { id: string; debut: string; fin: string; pris: number; prevus: number; remarque: string | null };

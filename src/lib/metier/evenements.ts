@@ -2,7 +2,7 @@
  * Événements : durée d'un événement en heures et saisies des employés. Fonctions pures,
  * testées dans evenements.test.ts.
  */
-import { DUREE_EVENEMENT_MAX_MINUTES, EFFETS_EVENEMENT, PAS_DUREE_EVENEMENT_MINUTES, PRIORITE_EVENEMENT_MAX, type EffetEvenement } from "../constantes.ts";
+import { DEBUT_JOURNEE_SANS_HORAIRE_MINUTES, DUREE_EVENEMENT_MAX_MINUTES, DUREE_JOURNEE_SANS_HORAIRE_MINUTES, EFFETS_EVENEMENT, PAS_DUREE_EVENEMENT_MINUTES, PRIORITE_EVENEMENT_MAX, type EffetEvenement } from "../constantes.ts";
 import { joursEntre } from "./programme.ts";
 
 /** Effet lu en base (contrainte `check`), ramené à l'absence justifiée s'il était inconnu. */
@@ -37,9 +37,28 @@ export const minutesEnHeures = (minutes: number) => String(minutes / 60).replace
 
 /**
  * Événement saisi pour un employé : journées entières du `debut` au `fin` (minutes vides), ou
- * heures de `debutMinutes` à `finMinutes` (fin exclue) sur un seul jour.
+ * heures de `debutMinutes` à `finMinutes` (fin exclue) sur un seul jour. `estDemiJournee` : ces
+ * heures sont une demi-journée, qui vaut 0,5 jour.
  */
-export type SaisieEvenement = { debut: string; fin: string; debutMinutes: number | null; finMinutes: number | null };
+export type SaisieEvenement = { debut: string; fin: string; debutMinutes: number | null; finMinutes: number | null; estDemiJournee?: boolean };
+
+/** Saisie dont seule la durée est connue (demi-journée, « 2 h ») : à placer dans la journée de chaque employé. */
+export type SaisieAPlacer = SaisieEvenement & { estAPlacer?: boolean };
+
+/** Demi-journée à placer : sa durée dépend de l'horaire de chaque employé (`placerDansLaJournee`). */
+export const demiJourneeAPlacer = (jour: string): SaisieAPlacer => ({ debut: jour, fin: jour, debutMinutes: 0, finMinutes: DUREE_JOURNEE_SANS_HORAIRE_MINUTES / 2, estDemiJournee: true, estAPlacer: true });
+
+/**
+ * Place une saisie au début de l'horaire prévu (08:00 sans horaire), sans dépasser minuit. Une
+ * demi-journée dure la moitié de la durée prévue (4 h sans horaire). Une saisie déjà placée ne change pas.
+ */
+export function placerDansLaJournee({ estAPlacer, ...saisie }: SaisieAPlacer, horaire: { debutPrevu: number; dureePrevue: number } | null): SaisieEvenement {
+  if (!estAPlacer || saisie.debutMinutes === null || saisie.finMinutes === null) return saisie;
+  const dureeJournee = horaire?.dureePrevue || DUREE_JOURNEE_SANS_HORAIRE_MINUTES;
+  const duree = saisie.estDemiJournee ? Math.round(dureeJournee / 2) : saisie.finMinutes - saisie.debutMinutes;
+  const debutMinutes = Math.max(0, Math.min(horaire?.debutPrevu ?? DEBUT_JOURNEE_SANS_HORAIRE_MINUTES, DUREE_EVENEMENT_MAX_MINUTES - duree));
+  return { ...saisie, debutMinutes, finMinutes: debutMinutes + duree };
+}
 
 /** Deux saisies d'un même employé se chevauchent-elles (un jour en commun, et des heures en commun si les deux sont en heures) ? */
 export function saisiesSeChevauchent(a: SaisieEvenement, b: SaisieEvenement): boolean {

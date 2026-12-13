@@ -7,7 +7,7 @@ import { horaireDuProfil } from "@/lib/metier/compteurs/variables";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
 import { jourDeService, planningDuJour } from "@/lib/metier/planning-jour";
 import type { EmployeStatistiques, EvenementEnJournees, Maintenant } from "@/lib/metier/statistiques-presence";
-import { evenementsEnJourneesDeLaPeriode } from "./absences";
+import { evenementsEnJourneesDeLaPeriode, joursPartielsParEmploye } from "./absences";
 import { obtenirBase } from "./base";
 import { chargerHoraireDynamique } from "./horaire-dynamique";
 import { chargerPlanning } from "./planning";
@@ -47,12 +47,12 @@ function parEmploye<T extends { employeId: string }>(elements: readonly T[]): Ma
 /**
  * Journées de service de l'équipe (STATISTIQUES_EMPLOYES_MAX employés au plus, ceux qui
  * répondent à `filtre`) du `debut` au `fin` : horaire prévu (horaire dynamique, sinon rotation),
- * pointages et événements en journées entières. Cinq lectures en tout. Sert aux statistiques du
+ * pointages, événements en journées entières et jours touchés par un événement partiel. Six lectures en tout. Sert aux statistiques du
  * tableau de bord et aux états.
  */
 export async function chargerJourneesEquipe(debut: string, fin: string, filtre?: SQL): Promise<{ employes: EmployeEquipe[]; estTronque: boolean }> {
   const jours = joursEntre(debut, fin);
-  const [lignesEmployes, locaux, evenementsPeriode] = await Promise.all([
+  const [lignesEmployes, locaux, evenementsPeriode, joursPartiels] = await Promise.all([
     obtenirBase()
       .select({
         id: employes.id,
@@ -72,6 +72,7 @@ export async function chargerJourneesEquipe(debut: string, fin: string, filtre?:
       .limit(STATISTIQUES_EMPLOYES_MAX + 1),
     pointagesDeLaPeriode(debut, fin),
     evenementsEnJourneesDeLaPeriode(debut, fin),
+    joursPartielsParEmploye(debut, fin),
   ]);
   const estTronque = lignesEmployes.length > STATISTIQUES_EMPLOYES_MAX;
   const equipe = lignesEmployes.slice(0, STATISTIQUES_EMPLOYES_MAX);
@@ -108,6 +109,7 @@ export async function chargerJourneesEquipe(debut: string, fin: string, filtre?:
         debutEmploi: employe.dateDebutEmploi ?? employe.dateEmbauche,
         finEmploi: employe.dateFinEmploi,
         evenements,
+        joursPartiels: joursPartiels.get(employe.id),
         jours: jours.map((jour) => {
           const prevu = planningDuJour(employe, jour, donnees);
           return {

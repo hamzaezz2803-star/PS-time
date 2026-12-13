@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CHEMIN_PLANNING_VUE } from "@/lib/constantes";
 import type { LigneEquipe } from "@/lib/donnees/planning-consultation";
 import { formaterJourEnDeux } from "@/lib/formats";
-import { codeDuJour, totaliser, type JourPlanning } from "@/lib/metier/planning-consultation";
+import { codeDuJour, estEnPointille, totaliser, type JourPlanning } from "@/lib/metier/planning-consultation";
 import { formaterDuree } from "@/lib/metier/programme";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
@@ -89,7 +89,7 @@ function CaseEquipe({ jour, employeId, estCompact, estAujourdhui, peutOuvrir }: 
         "relative flex flex-col items-center justify-center rounded-md border text-center",
         estCompact ? "min-h-11 min-w-10 px-0.5" : "min-h-16 min-w-24 gap-0.5 px-1",
         couleursDuJour(jour),
-        jour.aEvenementEnHeures ? "border-2 border-dashed border-texte-secondaire" : "border-bordure",
+        estEnPointille(jour) ? "border-2 border-dashed border-texte-secondaire" : "border-bordure",
         estAujourdhui && "ring-2 ring-primaire",
       )}
     >

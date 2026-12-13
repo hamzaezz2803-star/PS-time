@@ -31,7 +31,7 @@ export function lignesAnomalies(employes: readonly EmployeAnomalies[], aujourdhu
     for (const journee of employe.jours) {
       if (!estEnPoste(employe, journee.jour)) continue;
       const resume = resumerJour(journee, evenements);
-      for (const anomalie of anomaliesDuJour(journee, resume, aujourdhui)) {
+      for (const anomalie of anomaliesDuJour(journee, resume, aujourdhui, employe.joursPartiels?.has(journee.jour))) {
         lignes.push({
           employeId: employe.id,
           nomComplet: employe.nomComplet,

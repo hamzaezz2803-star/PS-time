@@ -5,7 +5,8 @@
  *
  * Règles (les mêmes que le statut du jour) : parmi les événements en journées entières, un seul est
  * retenu (`evenementRetenu` : pointage, priorité, repos) et compte pour la durée prévue du jour ; une
- * saisie en heures compte toujours pour ses heures. Un jour retenu sans horaire prévu (aucune
+ * saisie en heures compte toujours pour ses heures. Une demi-journée compte ses minutes et 0,5 jour,
+ * sauf un jour de repos ou si un autre événement est retenu en journée entière. Un jour retenu sans horaire prévu (aucune
  * affectation) a une durée inconnue (null, jamais 0).
  */
 import { effetDe, evenementRetenu, type EvenementCandidat, type SaisieEvenement } from "../evenements.ts";
@@ -48,7 +49,9 @@ const ajouter = (total: number | null, minutes: number | null) => (total === nul
 export function evenementsDeLaJournee({ jour, aPointe, estRepos, evenements }: JourneeEvenements) {
   const entieres = evenements.filter((evenement) => evenement.debutMinutes === null && evenement.debut <= jour && jour <= evenement.fin);
   const enHeures = evenements.filter((evenement) => evenement.debutMinutes !== null && evenement.finMinutes !== null && evenement.debut === jour);
-  return { retenu: evenementRetenu(entieres, aPointe, estRepos), enHeures };
+  const retenu = evenementRetenu(entieres, aPointe, estRepos);
+  // Une demi-journée suit les mêmes règles que les droits aux congés : ni repos, ni autre événement retenu.
+  return { retenu, enHeures: enHeures.filter((evenement) => !evenement.estDemiJournee || (!estRepos && retenu === null)) };
 }
 
 /** Minutes d'événements de la journée qui répondent au filtre (retenu en journée entière + saisies en heures). */
@@ -59,6 +62,12 @@ function minutesSelon(journee: JourneeEvenements, filtre: (evenement: EvenementC
   return total;
 }
 
+/** Jours d'événement qui répondent au filtre : 1 pour l'événement retenu, 0,5 par demi-journée. */
+function joursSelon(journee: JourneeEvenements, filtre: (evenement: EvenementCompteur) => boolean): number {
+  const { retenu, enHeures } = evenementsDeLaJournee(journee);
+  return (retenu && filtre(retenu) ? 1 : 0) + enHeures.filter((evenement) => evenement.estDemiJournee && filtre(evenement)).length / 2;
+}
+
 /** Variables d'événement d'une journée ; `evenements` absent (non chargés) : toutes inconnues. */
 export function variablesEvenementsDuJour(journee: Omit<JourneeEvenements, "evenements"> & { evenements?: readonly EvenementCompteur[] }, codes: CodesCompteurs): ValeursVariables {
   const { evenements } = journee;
@@ -66,15 +75,14 @@ export function variablesEvenementsDuJour(journee: Omit<JourneeEvenements, "even
   if (!evenements) return Object.fromEntries(noms.map((nom) => [nom, null]));
 
   const complete = { ...journee, evenements };
-  const { retenu } = evenementsDeLaJournee(complete);
   const valeurs: ValeursVariables = {
     DUREE_ABSENCE_MIN: minutesSelon(complete, (evenement) => evenement.type === "absence"),
     DUREE_EVT_PRESENCE_MIN: minutesSelon(complete, (evenement) => evenement.type === "presence"),
-    JOURS_ABSENCE: retenu?.type === "absence" ? 1 : 0,
-    JOURS_NON_PAYES: retenu && effetDe(retenu) === "absence_non_payee" ? 1 : 0,
+    JOURS_ABSENCE: joursSelon(complete, (evenement) => evenement.type === "absence"),
+    JOURS_NON_PAYES: joursSelon(complete, (evenement) => effetDe(evenement) === "absence_non_payee"),
   };
   for (const code of codes.evenements) {
-    valeurs[variableJours(code)] = retenu?.code === code ? 1 : 0;
+    valeurs[variableJours(code)] = joursSelon(complete, (evenement) => evenement.code === code);
     valeurs[variableMinutes(code)] = minutesSelon(complete, (evenement) => evenement.code === code);
   }
   return valeurs;

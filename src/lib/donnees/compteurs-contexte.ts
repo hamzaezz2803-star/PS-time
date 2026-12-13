@@ -35,6 +35,7 @@ async function evenementsDeLEmploye(employeId: string, debut: string, fin: strin
       fin: evenementsEmployes.dateFin,
       debutMinutes: evenementsEmployes.debutMinutes,
       finMinutes: evenementsEmployes.finMinutes,
+      estDemiJournee: evenementsEmployes.estDemiJournee,
     })
     .from(evenementsEmployes)
     .innerJoin(evenements, eq(evenements.id, evenementsEmployes.evenementId))

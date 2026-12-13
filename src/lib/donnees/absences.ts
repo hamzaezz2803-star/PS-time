@@ -1,15 +1,16 @@
 import "server-only";
 
-import { and, asc, count, desc, eq, gte, inArray, isNull, ilike, lte, ne, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, ilike, lte, ne, or, type SQL } from "drizzle-orm";
 import { FUSEAU_HORAIRE } from "@/lib/constantes";
 import { jourDansFuseau } from "@/lib/metier/dates";
-import { lireEffet, saisiesSeChevauchent, type EvenementCandidat, type SaisieEvenement } from "@/lib/metier/evenements";
+import { lireEffet, saisiesSeChevauchent, type EvenementCandidat, type SaisieAPlacer, type SaisieEvenement } from "@/lib/metier/evenements";
 import { motifContient } from "@/lib/metier/recherche";
-import type { EvenementPeriode } from "@/lib/metier/resume-jour";
+import type { EvenementPeriode, EvenementResume } from "@/lib/metier/resume-jour";
 import type { DonneesAbsences, DonneesModificationAbsence, RechercheAbsences } from "@/lib/validation/absence";
 import type { AbsenceListe, EvenementDuJour, EvenementSaisissable } from "@/types";
 import { obtenirBase } from "./base";
 import { employesAuSoldeInsuffisant } from "./droits-conges-soldes";
+import { placerSaisie } from "./placement-saisies";
 import { departements, employes, evenements, evenementsEmployes, photosEmployes, utilisateurs } from "./schema";
 import type { Transaction } from "./utilisateurs";
 
@@ -48,6 +49,7 @@ export async function listerAbsences(page: number, parPage: number, recherche: R
       fin: evenementsEmployes.dateFin,
       debutMinutes: evenementsEmployes.debutMinutes,
       finMinutes: evenementsEmployes.finMinutes,
+      estDemiJournee: evenementsEmployes.estDemiJournee,
       remarque: evenementsEmployes.remarque,
       saisiPar: utilisateurs.nom,
       estJustification: evenementsEmployes.estJustification,
@@ -77,11 +79,11 @@ export async function compterAbsences(recherche: RechercheAbsences): Promise<num
 /** Événements proposés dans la saisie : ceux affichés dans le planning seulement. */
 export async function listerEvenementsSaisissables(): Promise<EvenementSaisissable[]> {
   const lignes = await obtenirBase()
-    .select({ id: evenements.id, code: evenements.code, nom: evenements.nom, uniteSaisie: evenements.uniteSaisie })
+    .select({ id: evenements.id, code: evenements.code, nom: evenements.nom, uniteSaisie: evenements.uniteSaisie, dureeMinutes: evenements.dureeMinutes })
     .from(evenements)
     .where(eq(evenements.estVisiblePlanning, true))
     .orderBy(asc(evenements.code));
-  return lignes.map(({ uniteSaisie, ...evenement }) => ({ ...evenement, estSaisiEnHeures: uniteSaisie === "heures" }));
+  return lignes.map(({ uniteSaisie, ...evenement }) => ({ ...evenement, estSaisiEnHeures: uniteSaisie === "heures", estDemiJourneeParDefaut: uniteSaisie === "demi_journee" }));
 }
 
 export type ResultatEnregistrement =
@@ -107,7 +109,7 @@ export async function enregistrerAbsencesDans(transaction: Transaction, donneesR
     .from(evenements)
     .where(eq(evenements.id, donneesRecues.evenementId));
   if (!evenement || !evenement.estVisiblePlanning) return { ok: false, erreur: "evenement" };
-  if (saisie.debutMinutes !== null && evenement.uniteSaisie !== "heures") return { ok: false, erreur: "pas_en_heures" };
+  if (saisie.debutMinutes !== null && !saisie.estDemiJournee && evenement.uniteSaisie !== "heures") return { ok: false, erreur: "pas_en_heures" };
   const concernes = await transaction
     .select({ id: employes.id, prenom: employes.prenom, nom: employes.nom })
     .from(employes)
@@ -115,6 +117,8 @@ export async function enregistrerAbsencesDans(transaction: Transaction, donneesR
     .for("update");
   if (concernes.length === 0 || concernes.length !== donneesRecues.employeIds.length) return { ok: false, erreur: "employe" };
   const donnees = donneesRecues;
+  // Demi-journée : ses heures dépendent de l'horaire prévu de chaque employé.
+  const places = await placerSaisie(donnees.employeIds, saisie);
 
   const existantes = await transaction
     .select({
@@ -123,10 +127,11 @@ export async function enregistrerAbsencesDans(transaction: Transaction, donneesR
       fin: evenementsEmployes.dateFin,
       debutMinutes: evenementsEmployes.debutMinutes,
       finMinutes: evenementsEmployes.finMinutes,
+      estDemiJournee: evenementsEmployes.estDemiJournee,
     })
     .from(evenementsEmployes)
     .where(and(inArray(evenementsEmployes.employeId, donnees.employeIds), eq(evenementsEmployes.evenementId, donnees.evenementId), lte(evenementsEmployes.dateDebut, saisie.fin), gte(evenementsEmployes.dateFin, saisie.debut)));
-  const enConflit = new Set(existantes.filter((existante) => saisiesSeChevauchent(existante, saisie)).map((existante) => existante.employeId));
+  const enConflit = new Set(existantes.filter((existante) => saisiesSeChevauchent(existante, places.get(existante.employeId) ?? saisie)).map((existante) => existante.employeId));
   if (enConflit.size > 0) {
     return { ok: false, erreur: "chevauchement", noms: concernes.filter((employe) => enConflit.has(employe.id)).map((employe) => `${employe.prenom} ${employe.nom}`) };
   }
@@ -141,16 +146,34 @@ export async function enregistrerAbsencesDans(transaction: Transaction, donneesR
       id: crypto.randomUUID(),
       employeId,
       evenementId: donnees.evenementId,
-      dateDebut: saisie.debut,
-      dateFin: saisie.fin,
-      debutMinutes: saisie.debutMinutes,
-      finMinutes: saisie.finMinutes,
+      ...colonnesPeriode(places.get(employeId) ?? saisie),
       remarque: donnees.remarque,
       saisiPar,
     })),
   ).returning({ id: evenementsEmployes.id });
   return { ok: true, nombre: donnees.employeIds.length, evenementNom: evenement.nom, ids: inserees.map(({ id }) => id) };
 }
+
+/** Période d'une saisie, en colonnes de la table. */
+const colonnesPeriode = (saisie: SaisieEvenement) => ({
+  dateDebut: saisie.debut,
+  dateFin: saisie.fin,
+  debutMinutes: saisie.debutMinutes,
+  finMinutes: saisie.finMinutes,
+  estDemiJournee: saisie.estDemiJournee ?? false,
+});
+
+const dureeSaisie = (saisie: Pick<SaisieEvenement, "debutMinutes" | "finMinutes">) => (saisie.finMinutes ?? 0) - (saisie.debutMinutes ?? 0);
+
+/** Période d'une saisie modifiée : les heures enregistrées sont gardées si le jour et le nombre d'heures ne changent pas. */
+async function periodeModifiee(actuelle: SaisieActuelle, saisie: SaisieAPlacer): Promise<SaisieEvenement> {
+  const estMemeDuree =
+    saisie.estAPlacer && !saisie.estDemiJournee && !actuelle.estDemiJournee && actuelle.debutMinutes !== null && actuelle.debut === saisie.debut && dureeSaisie(actuelle) === dureeSaisie(saisie);
+  if (estMemeDuree) return { debut: saisie.debut, fin: saisie.fin, debutMinutes: actuelle.debutMinutes, finMinutes: actuelle.finMinutes };
+  return (await placerSaisie([actuelle.employeId], saisie)).get(actuelle.employeId) ?? saisie;
+}
+
+type SaisieActuelle = { employeId: string; debut: string; debutMinutes: number | null; finMinutes: number | null; estDemiJournee: boolean };
 
 export type ResultatModification =
   | { ok: true; evenementNom: string; nomEmploye: string }
@@ -162,21 +185,28 @@ export type ResultatModification =
  * l'employé. Une journée affectée depuis le Planning n'est pas modifiée ici.
  */
 export async function modifierAbsence(donnees: DonneesModificationAbsence, saisiPar: string): Promise<ResultatModification> {
-  const { saisie } = donnees;
   return obtenirBase().transaction(async (transaction) => {
     const [actuelle] = await transaction
-      .select({ employeId: evenementsEmployes.employeId, estJustification: evenementsEmployes.estJustification })
+      .select({
+        employeId: evenementsEmployes.employeId,
+        estJustification: evenementsEmployes.estJustification,
+        debut: evenementsEmployes.dateDebut,
+        debutMinutes: evenementsEmployes.debutMinutes,
+        finMinutes: evenementsEmployes.finMinutes,
+        estDemiJournee: evenementsEmployes.estDemiJournee,
+      })
       .from(evenementsEmployes)
       .where(eq(evenementsEmployes.id, donnees.id));
     if (!actuelle) return { ok: false, erreur: "introuvable" };
     if (actuelle.estJustification) return { ok: false, erreur: "justification" };
+    const saisie = await periodeModifiee(actuelle, donnees.saisie);
 
     const [evenement] = await transaction
       .select({ nom: evenements.nom, uniteSaisie: evenements.uniteSaisie, estVisiblePlanning: evenements.estVisiblePlanning })
       .from(evenements)
       .where(eq(evenements.id, donnees.evenementId));
     if (!evenement || !evenement.estVisiblePlanning) return { ok: false, erreur: "evenement" };
-    if (saisie.debutMinutes !== null && evenement.uniteSaisie !== "heures") return { ok: false, erreur: "pas_en_heures" };
+    if (saisie.debutMinutes !== null && !saisie.estDemiJournee && evenement.uniteSaisie !== "heures") return { ok: false, erreur: "pas_en_heures" };
 
     const [employe] = await transaction
       .select({ prenom: employes.prenom, nom: employes.nom })
@@ -205,10 +235,7 @@ export async function modifierAbsence(donnees: DonneesModificationAbsence, saisi
       .update(evenementsEmployes)
       .set({
         evenementId: donnees.evenementId,
-        dateDebut: saisie.debut,
-        dateFin: saisie.fin,
-        debutMinutes: saisie.debutMinutes,
-        finMinutes: saisie.finMinutes,
+        ...colonnesPeriode(saisie),
         remarque: donnees.remarque,
         saisiPar,
       })
@@ -233,6 +260,8 @@ export async function evenementEstUtilise(evenementId: string): Promise<boolean>
 export async function evenementsDuJour(employeId: string, jour: string): Promise<Omit<EvenementDuJour, "estValide">[]> {
   const lignes = await obtenirBase()
     .select({
+      id: evenementsEmployes.id,
+      evenementId: evenementsEmployes.evenementId,
       code: evenements.code,
       nom: evenements.nom,
       type: evenements.type,
@@ -244,6 +273,7 @@ export async function evenementsDuJour(employeId: string, jour: string): Promise
       fin: evenementsEmployes.dateFin,
       debutMinutes: evenementsEmployes.debutMinutes,
       finMinutes: evenementsEmployes.finMinutes,
+      estDemiJournee: evenementsEmployes.estDemiJournee,
       remarque: evenementsEmployes.remarque,
     })
     .from(evenementsEmployes)
@@ -272,12 +302,33 @@ export async function evenementsEnJourneesDeLaPeriode(debut: string, fin: string
       fin: evenementsEmployes.dateFin,
       debutMinutes: evenementsEmployes.debutMinutes,
       finMinutes: evenementsEmployes.finMinutes,
+      estDemiJournee: evenementsEmployes.estDemiJournee,
     })
     .from(evenementsEmployes)
     .innerJoin(evenements, eq(evenements.id, evenementsEmployes.evenementId))
     .where(and(isNull(evenementsEmployes.debutMinutes), lte(evenementsEmployes.dateDebut, fin), gte(evenementsEmployes.dateFin, debut)))
     .orderBy(asc(evenements.code));
   return lignes.map((ligne) => ({ ...ligne, type: typeEvenement(ligne.type), effet: lireEffet(ligne.effet) }));
+}
+
+/**
+ * Par employé (ou pour un seul), l'événement en heures ou en demi-journée de chaque jour touché
+ * (un seul jour par saisie) : le plus prioritaire s'il y en a plusieurs.
+ */
+export async function joursPartielsParEmploye(debut: string, fin: string, employeId?: string): Promise<Map<string, Map<string, EvenementResume>>> {
+  const lignes = await obtenirBase()
+    .select({ employeId: evenementsEmployes.employeId, jour: evenementsEmployes.dateDebut, code: evenements.code, nom: evenements.nom, type: evenements.type, effet: evenements.effet })
+    .from(evenementsEmployes)
+    .innerJoin(evenements, eq(evenements.id, evenementsEmployes.evenementId))
+    .where(and(employeId ? eq(evenementsEmployes.employeId, employeId) : undefined, isNotNull(evenementsEmployes.debutMinutes), gte(evenementsEmployes.dateDebut, debut), lte(evenementsEmployes.dateDebut, fin)))
+    .orderBy(desc(evenements.priorite), asc(evenements.code));
+  const parEmploye = new Map<string, Map<string, EvenementResume>>();
+  for (const { employeId: id, jour, code, nom, type, effet } of lignes) {
+    const jours = parEmploye.get(id) ?? new Map<string, EvenementResume>();
+    if (!jours.has(jour)) jours.set(jour, { code, nom, type: typeEvenement(type), effet: lireEffet(effet), justification: null });
+    parEmploye.set(id, jours);
+  }
+  return parEmploye;
 }
 
 /** Événements en journées entières d'un employé qui touchent la période (Détail jour), par code. */

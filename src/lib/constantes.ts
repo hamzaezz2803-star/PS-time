@@ -286,6 +286,9 @@ export const NUANCIER_PLANNING = [
 export const COULEUR_REGLE_DEFAUT: CouleurRegle = "bleu";
 export const DUREE_EVENEMENT_MAX_MINUTES = 1440;
 export const PAS_DUREE_EVENEMENT_MINUTES = 30;
+/** Début et durée d'une journée sans horaire prévu (place d'une demi-journée ou de quelques heures). */
+export const DEBUT_JOURNEE_SANS_HORAIRE_MINUTES = 480;
+export const DUREE_JOURNEE_SANS_HORAIRE_MINUTES = 480;
 export const LIMITE_EVENEMENTS = 500;
 /**
  * Absences et événements des employés : un événement attribué à un ou plusieurs employés,

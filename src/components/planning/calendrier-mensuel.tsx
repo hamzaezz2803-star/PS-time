@@ -1,5 +1,5 @@
 import { formaterJourEnDeux } from "@/lib/formats";
-import { codeDuJour, totaliser, type JourPlanning, type SemaineDuMois } from "@/lib/metier/planning-consultation";
+import { codeDuJour, estEnPointille, totaliser, type JourPlanning, type SemaineDuMois } from "@/lib/metier/planning-consultation";
 import { formaterDuree } from "@/lib/metier/programme";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ function ContenuCase({ jour }: { jour: JourPlanning }) {
   return (
     <>
       <span className="truncate text-sm font-bold">{code ?? libelleSansCode(jour)}</span>
-      {jour.evenement && <span className="truncate text-xs font-medium">{`${jour.evenement.nom}, ${EFFETS_LISIBLES[jour.evenement.effet].toLowerCase()}`}</span>}
+      {jour.evenementAffiche && <span className="truncate text-xs font-medium">{`${jour.evenementAffiche.nom}, ${EFFETS_LISIBLES[jour.evenementAffiche.effet].toLowerCase()}`}</span>}
       {jour.theoriqueMinutes !== null && <span className="text-xs tabular-nums opacity-80">{`${textes.theoriqueCourt} ${formaterDuree(jour.theoriqueMinutes)}`}</span>}
       {jour.travailleMinutes !== null && <span className="text-xs font-medium tabular-nums">{`${textes.realiseCourt} ${formaterDuree(jour.travailleMinutes)}`}</span>}
     </>
@@ -35,7 +35,7 @@ function CaseJour({ jour, employeId, aujourdhui, peutOuvrir }: { jour: JourPlann
       className={cn(
         "flex h-full min-h-26 flex-col gap-1 rounded-lg border p-2",
         couleursDuJour(jour),
-        jour.aEvenementEnHeures ? "border-2 border-dashed border-texte-secondaire" : "border-bordure",
+        estEnPointille(jour) ? "border-2 border-dashed border-texte-secondaire" : "border-bordure",
         estAujourdhui && "ring-2 ring-primaire ring-offset-1",
       )}
     >
@@ -123,7 +123,7 @@ function ListeSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: P
                   className={cn(
                     "flex min-h-14 items-center gap-3 rounded-lg border px-3 py-2",
                     couleursDuJour(jour),
-                    jour.aEvenementEnHeures ? "border-2 border-dashed border-texte-secondaire" : "border-bordure",
+                    estEnPointille(jour) ? "border-2 border-dashed border-texte-secondaire" : "border-bordure",
                     jour.jour === aujourdhui && "ring-2 ring-primaire",
                   )}
                 >

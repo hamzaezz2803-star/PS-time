@@ -11,8 +11,12 @@ type Concurrent = EvenementCandidat & { employeId: string; evenementId: string; 
 /** Absence pas encore enregistrée ; `estJustification` : affectée depuis le Planning (passe devant tout). */
 type Ajout = { employeIds: string[]; evenementId: string; saisie: SaisieEvenement; estJustification?: boolean };
 
-/** Vrai si l'événement de ce droit est retenu ce jour-là pour cet employé (sinon il ne consomme rien). */
-export type EstRetenu = (employeId: string, evenementId: string, jour: string) => boolean;
+/**
+ * Vrai si l'événement de ce droit est retenu ce jour-là pour cet employé (sinon il ne consomme
+ * rien). Une demi-journée compte dès qu'aucun autre événement en journée entière n'est retenu :
+ * l'employé peut pointer l'autre moitié de la journée.
+ */
+export type EstRetenu = (employeId: string, evenementId: string, jour: string, estDemiJournee?: boolean) => boolean;
 
 /**
  * Événements en journées entières (tous motifs) et jours pointés (jusqu'à aujourd'hui) des
@@ -62,9 +66,10 @@ export async function chargerConcurrence(employeIds: string[], debut: string, fi
   concurrents.sort((a, b) => a.code.localeCompare(b.code));
   const joursPointes = new Set(horodatages.map((ligne) => `${ligne.employeId}|${jourDansFuseau(ligne.horodatage, FUSEAU_HORAIRE)}`));
 
-  return (employeId, evenementId, jour) => {
+  return (employeId, evenementId, jour, estDemiJournee = false) => {
     const candidats = concurrents.filter((concurrent) => concurrent.employeId === employeId && concurrent.debut <= jour && jour <= concurrent.fin);
     if (candidats.length === 0) return true;
-    return evenementRetenu(candidats, joursPointes.has(`${employeId}|${jour}`))?.evenementId === evenementId;
+    const retenu = evenementRetenu(candidats, joursPointes.has(`${employeId}|${jour}`));
+    return retenu ? retenu.evenementId === evenementId : estDemiJournee;
   };
 }
