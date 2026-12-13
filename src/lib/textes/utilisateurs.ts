@@ -97,6 +97,7 @@ export const TEXTES_UTILISATEURS = {
     validation_niveau_1: { libelle: "Validation niveau 1", detail: "Premier accord sur les demandes" },
     validation_niveau_2: { libelle: "Validation niveau 2", detail: "Deuxième accord sur les demandes" },
     validation_niveau_3: { libelle: "Validation niveau 3", detail: "Accord final : la demande devient une saisie" },
+    circuits_validation: { libelle: "Circuits de validation", detail: "Qui signe les demandes, et dans quel ordre" },
     droits_conges: { libelle: "Droits aux congés", detail: "Jours acquis, pris et soldes" },
     compteurs: { libelle: "Gestion des compteurs", detail: "Formules et versions" },
     detail_jour: { libelle: "Détail jour", detail: "Pointages et compteurs d'un employé" },

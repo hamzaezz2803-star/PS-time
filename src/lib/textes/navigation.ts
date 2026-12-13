@@ -12,6 +12,7 @@ export const TEXTES_NAVIGATION = {
   sites: "Sites",
   personnes: "Personnes",
   niveaux: "Niveaux / Organisation",
+  circuits: "Circuits de validation",
   postes: "Postes",
   consultation: "Consultation",
   planning: "Planning",

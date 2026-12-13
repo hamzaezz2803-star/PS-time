@@ -1,4 +1,5 @@
 import type { StatutEnrolement } from "@/lib/metier/badgeuses/envoi-employes";
+import type { EtapeCircuit } from "@/lib/metier/circuits";
 import type { Page } from "@/lib/metier/droits";
 import type { ActionHistorique, ModuleHistorique, ObjetHistorique } from "@/lib/metier/historique";
 
@@ -68,7 +69,7 @@ export type EntreeHistorique = {
 export type Notification = {
   id: string;
   action: "creation" | "modification" | "suppression";
-  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "pointage_badgeuse" | "evenement" | "absence" | "demande_conge" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie" | "niveau";
+  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "pointage_badgeuse" | "evenement" | "absence" | "demande_conge" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie" | "niveau" | "circuit";
   libelle: string | null;
   lien: string | null;
   auteurId: string | null;
@@ -120,6 +121,17 @@ export type Departement = {
 
 /** Compte qui peut être responsable d'une unité : administrateur ou super administrateur, jamais un employé. */
 export type ResponsablePossible = { id: string; nom: string; identifiant: string; estActif: boolean };
+
+/** Circuit de signature : unité et événement concernés (null : tous), et étapes dans l'ordre. */
+export type CircuitValidation = {
+  id: string;
+  departementId: string | null;
+  evenementId: string | null;
+  unite: string | null;
+  evenementCode: string | null;
+  evenementNom: string | null;
+  etapes: EtapeCircuit[];
+};
 
 /** Type de niveau de l'organisation (Organisme, Direction...) ; `nom` = son libellé. */
 export type Niveau = { id: string; nom: string; ordre: number; estActif: boolean; nombreUnites: number };

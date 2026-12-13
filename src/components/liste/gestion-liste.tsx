@@ -62,6 +62,7 @@ export function GestionListe<T extends { id: string; nom: string }>({
   rendreFormulaire,
   actionSupprimer,
   estEnLectureSeule,
+  peutSupprimer,
   variantes,
   parPage,
   sansCreation,
@@ -75,6 +76,8 @@ export function GestionListe<T extends { id: string; nom: string }>({
   actionSupprimer?: (etat: EtatFormulaire, formulaire: FormData) => Promise<EtatFormulaire>;
   /** Élément fixe : consulté dans la fenêtre, jamais supprimé. */
   estEnLectureSeule?: (element: T) => boolean;
+  /** Élément modifiable mais jamais supprimé quand la réponse est fausse (ex. circuit par défaut). */
+  peutSupprimer?: (element: T) => boolean;
   /** Plusieurs lignes par élément (ex. compteur : V01 puis C01). */
   variantes?: readonly string[];
   /** Longue liste : nombre de lignes affichées d'abord, puis « Afficher la suite ». */
@@ -155,6 +158,7 @@ export function GestionListe<T extends { id: string; nom: string }>({
             onModifier={(id) => ouvrir({ type: "modification", id })}
             onSupprimer={actionSupprimer && ((id) => ouvrir({ type: "suppression", id }))}
             estEnLectureSeule={estEnLectureSeule}
+            peutSupprimer={peutSupprimer}
             variantes={variantes}
           />
         )}

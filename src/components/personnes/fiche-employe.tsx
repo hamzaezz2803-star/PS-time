@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { formaterJour } from "@/lib/formats";
+import type { Signataires } from "@/lib/metier/hierarchie";
 import { formaterTelephone } from "@/lib/metier/employes";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import { TEXTES_SITES } from "@/lib/textes/sites";
@@ -8,7 +9,7 @@ import { AvatarEmploye } from "./avatar-employe";
 import { EnrolementDoigts } from "./enrolement-doigts";
 import { nomDoigt } from "./nom-doigt";
 
-const { formulaire: textes, details, liste, acces } = TEXTES_PERSONNES;
+const { formulaire: textes, details, liste, acces, signataires: textesSignataires } = TEXTES_PERSONNES;
 
 /** « Autorisé : Ordinateur (PC), Tablette · pointages : P. Présence, P. Mission · position exigée », ou « Non autorisé... ». */
 function resumeDistance({ acces: valeur }: EmployeDetail): string {
@@ -46,7 +47,7 @@ function Element({ libelle, valeur }: { libelle: string; valeur: ReactNode | nul
 }
 
 /** Fiche en lecture seule, regroupée comme le formulaire. */
-export function FicheEmploye({ employe }: { employe: EmployeDetail }) {
+export function FicheEmploye({ employe, signataires }: { employe: EmployeDetail; signataires?: Signataires }) {
   const typePiece = libelleDe(textes.typesPiece, employe.typePieceIdentite);
   return (
     <div className="flex flex-col gap-6">
@@ -66,6 +67,8 @@ export function FicheEmploye({ employe }: { employe: EmployeDetail }) {
         <Element libelle={TEXTES_SITES.champ.libelle} valeur={employe.site} />
         <Element libelle={textes.departement} valeur={employe.departement} />
         <Element libelle={textes.poste} valeur={employe.poste} />
+        <Element libelle={textesSignataires.n1} valeur={signataires?.n1 ?? textesSignataires.aucun} />
+        <Element libelle={textesSignataires.n2} valeur={signataires?.n2 ?? textesSignataires.aucun} />
       </Section>
       <Section titre={textes.ongletIdentiteContact}>
         <Element libelle={textes.genre} valeur={libelleDe(textes.genres, employe.genre)} />

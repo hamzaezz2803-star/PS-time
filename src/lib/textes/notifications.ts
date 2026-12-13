@@ -21,6 +21,7 @@ const OBJETS: Record<Notification["objet"], { avec: string; sans: string }> = {
   evenement: { avec: "l'événement", sans: "un événement" },
   absence: { avec: "l'absence", sans: "une absence" },
   demande_conge: { avec: "la demande de congé", sans: "une demande de congé" },
+  circuit: { avec: "le circuit de validation", sans: "un circuit de validation" },
   droit_conge: { avec: "le droit aux congés de", sans: "un droit aux congés" },
   compteur: { avec: "le compteur", sans: "un compteur" },
   utilisateur: { avec: "le compte", sans: "un compte" },

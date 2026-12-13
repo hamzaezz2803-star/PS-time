@@ -11,6 +11,7 @@ import { compterEmployes, listerEmployes } from "@/lib/donnees/employes";
 import { listerPostes } from "@/lib/donnees/postes";
 import { listerOptionsSites } from "@/lib/donnees/sites";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
+import { listerResponsablesPossibles } from "@/lib/donnees/utilisateurs";
 import { peutAcceder } from "@/lib/metier/droits";
 import {
   aplatirArbre,
@@ -18,8 +19,10 @@ import {
   type ElementArbre,
   type Noeud,
 } from "@/lib/metier/arbre";
+import { signatairesDeLUnite, type Signataires } from "@/lib/metier/hierarchie";
 import { comparerPostes } from "@/lib/metier/postes";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
+import type { Departement, ResponsablePossible } from "@/types";
 import { lireRechercheEmployes } from "@/lib/validation/recherche-employes";
 
 export const metadata: Metadata = { title: TEXTES_PERSONNES.titrePage };
@@ -45,6 +48,19 @@ function versOptions<T extends ElementArbre>(arbre: Noeud<T>[]) {
   }));
 }
 
+/** Noms des N+1 et N+2 de chaque unité, pour la fiche et le formulaire. */
+function nommerSignataires(unites: Departement[], comptes: ResponsablePossible[]): Record<string, Signataires> {
+  const actifs = new Map(comptes.filter(({ estActif }) => estActif).map(({ id, nom }) => [id, nom]));
+  const idsActifs = new Set(actifs.keys());
+  const nomDe = (id: string | null) => (id ? (actifs.get(id) ?? null) : null);
+  return Object.fromEntries(
+    unites.map(({ id }) => {
+      const { n1, n2 } = signatairesDeLUnite(unites, id, idsActifs);
+      return [id, { n1: nomDe(n1), n2: nomDe(n2) }];
+    }),
+  );
+}
+
 /** Numéro de page demandé, ramené entre 1 et le nombre de pages. */
 function lirePage(valeur: string | string[] | undefined, nombrePages: number): number {
   const page = Number.parseInt(typeof valeur === "string" ? valeur : "1", 10);
@@ -60,10 +76,11 @@ async function ContenuPersonnes({ searchParams }: { searchParams: ParametresRech
 
   const parametres = await searchParams;
   const recherche = lireRechercheEmployes(parametres);
-  const [departements, postes, sites, total] = await Promise.all([
+  const [departements, postes, sites, comptes, total] = await Promise.all([
     listerDepartements(),
     listerPostes(),
     listerOptionsSites(),
+    listerResponsablesPossibles(),
     compterEmployes(recherche),
   ]);
   const nombrePages = Math.max(1, Math.ceil(total / EMPLOYES_PAR_PAGE));
@@ -78,6 +95,7 @@ async function ContenuPersonnes({ searchParams }: { searchParams: ParametresRech
         unitesInactives={departements.filter(({ estActif }) => !estActif).map(({ id }) => id)}
         postes={versOptions(construireArbre(postes, comparerPostes))}
         sites={sites}
+        signataires={nommerSignataires(departements, comptes)}
       >
         <ListeEmployes employes={employes} total={total} page={page} nombrePages={nombrePages} recherche={recherche} departements={optionsDepartements} />
       </GestionEmployes>

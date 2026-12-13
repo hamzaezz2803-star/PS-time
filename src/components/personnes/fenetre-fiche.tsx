@@ -5,6 +5,7 @@ import { Bouton } from "@/components/ui/bouton";
 import { Chargement } from "@/components/ui/chargement";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { PiedFenetre } from "@/components/ui/pied-fenetre";
+import type { Signataires } from "@/lib/metier/hierarchie";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import type { EmployeDetail } from "@/types";
 import { FicheEmploye } from "./fiche-employe";
@@ -14,6 +15,7 @@ const { details } = TEXTES_PERSONNES;
 /** Contenu de la fenêtre « Fiche » : chargement, erreur, ou fiche avec Modifier et Supprimer. */
 export function FenetreFiche({
   employe,
+  signataires,
   enChargement,
   erreur,
   onModifier,
@@ -21,6 +23,7 @@ export function FenetreFiche({
   onFermer,
 }: {
   employe: EmployeDetail | null;
+  signataires?: Signataires;
   enChargement: boolean;
   erreur?: string;
   onModifier?: () => void;
@@ -33,7 +36,7 @@ export function FenetreFiche({
         {erreur ? (
           <MessageErreur message={erreur} className="text-base" />
         ) : employe && !enChargement ? (
-          <FicheEmploye employe={employe} />
+          <FicheEmploye employe={employe} signataires={signataires} />
         ) : (
           <Chargement message={details.chargement} />
         )}

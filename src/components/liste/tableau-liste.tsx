@@ -8,12 +8,13 @@ import type { ColonneListe } from "./gestion-liste";
 type TextesTableau = { actions: string; modifier: (nom: string) => string; supprimer: (nom: string) => string; consulter?: (nom: string) => string };
 
 /** Boutons en bout de ligne : consulter ou modifier, supprimer. */
-function Actions<T extends { id: string; nom: string }>({ element, textes, onModifier, onSupprimer, estEnLectureSeule }: {
+function Actions<T extends { id: string; nom: string }>({ element, textes, onModifier, onSupprimer, estEnLectureSeule, peutSupprimer }: {
   element: T;
   textes: TextesTableau;
   onModifier: (id: string) => void;
   onSupprimer?: (id: string) => void;
   estEnLectureSeule?: (element: T) => boolean;
+  peutSupprimer?: (element: T) => boolean;
 }) {
   const estFixe = estEnLectureSeule?.(element) ?? false;
   return (
@@ -24,7 +25,7 @@ function Actions<T extends { id: string; nom: string }>({ element, textes, onMod
       ) : (
         <BoutonIcone libelle={textes.modifier(element.nom)} Icone={Pencil} onClick={() => onModifier(element.id)} />
       )}
-      {onSupprimer && !estFixe && <BoutonIcone libelle={textes.supprimer(element.nom)} Icone={Trash2} onClick={() => onSupprimer(element.id)} estDanger />}
+      {onSupprimer && !estFixe && (peutSupprimer?.(element) ?? true) && <BoutonIcone libelle={textes.supprimer(element.nom)} Icone={Trash2} onClick={() => onSupprimer(element.id)} estDanger />}
     </div>
   );
 }
@@ -43,6 +44,7 @@ export function TableauListe<T extends { id: string; nom: string }>({
   onModifier,
   onSupprimer,
   estEnLectureSeule,
+  peutSupprimer,
   variantes,
 }: {
   elements: T[];
@@ -55,6 +57,8 @@ export function TableauListe<T extends { id: string; nom: string }>({
   onSupprimer?: (id: string) => void;
   /** Élément fixe (ex. compteur standard) : il se consulte, ne se modifie ni ne se supprime. */
   estEnLectureSeule?: (element: T) => boolean;
+  /** Faux : élément modifiable, mais sans bouton de suppression. */
+  peutSupprimer?: (element: T) => boolean;
   variantes?: readonly string[];
 }) {
   const lignes: (string | null)[] = variantes && variantes.length > 0 ? [...variantes] : [null];
@@ -113,7 +117,7 @@ export function TableauListe<T extends { id: string; nom: string }>({
                 })}
                 {rang === 0 && (
                   <td rowSpan={hauteur} className="px-3 py-1.5 align-middle">
-                    <Actions element={element} textes={textes} onModifier={onModifier} onSupprimer={onSupprimer} estEnLectureSeule={estEnLectureSeule} />
+                    <Actions element={element} textes={textes} onModifier={onModifier} onSupprimer={onSupprimer} estEnLectureSeule={estEnLectureSeule} peutSupprimer={peutSupprimer} />
                   </td>
                 )}
               </tr>

@@ -28,6 +28,7 @@ import {
   Network,
   Palette,
   Repeat,
+  Route,
   ScanLine,
   ShieldCheck,
   UserCheck,
@@ -46,6 +47,7 @@ import {
   CHEMIN_ENTREPRISE,
   CHEMIN_JOURS_FERIES,
   CHEMIN_SAUVEGARDE,
+  CHEMIN_CIRCUITS,
   CHEMIN_COMPTEURS,
   CHEMIN_DEPARTEMENTS,
   CHEMIN_DETAIL_JOUR,
@@ -105,6 +107,7 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
         titre: T.parametrage,
         liens: [
           { libelle: T.niveaux, icone: Network, href: CHEMIN_DEPARTEMENTS, page: "departements" },
+          { libelle: T.circuits, icone: Route, href: CHEMIN_CIRCUITS, page: "circuits_validation" },
           { libelle: T.evenements, icone: CalendarX2, href: CHEMIN_EVENEMENTS, page: "evenements" },
         ],
       },

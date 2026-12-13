@@ -281,6 +281,13 @@
       "when": 1797182483951,
       "tag": "0039_responsable_utilisateur",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797183255592,
+      "tag": "0040_circuits_validation",
+      "breakpoints": true
     }
   ]
 }

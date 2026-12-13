@@ -18,7 +18,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING, DECISIONS_VALIDATION, STATUTS_DEMANDE,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS, PREMIER_JOUR_MOIS_MAX } from "../constantes.ts";
+import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING, DECISIONS_VALIDATION, STATUTS_DEMANDE,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, SIGNATAIRES_ETAPE, ETAPES_CIRCUIT_MAX, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS, PREMIER_JOUR_MOIS_MAX } from "../constantes.ts";
 
 /**
  * Schéma de la base. Toute modification passe par une migration :
@@ -1461,5 +1461,53 @@ export const autorisationsBadgeuses = pgTable(
     index("autorisations_badgeuses_saisi_par_idx").on(table.saisiPar),
     check("autorisations_badgeuses_une_cible", sql`num_nonnulls(${table.employeId}, ${table.groupeId}, ${table.departementId}) = 1`),
     check("autorisations_badgeuses_dates_coherentes", sql`${table.dateFin} IS NULL OR ${table.dateFin} >= ${table.dateDebut}`),
+  ],
+);
+
+// Remplace une case vide (« toutes ») dans l'index unique : PostgreSQL 13 et 14 tiennent deux NULL pour différents.
+const TOUTES = sql.raw("'00000000-0000-0000-0000-000000000000'::uuid");
+
+/**
+ * Circuit de signature des demandes (13/12/2026) : pour une unité et ses sous-unités (vide : toutes)
+ * et pour un événement (vide : tous). Les deux vides : le circuit par défaut, créé par la migration
+ * 0040 et jamais supprimé.
+ */
+export const circuitsValidation = pgTable(
+  "circuits_validation",
+  {
+    id: identifiantUnique(),
+    departementId: uuid("departement_id").references(() => departements.id, { onDelete: "cascade" }),
+    evenementId: uuid("evenement_id").references(() => evenements.id, { onDelete: "cascade" }),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("circuits_validation_cible_idx").on(sql`coalesce(${table.departementId}, ${TOUTES})`, sql`coalesce(${table.evenementId}, ${TOUTES})`),
+    index("circuits_validation_departement_idx").on(table.departementId),
+    index("circuits_validation_evenement_idx").on(table.evenementId),
+  ],
+);
+
+/** Étapes d'un circuit, dans l'ordre des signatures. Un compte supprimé laisse l'étape sans titulaire. */
+export const etapesCircuits = pgTable(
+  "etapes_circuits",
+  {
+    id: identifiantUnique(),
+    circuitId: uuid("circuit_id")
+      .notNull()
+      .references(() => circuitsValidation.id, { onDelete: "cascade" }),
+    ordre: int("ordre").notNull(),
+    signataire: varchar("signataire", { length: 10 }).notNull(),
+    compteId: uuid("compte_id").references(() => utilisateurs.id, { onDelete: "set null" }),
+    estObligatoire: boolean("est_obligatoire").notNull().default(true),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("etapes_circuits_ordre_idx").on(table.circuitId, table.ordre),
+    index("etapes_circuits_compte_idx").on(table.compteId),
+    check("etapes_circuits_ordre_valide", sql`${table.ordre} BETWEEN 1 AND ${sql.raw(String(ETAPES_CIRCUIT_MAX))}`),
+    check("etapes_circuits_signataire_valide", sql`${table.signataire} IN (${listeSql(SIGNATAIRES_ETAPE)})`),
+    check("etapes_circuits_compte_coherent", sql`${table.signataire} = 'compte' OR ${table.compteId} IS NULL`),
   ],
 );
