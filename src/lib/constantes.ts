@@ -106,6 +106,7 @@ export const PARAMETRE_MOT_DE_PASSE_CHANGE = "motDePasseChange";
 export const CHEMIN_ESPACE = "/espace";
 export const CHEMIN_CHANGER_MOT_DE_PASSE = "/changer-mot-de-passe";
 export const CHEMIN_PROFIL = "/profil";
+export const CHEMIN_A_PROPOS = "/a-propos";
 /** Photo de profil du compte connecté (jamais celle d'un autre compte). */
 export const CHEMIN_PHOTO_PROFIL = "/profil/photo";
 /** Niveaux / Organisation : arbre des unités (table `departements`) et types de niveaux. */

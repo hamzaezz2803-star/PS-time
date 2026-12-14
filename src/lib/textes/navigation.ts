@@ -62,6 +62,7 @@ export const TEXTES_NAVIGATION = {
     ouvrir: "Ouvrir le menu du compte",
     monProfil: "Mon profil",
     changerMotDePasse: "Changer le mot de passe",
+    aPropos: "À propos",
     deconnexion: "Se déconnecter",
   },
 } as const;
