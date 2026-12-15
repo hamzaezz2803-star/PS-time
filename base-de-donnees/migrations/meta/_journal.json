@@ -302,6 +302,13 @@
       "when": 1797184674995,
       "tag": "0042_notifications_personnelles",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797332311790,
+      "tag": "0043_index_pointages_manuels",
+      "breakpoints": true
     }
   ]
 }

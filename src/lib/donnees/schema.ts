@@ -18,7 +18,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING, DECISIONS_VALIDATION, STATUTS_DEMANDE,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, SIGNATAIRES_ETAPE, ETAPES_CIRCUIT_MAX, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS, PREMIER_JOUR_MOIS_MAX } from "../constantes.ts";
+import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING, DECISIONS_VALIDATION, STATUTS_DEMANDE, COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, SIGNATAIRES_ETAPE, ETAPES_CIRCUIT_MAX, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS, PREMIER_JOUR_MOIS_MAX } from "../constantes.ts";
 
 /**
  * Schéma de la base. Toute modification passe par une migration :
@@ -604,7 +604,11 @@ export const pointages = pgTable(
     ),
     uniqueIndex("pointages_employe_horodatage_etat_idx").on(table.employeId, table.horodatage, table.etat),
     index("pointages_horodatage_idx").on(table.horodatage),
-    index("pointages_saisi_par_idx").on(table.saisiPar),
+    // Seuls les pointages manuels ont un auteur : index partiel, sans les lignes vides des badgeuses
+    // (sert à la clé étrangère `set null` ; voir docs/audit-performances-base.md).
+    index("pointages_saisi_par_idx").on(table.saisiPar).where(sql`${table.saisiPar} IS NOT NULL`),
+    // Liste et comptage des pointages manuels (quelques % de la table) sans parcourir les autres.
+    index("pointages_manuels_idx").on(table.horodatage, table.creeLe).where(sql`${table.source} = 'manuel'`),
     check(
       "pointages_etat",
       sql`${table.etat} IN ('entree', 'sortie', 'debut_pause', 'fin_pause', 'debut_mission', 'fin_mission', 'debut_heures_sup', 'fin_heures_sup')`,

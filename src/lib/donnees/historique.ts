@@ -111,8 +111,7 @@ export async function chargerHistorique(recherche: RechercheHistorique): Promise
 }
 
 /**
- * Auteurs présents dans l'historique (liste du filtre), comptes supprimés compris tant qu'ils ont un
- * identifiant ; un compte renommé n'apparaît qu'une fois, sous son dernier nom. Chaque compte est
+ * Auteurs présents dans l'historique (liste du filtre) ; un compte renommé n'apparaît qu'une fois, sous son dernier nom. Chaque compte est
  * trouvé en sautant dans l'index (auteur, date) au lieu de relire toute la table (plusieurs centaines
  * de milliers de lignes) : voir docs/audit-performances-base.md.
  */
