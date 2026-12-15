@@ -1,12 +1,12 @@
 /** Règles des pointages. Fonctions pures, testées dans pointages.test.ts. */
 import { TOLERANCE_POINTAGE_FUTUR_MINUTES } from "../constantes.ts";
+import { formateurDates } from "./dates.ts";
 
 const MILLISECONDES_PAR_MINUTE = 60_000;
 
 /** Décalage (en minutes) d'un fuseau par rapport à UTC à un instant donné (ex. +60 à Casablanca). */
 function decalageMinutes(instant: number, fuseau: string): number {
-  const parties = new Intl.DateTimeFormat("en-US", {
-    timeZone: fuseau,
+  const parties = formateurDates("en-US", fuseau, {
     hourCycle: "h23",
     year: "numeric",
     month: "2-digit",

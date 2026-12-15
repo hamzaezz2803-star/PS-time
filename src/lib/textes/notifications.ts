@@ -1,4 +1,5 @@
 /** Textes de la cloche de notifications : phrase de chaque action, libellés et états. */
+import { NOTIFICATIONS_NON_LUES_MAX } from "@/lib/constantes";
 import type { Notification } from "@/types";
 import { AUTEUR_POINTAGE_MANUEL } from "./exceptions";
 
@@ -43,9 +44,10 @@ const VERBES: Record<Notification["action"], string> = {
 
 export const TEXTES_NOTIFICATIONS = {
   ouvrir: "Notifications",
-  ouvrirNonLues: (nombre: number) => `Notifications, ${nombre} non lue${nombre > 1 ? "s" : ""}`,
+  ouvrirNonLues: (nombre: number) => (nombre > NOTIFICATIONS_NON_LUES_MAX ? `Notifications, plus de ${NOTIFICATIONS_NON_LUES_MAX} non lues` : `Notifications, ${nombre} non lue${nombre > 1 ? "s" : ""}`),
   titre: "Notifications",
-  nonLues: (nombre: number) => (nombre === 0 ? "Tout est lu" : nombre === 1 ? "1 nouvelle" : `${nombre} nouvelles`),
+  nonLues: (nombre: number) =>
+    nombre === 0 ? "Tout est lu" : nombre === 1 ? "1 nouvelle" : nombre > NOTIFICATIONS_NON_LUES_MAX ? `Plus de ${NOTIFICATIONS_NON_LUES_MAX} nouvelles` : `${nombre} nouvelles`,
   vide: "Aucune notification pour le moment.",
   vous: "Vous",
   ilYA: (minutes: number) => (minutes < 1 ? "à l'instant" : minutes < 60 ? `il y a ${minutes} min` : `il y a ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`),

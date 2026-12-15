@@ -158,11 +158,19 @@ export async function chargerHoraireDynamique(
   if (actifs.length === 0 || lignesRegles.length === 0) return undefined;
 
   const idsActifs = actifs.map((actif) => actif.id);
-  const concernes = instants.filter((instant) => idsActifs.includes(instant.employeId));
-  const temps = concernes.map((instant) => instant.horodatage.getTime());
+  const estActif = new Set(idsActifs);
+  const concernes = instants.filter((instant) => estActif.has(instant.employeId));
+  // Boucle plutôt que Math.min(...) : au-delà d'environ 150 000 valeurs, l'étalement dépasse la pile.
+  let premier = Infinity;
+  let dernier = -Infinity;
+  for (const instant of concernes) {
+    const temps = instant.horodatage.getTime();
+    if (temps < premier) premier = temps;
+    if (temps > dernier) dernier = temps;
+  }
   // Un jour de marge de chaque côté couvre le décalage entre UTC et l'heure locale.
-  const debut = new Date(Math.min(...temps) - UN_JOUR_MILLISECONDES);
-  const fin = new Date(Math.max(...temps) + UN_JOUR_MILLISECONDES);
+  const debut = new Date(premier - UN_JOUR_MILLISECONDES);
+  const fin = new Date(dernier + UN_JOUR_MILLISECONDES);
   const enBase = await base
     .select({ employeId: pointages.employeId, horodatage: pointages.horodatage })
     .from(pointages)

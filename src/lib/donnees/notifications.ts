@@ -5,6 +5,7 @@ import {
   CONSERVATION_NOTIFICATIONS_JOURS,
   LONGUEUR_MAX_LIBELLE_NOTIFICATION,
   NOTIFICATIONS_AFFICHEES_MAX,
+  NOTIFICATIONS_NON_LUES_MAX,
 } from "@/lib/constantes";
 import {
   MODULE_DE_L_OBJET,
@@ -73,15 +74,23 @@ export async function listerNotifications(utilisateurId: string, objets: ObjetNo
   );
 }
 
-/** Nombre de notifications non lues : arrivées depuis la dernière ouverture, hors actions du compte lui-même. */
+/**
+ * Nombre de notifications non lues : arrivées depuis la dernière ouverture, hors actions du compte
+ * lui-même. Compté jusqu'à NOTIFICATIONS_NON_LUES_MAX + 1 seulement (« 99+ ») : sans cette limite,
+ * un compte qui n'ouvre pas la cloche faisait compter toute la table toutes les 5 secondes.
+ */
 export async function compterNonLues(utilisateurId: string, objets: ObjetNotification[]): Promise<number> {
   const base = obtenirBase();
   const [compte] = await base.select({ luesLe: utilisateurs.notificationsLuesLe }).from(utilisateurs).where(eq(utilisateurs.id, utilisateurId)).limit(1);
   const depuis = compte?.luesLe ? gt(notifications.creeLe, compte.luesLe) : undefined;
-  const [resultat] = await base
-    .select({ total: count() })
+  const premieres = base
+    .select({ id: notifications.id })
     .from(notifications)
-    .where(and(visibles(utilisateurId, objets), depuis, or(isNull(notifications.auteurId), ne(notifications.auteurId, utilisateurId))));
+    .where(and(visibles(utilisateurId, objets), depuis, or(isNull(notifications.auteurId), ne(notifications.auteurId, utilisateurId))))
+    .orderBy(desc(notifications.creeLe))
+    .limit(NOTIFICATIONS_NON_LUES_MAX + 1)
+    .as("premieres");
+  const [resultat] = await base.select({ total: count() }).from(premieres);
   return resultat?.total ?? 0;
 }
 

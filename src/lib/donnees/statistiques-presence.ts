@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gte, lt, type SQL } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, type SQL } from "drizzle-orm";
 import { FUSEAU_HORAIRE, STATISTIQUES_EMPLOYES_MAX, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
 import { ajouterJours, joursEntre } from "@/lib/metier/compteurs/periodes";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
@@ -18,13 +18,17 @@ export type DonneesStatistiques = { employes: EmployeEquipe[]; jours: string[]; 
 /** Employé de l'équipe, avec ce qu'il faut pour l'afficher dans un état (matricule, nom). */
 export type EmployeEquipe = EmployeStatistiques & { matricule: string; nomComplet: string };
 
-/** Tous les pointages de la période (un jour de marge de chaque côté pour le fuseau), en heure de Casablanca. */
-async function pointagesDeLaPeriode(debut: string, fin: string) {
+/**
+ * Pointages de la période (un jour de marge de chaque côté pour le fuseau), en heure de Casablanca :
+ * ceux des employés donnés, ou de tous si `employeIds` est absent.
+ */
+async function pointagesDeLaPeriode(debut: string, fin: string, employeIds?: string[]) {
   const lignes = await obtenirBase()
     .select({ employeId: pointages.employeId, horodatage: pointages.horodatage, etat: pointages.etat })
     .from(pointages)
     .where(
       and(
+        employeIds ? inArray(pointages.employeId, employeIds) : undefined,
         gte(pointages.horodatage, new Date(Date.parse(`${debut}T00:00:00Z`) - UN_JOUR_MILLISECONDES)),
         lt(pointages.horodatage, new Date(Date.parse(`${fin}T00:00:00Z`) + 2 * UN_JOUR_MILLISECONDES)),
       ),
@@ -47,35 +51,38 @@ function parEmploye<T extends { employeId: string }>(elements: readonly T[]): Ma
 /**
  * Journées de service de l'équipe (STATISTIQUES_EMPLOYES_MAX employés au plus, ceux qui
  * répondent à `filtre`) du `debut` au `fin` : horaire prévu (horaire dynamique, sinon rotation),
- * pointages, événements en journées entières et jours touchés par un événement partiel. Six lectures en tout. Sert aux statistiques du
+ * pointages, événements en journées entières et jours touchés par un événement partiel. Les employés
+ * d'abord, puis le reste en parallèle. Sert aux statistiques du
  * tableau de bord et aux états.
  */
 export async function chargerJourneesEquipe(debut: string, fin: string, filtre?: SQL): Promise<{ employes: EmployeEquipe[]; estTronque: boolean }> {
   const jours = joursEntre(debut, fin);
-  const [lignesEmployes, locaux, evenementsPeriode, joursPartiels] = await Promise.all([
-    obtenirBase()
-      .select({
-        id: employes.id,
-        matricule: employes.matricule,
-        prenom: employes.prenom,
-        nom: employes.nom,
-        groupeId: employes.groupeId,
-        departement: departements.nom,
-        dateEmbauche: employes.dateEmbauche,
-        dateDebutEmploi: employes.dateDebutEmploi,
-        dateFinEmploi: employes.dateFinEmploi,
-      })
-      .from(employes)
-      .innerJoin(departements, eq(departements.id, employes.departementId))
-      .where(filtre)
-      .orderBy(asc(employes.nom), asc(employes.prenom), asc(employes.id))
-      .limit(STATISTIQUES_EMPLOYES_MAX + 1),
-    pointagesDeLaPeriode(debut, fin),
+  const lignesEmployes = await obtenirBase()
+    .select({
+      id: employes.id,
+      matricule: employes.matricule,
+      prenom: employes.prenom,
+      nom: employes.nom,
+      groupeId: employes.groupeId,
+      departement: departements.nom,
+      dateEmbauche: employes.dateEmbauche,
+      dateDebutEmploi: employes.dateDebutEmploi,
+      dateFinEmploi: employes.dateFinEmploi,
+    })
+    .from(employes)
+    .innerJoin(departements, eq(departements.id, employes.departementId))
+    .where(filtre)
+    .orderBy(asc(employes.nom), asc(employes.prenom), asc(employes.id))
+    .limit(STATISTIQUES_EMPLOYES_MAX + 1);
+  const estTronque = lignesEmployes.length > STATISTIQUES_EMPLOYES_MAX;
+  const equipe = lignesEmployes.slice(0, STATISTIQUES_EMPLOYES_MAX);
+  // Avec un filtre (état d'un département ou d'un employé, planning d'un groupe), seuls les pointages
+  // de ces employés sont lus : un état d'un employé sur 93 jours ne relit plus ceux de toute l'entreprise.
+  const [locaux, evenementsPeriode, joursPartiels] = await Promise.all([
+    pointagesDeLaPeriode(debut, fin, filtre ? equipe.map((employe) => employe.id) : undefined),
     evenementsEnJourneesDeLaPeriode(debut, fin),
     joursPartielsParEmploye(debut, fin),
   ]);
-  const estTronque = lignesEmployes.length > STATISTIQUES_EMPLOYES_MAX;
-  const equipe = lignesEmployes.slice(0, STATISTIQUES_EMPLOYES_MAX);
   const [planning, horaireDynamique] = await Promise.all([
     chargerPlanning(equipe),
     chargerHoraireDynamique(locaux.map(({ employeId, horodatage }) => ({ employeId, horodatage }))),

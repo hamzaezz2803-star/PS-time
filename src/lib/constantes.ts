@@ -350,6 +350,8 @@ export const LONGUEUR_MAX_NOM_PIECE_JOINTE = 150;
 export const LIMITE_EMPLOYES_POINTAGE = 500;
 /** Cloche de notifications : nombre affiché, actualisation, durée de conservation. */
 export const NOTIFICATIONS_AFFICHEES_MAX = 30;
+/** Non lues comptées au plus (pastille « 99+ ») : la cloche est relue toutes les 5 secondes, compter au-delà ne sert à rien. */
+export const NOTIFICATIONS_NON_LUES_MAX = 99;
 /** Assez court pour qu'un pointage s'affiche en pop-up dès son arrivée. */
 export const INTERVALLE_NOTIFICATIONS_MS = 5_000;
 /** Pop-up d'un pointage : durée à l'écran (suspendue au survol et au clavier) et nombre affiché au plus. */

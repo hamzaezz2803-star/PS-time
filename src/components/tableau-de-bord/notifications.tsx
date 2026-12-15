@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Bell, BellOff, Check, Fingerprint, Hand, Signature, UserCheck, KeyRound, Pencil, Plus, Trash2, X, type LucideIcon } from "lucide-react";
 import { useMenuDeroulant } from "@/components/ui/utiliser-menu-deroulant";
 import { lireNotifications, marquerLues, type EtatNotifications } from "@/lib/actions/notifications";
-import { INTERVALLE_NOTIFICATIONS_MS } from "@/lib/constantes";
+import { INTERVALLE_NOTIFICATIONS_MS, NOTIFICATIONS_NON_LUES_MAX } from "@/lib/constantes";
 import { formaterDate, formaterHeure } from "@/lib/formats";
 import { PopUpsPointage } from "./pop-ups-pointage";
 import { TEXTES_NOTIFICATIONS as textes } from "@/lib/textes/notifications";
@@ -15,7 +15,6 @@ import type { Notification } from "@/types";
 const MILLISECONDES_PAR_MINUTE = 60_000;
 const MINUTES_PAR_JOUR = 1440;
 /** Au-delà de 99, la pastille affiche « 99+ ». */
-const PASTILLE_MAX = 99;
 
 const ICONES: Record<Notification["action"], { Icone: LucideIcon; teinte: string }> = {
   creation: { Icone: Plus, teinte: "bg-succes/10 text-succes" },
@@ -138,7 +137,7 @@ export function Notifications() {
         <Bell className="size-[18px]" aria-hidden="true" />
         {nonLues > 0 && (
           <span className="absolute end-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-erreur px-1 text-[11px] font-bold leading-none tabular-nums text-sur-couleur ring-2 ring-surface lg:-end-1 lg:-top-1" aria-hidden="true">
-            {nonLues > PASTILLE_MAX ? `${PASTILLE_MAX}+` : nonLues}
+            {nonLues > NOTIFICATIONS_NON_LUES_MAX ? `${NOTIFICATIONS_NON_LUES_MAX}+` : nonLues}
           </span>
         )}
       </button>
