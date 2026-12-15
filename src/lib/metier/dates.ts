@@ -15,9 +15,18 @@ export function jourEtMinuteLocaux(date: Date, fuseau: string): { jour: string; 
   return { jour: jourDansFuseau(date, fuseau), minutes: heures * MINUTES_PAR_HEURE + minutes };
 }
 
+function decalerJour(jour: string, decalage: number): string {
+  const date = new Date(`${jour}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + decalage);
+  return date.toISOString().slice(0, 10);
+}
+
 /** Veille d'un jour du calendrier (AAAA-MM-JJ), sans effet de fuseau. */
 export function jourPrecedent(jour: string): string {
-  const date = new Date(`${jour}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() - 1);
-  return date.toISOString().slice(0, 10);
+  return decalerJour(jour, -1);
+}
+
+/** Lendemain d'un jour du calendrier (AAAA-MM-JJ), sans effet de fuseau. */
+export function jourSuivant(jour: string): string {
+  return decalerJour(jour, 1);
 }

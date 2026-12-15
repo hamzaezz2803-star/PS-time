@@ -95,6 +95,7 @@ export const TEXTES_ABSENCES = {
   carteTitre: "Événement du jour",
   carteDurees: { journees: "Journée", demi_journee: "½ journée", heures: "Heures" },
   nombreHeures: "Nombre d'heures",
+  aEffectuer: (duree: string) => `À effectuer : ${duree}`,
   ajouterAuJour: "Ajouter un événement",
   supprimerDuJour: (nom: string) => `Supprimer l'événement ${nom}`,
   confirmerSuppressionDuJour: (nom: string) => `Supprimer l'événement ${nom} de cette journée ?`,

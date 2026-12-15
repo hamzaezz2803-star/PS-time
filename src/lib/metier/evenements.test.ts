@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { couvreLaJournee, evenementRetenu, heuresEnMinutes, minutesEnHeures, niveauPriorite, nombreDeJours, saisiesSeChevauchent, demiJourneeAPlacer, placerDansLaJournee } from "./evenements.ts";
+import { couvreLaJournee, dureeCourte, evenementRetenu, heuresEnMinutes, minutesAEffectuer, minutesEnHeures, niveauPriorite, nombreDeJours, saisiesSeChevauchent, demiJourneeAPlacer, placerDansLaJournee } from "./evenements.ts";
 
 describe("durée d'un événement en heures", () => {
   it("lit un nombre d'heures entier ou décimal (virgule ou point)", () => {
@@ -105,5 +105,24 @@ describe("placerDansLaJournee", () => {
   it("ne change pas une saisie déjà placée", () => {
     const saisie = { debut: "2026-12-10", fin: "2026-12-10", debutMinutes: 600, finMinutes: 720 };
     assert.deepEqual(placerDansLaJournee(saisie, HORAIRE), saisie);
+  });
+});
+
+describe("temps à effectuer selon le type de journée", () => {
+  it("journée complète : durée prévue, 8h sans horaire ; demi-journée : la moitié", () => {
+    assert.equal(minutesAEffectuer("journees", null, ""), 480);
+    assert.equal(minutesAEffectuer("demi_journee", null, ""), 240);
+    assert.equal(minutesAEffectuer("journees", 540, ""), 540);
+    assert.equal(minutesAEffectuer("demi_journee", 540, ""), 270);
+  });
+
+  it("heures : le nombre saisi, rien s'il n'est pas valable", () => {
+    assert.equal(minutesAEffectuer("heures", 480, "2,5"), 150);
+    assert.equal(minutesAEffectuer("heures", 480, "abc"), null);
+  });
+
+  it("s'écrit court : 8h, 4h30", () => {
+    assert.equal(dureeCourte(480), "8h");
+    assert.equal(dureeCourte(270), "4h30");
   });
 });

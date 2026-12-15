@@ -14,7 +14,9 @@ import { bilanPointages } from "@/lib/metier/pointages";
 import { TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
 import { TEXTES_NOTIFICATIONS } from "@/lib/textes/notifications";
 import { libelleService, libelleStatut, resumerStatuts } from "@/lib/textes/statut-pointage";
-import { validerPointages } from "@/lib/validation/pointage";
+import { deciderEtats } from "@/lib/donnees/sequence-pointages";
+import type { Incoherence } from "@/lib/metier/sequence-pointages";
+import { ETAT_AUTOMATIQUE, validerPointages, type EtatPointage } from "@/lib/validation/pointage";
 import type { EtatFormulaire } from "@/types";
 
 const textes = TEXTES_EXCEPTIONS.pointages;
@@ -28,9 +30,10 @@ function journaliserEchec(operation: string, erreur: unknown) {
  * Résultat du pointage d'après le planning, annoncé tout de suite (c'est l'objet du test) :
  * détaillé pour un employé, résumé pour plusieurs.
  */
-async function resultatDuTest(donnees: { employeIds: string[]; horodatage: Date; etat: string }): Promise<string> {
-  const employes = await groupesDesEmployes(donnees.employeIds);
-  const statuts = await evaluerPointages(employes.map((employe) => ({ employeId: employe.id, groupeId: employe.groupeId, horodatage: donnees.horodatage, etat: donnees.etat })));
+async function resultatDuTest(horodatage: Date, parEtat: Map<EtatPointage, string[]>): Promise<string> {
+  const etatDe = new Map([...parEtat].flatMap(([etat, ids]) => ids.map((id) => [id, etat] as const)));
+  const employes = await groupesDesEmployes([...etatDe.keys()]);
+  const statuts = await evaluerPointages(employes.map((employe) => ({ employeId: employe.id, groupeId: employe.groupeId, horodatage, etat: etatDe.get(employe.id) ?? "entree" })));
   if (statuts.length === 1) {
     const service = libelleService(statuts[0]);
     return textes.resultatUn(libelleStatut(statuts[0]), service);
@@ -38,7 +41,16 @@ async function resultatDuTest(donnees: { employeIds: string[]; horodatage: Date;
   return textes.resultatPlusieurs(resumerStatuts(statuts));
 }
 
-/** Ajoute le même pointage (date, heure, état) à chaque employé coché. */
+/** Séquence refusée : sous l'heure pour un seul employé, sous la liste des employés sinon (nommés). */
+function refusSequence(employeIds: string[], refus: { raison: Incoherence; noms: string[] }): EtatFormulaire {
+  const message = textes.erreurs.sequence[refus.raison];
+  return { erreursChamps: employeIds.length === 1 ? { heure: message } : { employeIds: textes.erreurs.sequencePour(message, refus.noms) } };
+}
+
+/**
+ * Ajoute le même pointage (date, heure, état) à chaque employé coché. État « auto » : Entrée ou
+ * Sortie selon le pointage précédent de chacun. Deux entrées ou deux sorties de suite sont refusées.
+ */
 export async function creerPointagesManuels(_etat: EtatFormulaire, formulaire: FormData): Promise<EtatFormulaire> {
   // Les droits et l'auteur viennent de la session, jamais du formulaire.
   const utilisateur = await obtenirUtilisateurPourEspace();
@@ -50,15 +62,22 @@ export async function creerPointagesManuels(_etat: EtatFormulaire, formulaire: F
 
   try {
     if (!(await employesExistent(donnees.employeIds))) return { erreursChamps: { employeIds: textes.erreurs.employeIntrouvable } };
-    const enregistres = await insererPointagesManuels(donnees, utilisateur.id);
-    // Journal d'audit : qui, combien, quel état. Aucune donnée d'employé.
-    console.info("Pointages manuels ajoutés", { utilisateurId: utilisateur.id, etat: donnees.etat, employes: donnees.employeIds.length, enregistres });
+    const decision = await deciderEtats(donnees.employeIds, donnees.horodatage, donnees.etat);
+    if (!decision.ok) return refusSequence(donnees.employeIds, decision);
+    let enregistres = 0;
+    for (const [etat, employeIds] of decision.parEtat) {
+      enregistres += await insererPointagesManuels({ ...donnees, employeIds, etat }, utilisateur.id);
+    }
+    const etats = [...decision.parEtat.keys()];
+    // Journal d'audit : qui, combien, quels états. Aucune donnée d'employé.
+    console.info("Pointages manuels ajoutés", { utilisateurId: utilisateur.id, etats, employes: donnees.employeIds.length, enregistres });
     if (enregistres > 0) {
-      await notifier("pointage", "creation", TEXTES_NOTIFICATIONS.libellePointages(textes.etats[donnees.etat], enregistres), CHEMIN_POINTAGES_MANUELS);
+      await notifier("pointage", "creation", TEXTES_NOTIFICATIONS.libellePointages(etats.map((etat) => textes.etats[etat]).join(" / "), enregistres), CHEMIN_POINTAGES_MANUELS);
     }
     refresh();
     const bilan = bilanPointages(donnees.employeIds.length, enregistres);
-    return { succes: { message: `${textes.cree(bilan.enregistres, bilan.doublons)} ${await resultatDuTest(donnees)}`, idSelectionne: null } };
+    const annonce = etats.length === 1 && donnees.etat === ETAT_AUTOMATIQUE ? `${textes.etatEnregistre(textes.etats[etats[0]])} ` : "";
+    return { succes: { message: `${annonce}${textes.cree(bilan.enregistres, bilan.doublons)} ${await resultatDuTest(donnees.horodatage, decision.parEtat)}`, idSelectionne: null } };
   } catch (erreur) {
     journaliserEchec("de l'enregistrement", erreur);
     return { message: textes.erreurs.echec };

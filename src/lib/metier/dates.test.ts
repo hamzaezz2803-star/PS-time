@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { jourDansFuseau, jourEtMinuteLocaux, jourPrecedent } from "./dates.ts";
+import { jourDansFuseau, jourEtMinuteLocaux, jourPrecedent, jourSuivant } from "./dates.ts";
 
 describe("jourDansFuseau", () => {
   it("donne le jour local, même près de minuit UTC", () => {
@@ -20,5 +20,12 @@ describe("jourPrecedent", () => {
   it("recule d'un jour, mois et année compris", () => {
     assert.equal(jourPrecedent("2026-03-01"), "2026-02-28");
     assert.equal(jourPrecedent("2026-01-01"), "2025-12-31");
+  });
+});
+
+describe("jourSuivant", () => {
+  it("passe au lendemain, fin de mois et d'année comprises", () => {
+    assert.equal(jourSuivant("2026-12-31"), "2027-01-01");
+    assert.equal(jourSuivant("2026-02-28"), "2026-03-01");
   });
 });

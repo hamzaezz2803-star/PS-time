@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { LoaderCircle, Trash2 } from "lucide-react";
+import { Clock, LoaderCircle, Trash2 } from "lucide-react";
 import { creerAbsences, modifierAbsence, supprimerAbsence } from "@/app/(connecte)/exceptions/absences/actions";
 import { SuppressionElement } from "@/components/arbre/suppression-element";
 import { useFormulaireListe } from "@/components/liste/utiliser-formulaire-liste";
@@ -11,12 +11,14 @@ import { ChampFormulaire } from "@/components/ui/champ-formulaire";
 import { ChampSelection } from "@/components/ui/champ-selection";
 import { FenetreModale } from "@/components/ui/fenetre-modale";
 import { MessageErreur } from "@/components/ui/message-erreur";
-import { minutesEnHeures } from "@/lib/metier/evenements";
+import { dureeCourte, minutesAEffectuer, minutesEnHeures } from "@/lib/metier/evenements";
+import { Pastille } from "@/components/ui/pastille";
 import { TEXTES_ABSENCES as textes } from "@/lib/textes/absences";
 import type { EvenementDuJour, EvenementSaisissable } from "@/types";
 
 /** Présent seulement si le compte a la page Saisie des événements. */
-export type CorrectionEvenements = { employeId: string; matricule: string; date: string; saisissables: EvenementSaisissable[] };
+/** `dureePrevueMinutes` : durée prévue du planning ce jour-là (null sans horaire), pour « À effectuer ». */
+export type CorrectionEvenements = { employeId: string; matricule: string; date: string; saisissables: EvenementSaisissable[]; dureePrevueMinutes: number | null };
 
 type Duree = keyof typeof textes.carteDurees;
 const DUREES = Object.keys(textes.carteDurees) as Duree[];
@@ -39,6 +41,19 @@ function ChoixDuree({ durees, valeur, onChanger }: { durees: Duree[]; valeur: Du
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/** « À effectuer : 8h » selon le type de journée ; annoncé quand il change. Rien tant que les heures saisies ne sont pas valables. */
+function AEffectuer({ minutes }: { minutes: number | null }) {
+  return (
+    <span aria-live="polite" className="min-h-7">
+      {minutes !== null && (
+        <Pastille ton="neutre" Icone={Clock}>
+          {textes.aEffectuer(dureeCourte(minutes))}
+        </Pastille>
+      )}
+    </span>
   );
 }
 
@@ -126,7 +141,10 @@ export function LigneEvenementJour({
             required
           />
         </div>
-        <ChoixDuree durees={durees} valeur={duree} onChanger={setDuree} />
+        <div className="flex flex-col gap-1">
+          <ChoixDuree durees={durees} valeur={duree} onChanger={setDuree} />
+          <AEffectuer minutes={minutesAEffectuer(duree, correction.dureePrevueMinutes, heures)} />
+        </div>
         {duree === "heures" && (
           <div className="w-36">
             <ChampFormulaire

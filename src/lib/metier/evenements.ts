@@ -36,6 +36,24 @@ export function niveauPriorite(valeur: number, maximum = PRIORITE_EVENEMENT_MAX)
 export const minutesEnHeures = (minutes: number) => String(minutes / 60).replace(".", ",");
 
 /**
+ * Temps à effectuer selon le type de journée : la durée prévue du planning pour une journée
+ * (8 h sans horaire), sa moitié pour une demi-journée, le nombre d'heures saisi sinon (null s'il
+ * n'est pas valable). Mêmes durées que le placement des saisies.
+ */
+export function minutesAEffectuer(duree: "journees" | "demi_journee" | "heures", dureePrevueMinutes: number | null, heuresSaisies: string): number | null {
+  const journee = dureePrevueMinutes && dureePrevueMinutes > 0 ? dureePrevueMinutes : DUREE_JOURNEE_SANS_HORAIRE_MINUTES;
+  if (duree === "journees") return journee;
+  if (duree === "demi_journee") return Math.round(journee / 2);
+  return heuresEnMinutes(heuresSaisies);
+}
+
+/** Durée courte : 480 → « 8h », 270 → « 4h30 ». */
+export function dureeCourte(minutes: number): string {
+  const reste = minutes % 60;
+  return `${Math.floor(minutes / 60)}h${reste ? String(reste).padStart(2, "0") : ""}`;
+}
+
+/**
  * Événement saisi pour un employé : journées entières du `debut` au `fin` (minutes vides), ou
  * heures de `debutMinutes` à `finMinutes` (fin exclue) sur un seul jour. `estDemiJournee` : ces
  * heures sont une demi-journée, qui vaut 0,5 jour.

@@ -17,11 +17,13 @@ import { formaterHeure } from "@/lib/formats";
 import { jourDansFuseau } from "@/lib/metier/dates";
 import type { ElementArbre } from "@/lib/metier/arbre";
 import { lireTexte } from "@/lib/validation/commun";
+import { ETAT_AUTOMATIQUE } from "@/lib/validation/pointage";
 import { TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
 import type { EtatFormulaire } from "@/types";
 
 const textes = TEXTES_EXCEPTIONS.pointages;
-const OPTIONS_ETAT = ETATS_POINTAGE.map((etat) => ({ valeur: etat, libelle: textes.etats[etat] }));
+// « Automatique » d'abord : Entrée ou Sortie décidée pour chaque employé d'après son pointage précédent.
+const OPTIONS_ETAT = [{ valeur: ETAT_AUTOMATIQUE, libelle: textes.etatAutomatique }, ...ETATS_POINTAGE.map((etat) => ({ valeur: etat, libelle: textes.etats[etat] }))];
 
 type Succes = NonNullable<EtatFormulaire["succes"]>;
 
@@ -71,7 +73,7 @@ export function FormulairePointage({
           <div className="grid gap-4 sm:grid-cols-3">
             <ChampDate nom="jour" libelle={textes.jour} required defaultValue={valeurSaisie(etat, "jour", jourDansFuseau(maintenant, FUSEAU_HORAIRE))} erreur={erreurs?.jour} />
             <ChampFormulaire nom="heure" libelle={textes.heure} type="time" required defaultValue={valeurSaisie(etat, "heure", formaterHeure(maintenant))} erreur={erreurs?.heure} className="tabular-nums" />
-            <ChampSelection nom="etat" libelle={textes.etat} options={OPTIONS_ETAT} defaultValue={valeurSaisie(etat, "etat", ETATS_POINTAGE[0])} required erreur={erreurs?.etat} />
+            <ChampSelection nom="etat" libelle={textes.etat} options={OPTIONS_ETAT} defaultValue={valeurSaisie(etat, "etat", ETAT_AUTOMATIQUE)} required erreur={erreurs?.etat} />
           </div>
           <ChampFormulaire nom="remarque" libelle={textes.remarque} defaultValue={valeurSaisie(etat, "remarque", "")} maxLength={LONGUEUR_MAX_REMARQUE_POINTAGE} autoComplete="off" erreur={erreurs?.remarque} />
         </SectionFormulaire>

@@ -14,10 +14,14 @@ const { erreurs } = TEXTES_EXCEPTIONS.pointages;
 
 export type EtatPointage = (typeof ETATS_POINTAGE)[number];
 
+/** « auto » : Entrée ou Sortie décidée par le serveur d'après le pointage précédent de la journée. */
+export const ETAT_AUTOMATIQUE = "auto";
+export type EtatDemande = EtatPointage | typeof ETAT_AUTOMATIQUE;
+
 export type DonneesPointages = {
   employeIds: string[];
   horodatage: Date;
-  etat: EtatPointage;
+  etat: EtatDemande;
   remarque: string | null;
 };
 
@@ -30,7 +34,7 @@ const schema = z.object({
     .transform((ids) => [...new Set(ids)]),
   jour: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: erreurs.jourInvalide }),
   heure: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: erreurs.heureInvalide }),
-  etat: z.enum(ETATS_POINTAGE, { error: erreurs.etatInvalide }),
+  etat: z.enum([ETAT_AUTOMATIQUE, ...ETATS_POINTAGE], { error: erreurs.etatInvalide }),
   remarque: texteFacultatif.pipe(
     z.string().max(LONGUEUR_MAX_REMARQUE_POINTAGE, { error: erreurs.remarqueTropLongue(LONGUEUR_MAX_REMARQUE_POINTAGE) }).nullable(),
   ),

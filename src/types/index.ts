@@ -392,6 +392,8 @@ export type DetailJour = {
   pointages: {
     id: string;
     horodatage: string;
+    /** Minute de la journée de service (au-delà de 1440 : le lendemain, service de nuit). */
+    minutesService: number;
     etat: string;
     /** « badgeuse », « manuel » ou « distance ». */
     source: string;
@@ -404,6 +406,8 @@ export type DetailJour = {
     aPhoto: boolean;
     statut: import("@/lib/metier/statut-pointage").StatutPointage;
   }[];
+  /** Service de nuit dont minuit est passé : entrée de la veille coupée à minuit (pointages automatiques). */
+  nuitEntamee: boolean;
   /** Absences et événements de l'employé ce jour-là. */
   evenements: EvenementDuJour[];
   compteurs: Compteur[];

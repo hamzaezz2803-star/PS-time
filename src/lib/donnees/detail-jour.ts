@@ -6,6 +6,7 @@ import { calculerJours, debutDuChargement, type CacheFormules, type Calcul, type
 import { estJourDeRepos } from "@/lib/metier/compteurs/variables";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
 import { jourDeService } from "@/lib/metier/planning-jour";
+import { MINUTES_PAR_JOUR } from "@/lib/metier/programme";
 import { messageErreurFormule } from "@/lib/textes/formules";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 import { estAppliqueLeJour, estConcerne } from "@/lib/metier/ciblage";
@@ -76,11 +77,13 @@ async function pointagesDuJour(employe: { id: string; groupeId: string | null },
     .limit(DETAIL_POINTAGES_MAX * 3);
   const planning = await chargerPlanning([employe]);
   const duJour = lignes
-    .filter((ligne) => jourDeService(employe, jourEtMinuteLocaux(ligne.horodatage, FUSEAU_HORAIRE), planning).jour === date)
+    .map((ligne) => ({ ...ligne, service: jourDeService(employe, jourEtMinuteLocaux(ligne.horodatage, FUSEAU_HORAIRE), planning) }))
+    .filter((ligne) => ligne.service.jour === date)
     .slice(0, DETAIL_POINTAGES_MAX);
   const statuts = await evaluerPointages(duJour.map((ligne) => ({ employeId: employe.id, groupeId: employe.groupeId, horodatage: ligne.horodatage, etat: ligne.etat })));
-  return duJour.map(({ photoId, latitude, longitude, ...ligne }, index) => ({
+  return duJour.map(({ photoId, latitude, longitude, service, ...ligne }, index) => ({
     ...ligne,
+    minutesService: service.minutes,
     horodatage: ligne.horodatage.toISOString(),
     position: latitude !== null && longitude !== null ? { latitude, longitude } : null,
     aPhoto: photoId !== null,
@@ -154,6 +157,8 @@ export async function chargerDetailJour(employeId: string, date: string): Promis
             }
           : null,
       pointages: pointagesJour,
+      // Service de nuit d'un jour passé : minuit est dépassé, la coupure automatique s'applique.
+      nuitEntamee: (jourDetail?.horaire?.finPrevue ?? 0) > MINUTES_PAR_JOUR && date < aujourdhuiLocal(),
       evenements: validerEvenements(evenementsJour, tries.length > 0, jourDetail ? estJourDeRepos(jourDetail) : false),
       compteurs,
       valeurs,

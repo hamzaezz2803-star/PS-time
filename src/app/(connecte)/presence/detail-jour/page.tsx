@@ -98,14 +98,15 @@ async function Detail({ selection, peutCorriger, peutSaisirEvenement }: { select
       <CartePointages
         pointages={detail.pointages}
         horaire={detail.horaire}
-        correction={peutCorriger ? { employeId: detail.employe.id, date: detail.date, libelleJour: textes.pointages.pourLe(detail.employe.nomComplet, formaterJour(detail.date)) } : undefined}
+        nuitEntamee={detail.nuitEntamee}
+        correction={peutCorriger ? { employeId: detail.employe.id, date: detail.date } : undefined}
       />
       {(saisissables || detail.evenements.length > 0) && (
         <CarteEvenementsJour
           // Autre employé ou autre jour : la carte repart de ses propres événements.
           key={`${detail.employe.id}-${detail.date}`}
           evenements={detail.evenements}
-          correction={saisissables ? { employeId: detail.employe.id, matricule: detail.employe.matricule, date: detail.date, saisissables } : undefined}
+          correction={saisissables ? { employeId: detail.employe.id, matricule: detail.employe.matricule, date: detail.date, saisissables, dureePrevueMinutes: detail.horaire?.dureePrevue ?? null } : undefined}
         />
       )}
       <CompteursJour detail={detail} />
