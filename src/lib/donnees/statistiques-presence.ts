@@ -33,7 +33,8 @@ async function pointagesDeLaPeriode(debut: string, fin: string, employeIds?: str
         lt(pointages.horodatage, new Date(Date.parse(`${fin}T00:00:00Z`) + 2 * UN_JOUR_MILLISECONDES)),
       ),
     )
-    .orderBy(asc(pointages.horodatage));
+    // Par employé puis par heure : même ordre pour chacun, et PostgreSQL lit l'index (employé, horodatage) sans trier.
+    .orderBy(asc(pointages.employeId), asc(pointages.horodatage));
   return lignes.map((ligne) => ({ ...ligne, ...jourEtMinuteLocaux(ligne.horodatage, FUSEAU_HORAIRE) }));
 }
 
