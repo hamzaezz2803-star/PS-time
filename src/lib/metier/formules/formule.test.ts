@@ -105,7 +105,7 @@ describe("formules : compilation", () => {
   });
 
   it("refuse les caractères et les nombres invalides", () => {
-    assert.equal(erreurCompilation("1 ; 2"), "CARACTERE_INVALIDE");
+    assert.equal(erreurCompilation("1 ; 2"), "SYNTAXE");
     assert.equal(erreurCompilation("RETARD_MIN % 2"), "CARACTERE_INVALIDE");
     assert.equal(erreurCompilation("1.2.3"), "NOMBRE_INVALIDE");
     assert.equal(erreurCompilation("1,5 + 2"), "SYNTAXE");
@@ -165,7 +165,7 @@ describe("formules : messages lisibles", () => {
   it("explique l'erreur, les variables manquantes et la position (à partir de 1)", () => {
     assert.equal(
       messageErreurFormule({ code: "VARIABLE_INCONNUE", position: 13, detail: "INCONNUE" }),
-      "La variable « INCONNUE » n'existe pas pour cette périodicité. (caractère 14)",
+      "La variable « INCONNUE » n'existe pas. (caractère 14)",
     );
     assert.match(messageErreurFormule({ code: "DONNEE_MANQUANTE", variables: ["RETARD_MIN"] }), /Sans valeur : RETARD_MIN\./);
   });

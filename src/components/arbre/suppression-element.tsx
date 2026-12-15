@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { LoaderCircle, Trash2, TriangleAlert } from "lucide-react";
+import { LoaderCircle, Trash2, TriangleAlert, type LucideIcon } from "lucide-react";
 import { Bouton } from "@/components/ui/bouton";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { PiedFenetre } from "@/components/ui/pied-fenetre";
@@ -16,12 +16,13 @@ export type TextesSuppression = {
   annuler: string;
 };
 
-/** Contenu de la fenêtre de suppression : question claire, conséquence, puis confirmation. */
+/** Contenu de la fenêtre de suppression (ou de désactivation) : question claire, conséquence, puis confirmation. */
 export function SuppressionElement({
   id,
   nom,
   action,
   textes,
+  Icone = Trash2,
   onTermine,
   onAnnuler,
 }: {
@@ -29,6 +30,8 @@ export function SuppressionElement({
   nom: string;
   action: (etat: EtatFormulaire, formulaire: FormData) => Promise<EtatFormulaire>;
   textes: TextesSuppression;
+  /** Icône du bouton de confirmation (suppression par défaut). */
+  Icone?: LucideIcon;
   onTermine: (succes: Succes) => void;
   onAnnuler: () => void;
 }) {
@@ -62,7 +65,7 @@ export function SuppressionElement({
           {enCours ? (
             <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
           ) : (
-            <Trash2 className="size-5" aria-hidden="true" />
+            <Icone className="size-5" aria-hidden="true" />
           )}
           {textes.oui}
         </Bouton>

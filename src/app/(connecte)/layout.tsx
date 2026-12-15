@@ -13,8 +13,8 @@ async function CompteUtilisateur() {
 
 /** Menus limités aux pages du compte (relues à chaque requête : un droit retiré disparaît aussitôt). */
 async function NavigationSelonDroits({ logoEntreprise }: { logoEntreprise: LogoAffiche | null }) {
-  const { estSuperAdmin, pages } = await obtenirUtilisateurPourEspace();
-  return <BarreNavigation droits={{ estSuperAdmin, pages }} logoEntreprise={logoEntreprise} />;
+  const { estSuperAdmin, pages, signeDesDemandes } = await obtenirUtilisateurPourEspace();
+  return <BarreNavigation droits={{ estSuperAdmin, pages, signeDesDemandes }} logoEntreprise={logoEntreprise} />;
 }
 
 function CompteEnChargement() {

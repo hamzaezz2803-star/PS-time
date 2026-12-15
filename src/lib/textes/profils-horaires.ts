@@ -20,6 +20,8 @@ export const TEXTES_PROFILS = {
   nonBadge: "Non badgé",
   journeeRepos: "Repos toute la journée",
   champs: {
+    couleur: "Couleur dans le planning",
+    aucuneCouleur: "Par défaut",
     code: "Code",
     nom: "Libellé",
     type: "Type de journée",
@@ -48,6 +50,7 @@ export const TEXTES_PROFILS = {
   typesPlage: {
     fixe: { libelle: "Fixe" },
     variable: { libelle: "Variable" },
+    extremite: { libelle: "Extrémité" },
     repas: { libelle: "Repas" },
     retard_tolere: { libelle: "Retard toléré" },
     neutralisee: { libelle: "Neutralisée" },
@@ -57,6 +60,7 @@ export const TEXTES_PROFILS = {
   modifie: "Modifications enregistrées.",
   supprime: "Profil horaire supprimé.",
   erreurs: {
+    couleurInvalide: "Choisissez une couleur de la liste.",
     codeInvalide: "Saisissez 1 à 3 lettres ou chiffres, sans espace.",
     codeDejaPris: "Un profil utilise déjà ce code.",
     nomDejaPris: "Un profil porte déjà ce libellé.",
@@ -72,6 +76,6 @@ export const TEXTES_PROFILS = {
     },
     repasInvalide: (maximum: number) => `Saisissez un nombre de minutes entre 0 et ${maximum}.`,
     repasIncoherent: "Le minimum ne peut pas dépasser le maximum.",
-    utilise: "Ce profil est utilisé par une rotation ou une règle d'horaire dynamique. Retirez-le d'abord.",
+    utilise: "Ce profil est utilisé par une rotation, une règle d'horaire dynamique ou une journée du planning. Retirez-le d'abord.",
   },
 };

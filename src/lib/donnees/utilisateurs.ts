@@ -4,7 +4,9 @@ import { hashPassword } from "better-auth/crypto";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { DOMAINE_EMAIL_INTERNE, LIMITE_UTILISATEURS, SUIVI_JOURS_DEFAUT } from "@/lib/constantes";
 import { nettoyerPages, type Page } from "@/lib/metier/droits";
-import type { UtilisateurListe } from "@/types";
+import { estEnLigne } from "@/lib/metier/en-ligne";
+import type { ResponsablePossible, UtilisateurListe } from "@/types";
+import { lireDernieresActivites } from "./activite-sessions";
 import { obtenirBase } from "./base";
 import { autorisationsPages, comptes, sessions, utilisateurs } from "./schema";
 import { ACTIVITE_VIDE, chargerActiviteComptes } from "./suivi-utilisateurs";
@@ -34,6 +36,16 @@ export async function lireIdentite(utilisateurId: string): Promise<{ nom: string
   return utilisateur ?? null;
 }
 
+/** Comptes d'Administration > Utilisateurs, super administrateurs compris : les seuls responsables possibles d'une unité. */
+export async function listerResponsablesPossibles(): Promise<ResponsablePossible[]> {
+  return obtenirBase()
+    .select({ id: utilisateurs.id, nom: utilisateurs.nom, identifiant: utilisateurs.identifiant, estActif: utilisateurs.estActif })
+    .from(utilisateurs)
+    .where(isNull(utilisateurs.employeId))
+    .orderBy(asc(utilisateurs.nom))
+    .limit(LIMITE_UTILISATEURS);
+}
+
 /** Appelée uniquement après un changement de mot de passe réussi. */
 export async function marquerMotDePasseChange(utilisateurId: string): Promise<void> {
   await obtenirBase()
@@ -57,7 +69,7 @@ export async function listerPagesAccordees(utilisateurId: string): Promise<Page[
  */
 export async function listerUtilisateurs(): Promise<UtilisateurListe[]> {
   const base = obtenirBase();
-  const [lignes, autorisations, activites] = await Promise.all([
+  const [lignes, autorisations, activites, dernieresActivites] = await Promise.all([
     base
       .select({
         id: utilisateurs.id,
@@ -74,7 +86,9 @@ export async function listerUtilisateurs(): Promise<UtilisateurListe[]> {
       .limit(LIMITE_UTILISATEURS),
     base.select({ utilisateurId: autorisationsPages.utilisateurId, page: autorisationsPages.page }).from(autorisationsPages),
     chargerActiviteComptes(SUIVI_JOURS_DEFAUT),
+    lireDernieresActivites(),
   ]);
+  const maintenant = new Date();
   return lignes
     .map((ligne) => ({
       ...ligne,
@@ -82,6 +96,7 @@ export async function listerUtilisateurs(): Promise<UtilisateurListe[]> {
       nom: ligne.identifiant,
       pages: nettoyerPages(autorisations.filter((a) => a.utilisateurId === ligne.id).map((a) => a.page)),
       activite: activites.get(ligne.id) ?? ACTIVITE_VIDE,
+      estEnLigne: estEnLigne(dernieresActivites.get(ligne.id) ?? null, maintenant),
     }));
 }
 

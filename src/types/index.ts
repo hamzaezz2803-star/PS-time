@@ -1,4 +1,6 @@
 import type { StatutEnrolement } from "@/lib/metier/badgeuses/envoi-employes";
+import type { EtapeCircuit } from "@/lib/metier/circuits";
+import type { EtapeSuivie } from "@/lib/metier/demandes-conges";
 import type { Page } from "@/lib/metier/droits";
 import type { ActionHistorique, ModuleHistorique, ObjetHistorique } from "@/lib/metier/historique";
 
@@ -47,7 +49,7 @@ export type EtatFormulaire<Champ extends string = string> = {
   succes?: { message: string; idSelectionne: string | null };
 };
 
-export type EtatFormulaireDepartement = EtatFormulaire<"nom" | "parentId" | "siteId">;
+export type EtatFormulaireDepartement = EtatFormulaire<"code" | "nom" | "niveauId" | "parentId" | "responsableId" | "siteId">;
 export type EtatFormulairePoste = EtatFormulaire<"code" | "nom" | "ordre" | "parentId" | "siteId">;
 
 /** Ligne de l'historique (traçabilité) : qui a fait quoi, sur quel élément, dans quel module, et quand. */
@@ -68,7 +70,7 @@ export type EntreeHistorique = {
 export type Notification = {
   id: string;
   action: "creation" | "modification" | "suppression";
-  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "pointage_badgeuse" | "evenement" | "absence" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie";
+  objet: "site" | "departement" | "poste" | "employe" | "profil_horaire" | "rotation" | "groupe" | "affectation" | "regle_horaire" | "horaire_dynamique" | "pointage" | "pointage_distance" | "pointage_badgeuse" | "evenement" | "absence" | "demande_conge" | "droit_conge" | "compteur" | "utilisateur" | "mot_de_passe" | "apparence" | "entreprise" | "jour_ferie" | "niveau" | "circuit" | "remplacement" | "demande_a_signer" | "reponse_demande" | "remplacement_recu";
   libelle: string | null;
   lien: string | null;
   auteurId: string | null;
@@ -89,6 +91,8 @@ export type UtilisateurListe = {
   doitChangerMotDePasse: boolean;
   modifieLe: Date;
   pages: Page[];
+  /** A utilisé l'application dans les dernières minutes (`EN_LIGNE_MINUTES`). */
+  estEnLigne: boolean;
   /** Dernière connexion, dernière action et actions récentes (historique). */
   activite: { derniereConnexion: Date | null; derniereAction: Date | null; actionsPeriode: number };
 };
@@ -109,7 +113,29 @@ export type Departement = {
   nom: string;
   parentId: string | null;
   siteId: string | null;
+  code: string;
+  niveauId: string;
+  /** Utilisateur responsable de l'unité, ou null. */
+  responsableId: string | null;
+  estActif: boolean;
 };
+
+/** Compte qui peut être responsable d'une unité : administrateur ou super administrateur, jamais un employé. */
+export type ResponsablePossible = { id: string; nom: string; identifiant: string; estActif: boolean };
+
+/** Circuit de signature : unité et événement concernés (null : tous), et étapes dans l'ordre. */
+export type CircuitValidation = {
+  id: string;
+  departementId: string | null;
+  evenementId: string | null;
+  unite: string | null;
+  evenementCode: string | null;
+  evenementNom: string | null;
+  etapes: EtapeCircuit[];
+};
+
+/** Type de niveau de l'organisation (Organisme, Direction...) ; `nom` = son libellé. */
+export type Niveau = { id: string; nom: string; ordre: number; estActif: boolean; nombreUnites: number };
 
 /** Poste (fonction) : élément d'arbre avec un numéro unique et un ordre d'affichage. */
 export type Poste = {
@@ -235,7 +261,11 @@ export type ProfilHoraire = {
   /** Durée de la pause repas : minimum et maximum (null = non contrôlé). */
   repasMinimumMinutes: number | null;
   repasMaximumMinutes: number | null;
-  plages: { debut: number; fin: number; type: "interdite" | "neutralisee" | "variable" | "fixe" | "repas" | "retard_tolere" }[];
+  /** Fond du code dans le planning (`#rrggbb`), ou null : couleur par défaut. Absent quand non lu. */
+  couleurFond?: string | null;
+  /** Texte du code choisi dans Apparence, ou null : le plus lisible sur le fond. */
+  couleurTexte?: string | null;
+  plages: { debut: number; fin: number; type: "interdite" | "neutralisee" | "variable" | "extremite" | "fixe" | "repas" | "retard_tolere" }[];
 };
 
 export type Rotation = {
@@ -340,7 +370,7 @@ export type VersionCompteur = {
 };
 
 /** Un nombre, ou le message expliquant pourquoi il n'y en a pas. */
-export type NombreAffiche = { valeur: number | null; message: string | null };
+export type NombreAffiche = { valeur: number | null; message: string | null; /** Compteur non appliqué ce jour-là (jour d'application) : pas une erreur. */ estNonApplique?: boolean };
 
 /** Variation du jour (V) et cumul (C) d'un compteur, prêts à afficher ; `debutCumul` : premier jour du cumul. */
 export type ValeurAffichee = { idCompteur: string; variation: NombreAffiche; cumul: NombreAffiche; debutCumul: string | null };
@@ -362,6 +392,8 @@ export type DetailJour = {
   pointages: {
     id: string;
     horodatage: string;
+    /** Minute de la journée de service (au-delà de 1440 : le lendemain, service de nuit). */
+    minutesService: number;
     etat: string;
     /** « badgeuse », « manuel » ou « distance ». */
     source: string;
@@ -374,6 +406,8 @@ export type DetailJour = {
     aPhoto: boolean;
     statut: import("@/lib/metier/statut-pointage").StatutPointage;
   }[];
+  /** Service de nuit dont minuit est passé : entrée de la veille coupée à minuit (pointages automatiques). */
+  nuitEntamee: boolean;
   /** Absences et événements de l'employé ce jour-là. */
   evenements: EvenementDuJour[];
   compteurs: Compteur[];
@@ -410,8 +444,8 @@ export type Evenement = {
   estPrioritaireSurPointages: boolean;
   /** Vrai : l'événement peut recevoir des droits aux congés. */
   estSoumisDroits: boolean;
-  /** Vrai : événement religieux, saisi pour tous les employés en poste (Saisie des événements). */
-  estReligieux: boolean;
+  /** Texte libre qui explique l'événement, ou null. */
+  description: string | null;
   /** « Actif » : proposé dans les saisies (Absences et événements) ; « Non actif » sinon. */
   estVisiblePlanning: boolean;
   /** De 0 à 255 : entre deux événements le même jour, le plus grand l'emporte. */
@@ -423,6 +457,40 @@ export type Evenement = {
 export type UniteSaisieEvenement = "journee" | "demi_journee" | "heures";
 
 /** Ligne de la liste « Absences et événements » : un événement attribué à un employé. */
+/** Demande de congé, avec les décisions déjà prises (niveaux 1 à 3). */
+export type DemandeConge = {
+  id: string;
+  employeId: string;
+  prenom: string;
+  nom: string;
+  matricule: string;
+  evenementCode: string;
+  evenementNom: string;
+  debut: string;
+  fin: string;
+  remarque: string | null;
+  statut: "en_attente" | "validee" | "refusee";
+  /** Rang de l'étape en cours (en attente), ou celui de la dernière décision. */
+  niveau: number;
+  creeParNom: string | null;
+  creeLe: Date;
+  etapes: EtapeDemande[];
+};
+
+/** Étape de signature d'une demande. `nom` : qui a signé ou doit signer (null : la RH, ou étape passée). */
+export type EtapeDemande = {
+  ordre: number;
+  signataire: EtapeCircuit["signataire"];
+  etat: EtapeSuivie["etat"];
+  nom: string | null;
+  /** Titulaire remplacé par le signataire. */
+  pour: string | null;
+  motif: string | null;
+};
+
+/** Remplacement en cours ou à venir : qui signe à la place du compte connecté, et quand. */
+export type Remplacement = { id: string; nom: string; debut: string; fin: string };
+
 export type AbsenceListe = {
   id: string;
   employeId: string;
@@ -440,6 +508,7 @@ export type AbsenceListe = {
   /** Vides : journées entières. */
   debutMinutes: number | null;
   finMinutes: number | null;
+  estDemiJournee: boolean;
   remarque: string | null;
   saisiPar: string | null;
   /** Affecté depuis le Planning : retiré là-bas, jamais modifié ici. */
@@ -448,6 +517,15 @@ export type AbsenceListe = {
 
 /** Événement d'un employé sur une journée (Détail jour). */
 /** Événement proposé dans la barre du Planning (super administrateur) pour justifier une journée. */
+/** Profil horaire proposé dans la carte du Planning, à poser sur une journée. */
+export type ProfilPlanningBarre = {
+  id: string;
+  code: string;
+  nom: string;
+  estRepos: boolean;
+  teinte: import("@/lib/metier/couleurs-planning").TeinteCase;
+};
+
 export type EvenementPlanningBarre = {
   id: string;
   code: string;
@@ -458,6 +536,9 @@ export type EvenementPlanningBarre = {
 };
 
 export type EvenementDuJour = {
+  /** Saisie (evenements_employes), pour la corriger depuis le Détail jour. */
+  id: string;
+  evenementId: string;
   code: string;
   nom: string;
   type: "absence" | "presence";
@@ -466,18 +547,27 @@ export type EvenementDuJour = {
   effet: import("@/lib/constantes").EffetEvenement;
   /** Affecté à cette journée depuis le Planning par le super administrateur (l'emporte sur tout, sauf un repos). */
   estJustification: boolean;
-  /** Journée entière : retenu ce jour-là (priorité, pointages) ou non validé ; null pour une saisie en heures. */
+  /** Journée entière : retenu ce jour-là (priorité, pointages) ou non validé ; null pour une saisie en heures ou en demi-journée. */
   estValide: boolean | null;
   debut: string;
   fin: string;
   debutMinutes: number | null;
   finMinutes: number | null;
+  estDemiJournee: boolean;
   remarque: string | null;
 };
 
 /** Événement proposé dans la saisie des absences (affiché dans le planning). */
-/** `estReligieux` : saisi pour tous les employés en poste. */
-export type EvenementSaisissable = { id: string; code: string; nom: string; estSaisiEnHeures: boolean; estReligieux: boolean };
+export type EvenementSaisissable = {
+  id: string;
+  code: string;
+  nom: string;
+  /** Seul un événement « Heures » se saisit en heures ; journée et demi-journée sont toujours possibles. */
+  estSaisiEnHeures: boolean;
+  estDemiJourneeParDefaut: boolean;
+  /** Nombre d'heures proposé (événement « Heures »), en minutes. */
+  dureeMinutes: number | null;
+};
 
 /** Absence qui consomme un droit aux congés : jours pris (passés) et prévus (à venir). */
 export type AbsenceDuDroit = { id: string; debut: string; fin: string; pris: number; prevus: number; remarque: string | null };
@@ -529,6 +619,11 @@ export type BadgeuseConnue = {
   id: string;
   numeroSerie: string;
   modele: string | null;
+  /** Fiche saisie par le super administrateur ; zone = département. */
+  code: string | null;
+  libelle: string | null;
+  departementId: string | null;
+  zone: string | null;
   version: string | null;
   adresse: string;
   estAutorisee: boolean;
@@ -537,6 +632,8 @@ export type BadgeuseConnue = {
   dernierPassageLe: string | null;
   badgeInconnu: string | null;
   badgeInconnuLe: string | null;
+  /** Dernier passage refusé : employé non autorisé sur cette badgeuse. */
+  refus: { employe: string; le: string } | null;
   /** Personnes et empreintes en mémoire, null tant que la badgeuse n'a pas été lue. */
   nombrePersonnes: number | null;
   nombreEmpreintes: number | null;
@@ -548,6 +645,18 @@ export type BadgeuseConnue = {
   /** Envoi des employés, null si aucun n'a été demandé. */
   envoi: EnvoiEmployes | null;
 };
+
+/** Règle ciblée telle qu'affichée : pour qui et de quand à quand (`nom` sert à la recherche et aux fenêtres). */
+type RegleCibleeListe = { id: string; nom: string; typeCible: import("@/lib/metier/ciblage").TypeCible; cible: string; dateDebut: string; dateFin: string | null };
+
+/** À qui et quels jours un compteur s'applique. */
+export type AffectationCompteur = RegleCibleeListe & { compteur: string; nomCourt: number; jours: number[] };
+
+/** Qui peut pointer sur une badgeuse. */
+export type AutorisationBadgeuse = RegleCibleeListe & { badgeuse: string };
+
+/** Badgeuse proposée dans la page Autorisations. */
+export type BadgeuseChoisissable = { id: string; nom: string; detail: string };
 
 /** Avancement de l'envoi des employés à une badgeuse. */
 export type EnvoiEmployes = { total: number; reussis: number; enCours: number; echecs: string[] };

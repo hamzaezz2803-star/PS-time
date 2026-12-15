@@ -53,7 +53,21 @@ describe("variables d'une journée", () => {
     const valeurs = variablesDuJour(jour("2026-11-16", [h(8, 12), h(12), h(14), h(17, 50)]));
     assert.deepEqual(valeurs, {
       DUREE_PREVUE_MIN: 480,
-      DUREE_TRAVAILLEE_MIN: 578,
+      DUREE_TRAVAILLEE_MIN: 458,
+      DUREE_VALIDEE_MIN: 458,
+      DUREE_TOTALE_MIN: 458,
+      DEBIT_CREDIT_MIN: -22,
+      DEBUT_PREVU_MIN: 480,
+      FIN_PREVUE_MIN: 1080,
+      ARRIVEE_MIN: 492,
+      DEPART_MIN: 1070,
+      DUREE_PAUSE_MIN: 120,
+      JOUR_SEMAINE: 1,
+      JOUR_MOIS: 16,
+      MOIS: 11,
+      NUMERO_SEMAINE: 47,
+      JOUR_REPOS: 0,
+      JOUR_FERIE: 0,
       RETARD_MIN: 12,
       AVANCE_MIN: 0,
       DEPART_ANTICIPE_MIN: 10,
@@ -99,7 +113,7 @@ describe("variables d'une journée", () => {
   it("considère présent aux heures prévues un profil non badgé", () => {
     const valeurs = variablesDuJour(jour("2026-11-16", [], { ...JOURNEE, estBadge: false }));
     assert.equal(valeurs.PRESENT, 1);
-    assert.equal(valeurs.DUREE_TRAVAILLEE_MIN, 600);
+    assert.equal(valeurs.DUREE_TRAVAILLEE_MIN, 480);
     assert.equal(valeurs.RETARD_MIN, 0);
     assert.equal(valeurs.NB_POINTAGES, 0);
   });
@@ -169,6 +183,12 @@ describe("variation et cumul", () => {
     assert.equal(valeur(premier.valeurs[0].cumul), "sans_donnee");
   });
 
+  it("un jour où le compteur ne s'applique pas n'est ni calculé ni cumulé", () => {
+    const contexte = { codes: { evenements: [], droits: [] }, estApplique: (id: string, date: string) => id === "RETARD" && date !== "2026-11-17" };
+    const resultat = calculerJours([compteur("RETARD", "RETARD_MIN")], jours, "2026-11-16", new Map(), contexte);
+    assert.deepEqual(resultat.map((j) => [valeur(j.valeurs[0].variation), valeur(j.valeurs[0].cumul)]), [[10, 10], ["non_applique", 10], [60, 70]]);
+  });
+
   it("part du droit aux congés sur sa période", () => {
     const contexte = {
       codes: { evenements: ["CP"], droits: ["CP"] },
@@ -187,7 +207,7 @@ describe("variation et cumul", () => {
   });
 
   it("donne le débit / crédit de la veille", () => {
-    // Lundi : 590 travaillées pour 480 prévues (+110) ; mardi : 520 (+40).
+    // Lundi : arrivée 08:10, sans plages 590 validées pour 480 prévues (+110) ; mardi : 520 (+40).
     const resultat = calculerJours([compteur("VEILLE", "DEBIT_CREDIT_VEILLE_MIN")], jours, "2026-11-17");
     assert.deepEqual(resultat.map((j) => valeur(j.valeurs[0].variation)), [110, 40]);
   });

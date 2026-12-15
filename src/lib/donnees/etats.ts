@@ -28,6 +28,8 @@ export type TableauEtat = { lignes: string[][]; estTronque: boolean };
 
 const { valeurs } = TEXTES_ETATS;
 const duree = (minutes: number | null) => (minutes === null ? "" : formaterDuree(minutes));
+/** Nombre de jours lisible : « 2 », « 0,5 ». */
+const nombreJours = (jours: number) => String(jours).replace(".", ",");
 const heure = (minutes: number | null) => (minutes === null ? "" : heureLisible(minutes));
 const nombre = (valeur: number) => String(valeur).replace(".", ",");
 const limiter = (lignes: string[][]): TableauEtat => ({ lignes: lignes.slice(0, RAPPORT_LIGNES_MAX), estTronque: lignes.length > RAPPORT_LIGNES_MAX });
@@ -93,6 +95,7 @@ async function etatEvenements(recherche: RechercheEtat): Promise<TableauEtat> {
         fin: evenementsEmployes.dateFin,
         debutMinutes: evenementsEmployes.debutMinutes,
         finMinutes: evenementsEmployes.finMinutes,
+        estDemiJournee: evenementsEmployes.estDemiJournee,
         remarque: evenementsEmployes.remarque,
       })
       .from(evenementsEmployes)
@@ -107,7 +110,7 @@ async function etatEvenements(recherche: RechercheEtat): Promise<TableauEtat> {
   const lignes = saisies.flatMap((saisie) => {
     const employe = parId.get(saisie.employeId);
     if (!employe) return [];
-    const jours = saisie.debutMinutes === null ? joursDeLaSaisie(employe, saisie) : null;
+    const jours = saisie.debutMinutes === null || saisie.estDemiJournee ? joursDeLaSaisie(employe, saisie) : null;
     const effet = lireEffet(saisie.effet);
     return [[
       employe.matricule,
@@ -117,10 +120,10 @@ async function etatEvenements(recherche: RechercheEtat): Promise<TableauEtat> {
       saisie.nom,
       EFFETS_LISIBLES[effet],
       decrirePeriode(saisie),
-      jours ? String(jours.prevus) : valeurs.enHeures,
-      jours ? String(jours.valides) : "",
+      jours ? nombreJours(jours.prevus) : valeurs.enHeures,
+      jours ? nombreJours(jours.valides) : "",
       // Variable JOURS_NON_PAYES des compteurs : les jours validés d'un événement « Absence non payée ».
-      jours ? String(effet === "absence_non_payee" ? jours.valides : 0) : "",
+      jours ? nombreJours(effet === "absence_non_payee" ? jours.valides : 0) : "",
       saisie.remarque ?? "",
     ]];
   });

@@ -8,20 +8,21 @@ import { FenetreModale } from "@/components/ui/fenetre-modale";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { MessageSucces } from "@/components/ui/message-succes";
 import { ACTUALISATION_BADGEUSES_MS, ACTUALISATION_ENVOI_BADGEUSE_MS } from "@/lib/constantes";
+import type { ElementArbre } from "@/lib/metier/arbre";
 import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import type { BadgeuseConnue, EtatFormulaire } from "@/types";
 import { BarreBadgeuses, type ActionBadgeuses } from "./barre-badgeuses";
-import { FormulaireAdresseIp } from "./formulaire-adresse-ip";
+import { FormulaireBadgeuse } from "./formulaire-badgeuse";
 import { LigneBadgeuse, quand } from "./ligne-badgeuse";
 import { SuppressionBadgeuses } from "./suppression-badgeuses";
 
 const { connues: textes, messages } = TEXTES_APPAREILS;
 const ALIGNES_A_DROITE: readonly string[] = ["personnes", "empreintes", "badges"];
 
-type Fenetre = { type: "adresse"; badgeuse: BadgeuseConnue } | { type: "suppression"; ids: string[] };
+type Fenetre = { type: "fiche"; badgeuse: BadgeuseConnue } | { type: "suppression"; ids: string[] };
 
 /** Badgeuses qui appellent le serveur (ADMS) : une ligne chacune, actions sur la sélection. */
-export function TableauBadgeuses({ badgeuses }: { badgeuses: readonly BadgeuseConnue[] }) {
+export function TableauBadgeuses({ badgeuses, departements }: { badgeuses: readonly BadgeuseConnue[]; departements: ElementArbre[] }) {
   const [choisies, setChoisies] = useState<ReadonlySet<string>>(new Set());
   const [fenetre, setFenetre] = useState<Fenetre | null>(null);
   const [retour, setRetour] = useState<EtatFormulaire>({});
@@ -79,7 +80,7 @@ export function TableauBadgeuses({ badgeuses }: { badgeuses: readonly BadgeuseCo
                 <CaseLigne libelle={textes.toutChoisir} estCochee={toutes} surChangement={() => setChoisies(toutes ? new Set() : new Set(badgeuses.map(({ id }) => id)))} />
               </th>
               {Object.entries(textes.colonnes).map(([cle, titre]) => (
-                <th key={cle} scope="col" className={`whitespace-nowrap px-2.5 py-2.5 font-semibold ${ALIGNES_A_DROITE.includes(cle) ? "text-end" : "text-start"} ${cle === "actions" ? "md:sticky md:end-0 bg-fond" : ""}`}>
+                <th key={cle} scope="col" className={`whitespace-nowrap px-2 py-2.5 font-semibold ${ALIGNES_A_DROITE.includes(cle) ? "text-end" : "text-start"} ${cle === "actions" ? "md:sticky md:end-0 bg-fond" : ""}`}>
                   {cle === "actions" ? <span className="sr-only">{titre}</span> : titre}
                 </th>
               ))}
@@ -92,7 +93,7 @@ export function TableauBadgeuses({ badgeuses }: { badgeuses: readonly BadgeuseCo
                 badgeuse={badgeuse}
                 caseACocher={(nom) => <CaseLigne libelle={textes.choisir(nom)} estCochee={choisies.has(badgeuse.id)} surChangement={() => basculer(badgeuse.id)} />}
                 estChoisie={choisies.has(badgeuse.id)}
-                onModifier={() => setFenetre({ type: "adresse", badgeuse })}
+                onModifier={() => setFenetre({ type: "fiche", badgeuse })}
                 onSupprimer={() => setFenetre({ type: "suppression", ids: [badgeuse.id] })}
               />
             ))}
@@ -104,10 +105,10 @@ export function TableauBadgeuses({ badgeuses }: { badgeuses: readonly BadgeuseCo
       <FenetreModale
         ouverte={fenetre !== null}
         onFermer={() => setFenetre(null)}
-        titre={fenetre?.type === "suppression" ? textes.suppression.titre : textes.adresse.titre}
+        titre={fenetre?.type === "suppression" ? textes.suppression.titre : textes.fiche.titre}
         libelleFermer={textes.fermer}
       >
-        {fenetre?.type === "adresse" && <FormulaireAdresseIp badgeuse={fenetre.badgeuse} onTermine={terminer} onAnnuler={() => setFenetre(null)} />}
+        {fenetre?.type === "fiche" && <FormulaireBadgeuse badgeuse={fenetre.badgeuse} departements={departements} onTermine={terminer} onAnnuler={() => setFenetre(null)} />}
         {fenetre?.type === "suppression" && <SuppressionBadgeuses ids={fenetre.ids} onTermine={terminer} onAnnuler={() => setFenetre(null)} />}
       </FenetreModale>
     </section>
@@ -152,9 +153,10 @@ function CaseLigne({ libelle, estCochee, surChangement }: { libelle: string; est
   );
 }
 
-/** Badges inconnus et employés non envoyés, sous le tableau. */
+/** Badges inconnus, employés non autorisés et employés non envoyés, sous le tableau. */
 function Alertes({ badgeuses }: { badgeuses: readonly BadgeuseConnue[] }) {
-  const alertes = badgeuses.flatMap(({ id, badgeInconnu, badgeInconnuLe, envoi }) => [
+  const alertes = badgeuses.flatMap(({ id, badgeInconnu, badgeInconnuLe, refus, envoi }) => [
+    ...(refus ? [{ cle: `${id} refus`, texte: textes.refus(refus.employe, quand(refus.le)) }] : []),
     ...(badgeInconnu && badgeInconnuLe ? [{ cle: `${id} badge`, texte: textes.badgeInconnu(badgeInconnu, quand(badgeInconnuLe)) }] : []),
     ...(envoi && envoi.echecs.length > 0 ? [{ cle: `${id} envoi`, texte: textes.envoi.echecs(envoi.echecs) }] : []),
   ]);

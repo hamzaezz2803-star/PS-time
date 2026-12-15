@@ -57,7 +57,8 @@ describe("resumerJour", () => {
     const resume = resumerJour({ jour: JOUR, horaire: HORAIRE, pointages: [483, 1020] }, [mission]);
     assert.equal(resume.evenement?.code, "MIS");
     assert.equal(resume.retardMinutes, null);
-    assert.equal(resume.travailleMinutes, 537);
+    // La journée de mission vaut sa durée prévue.
+    assert.equal(resume.travailleMinutes, 480);
   });
 
   // Bug : un samedi matin non badgé pendant un congé de paternité donnait « 08:00 à 12:00, 4 h » et « Absence justifiée ».

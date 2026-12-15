@@ -10,6 +10,10 @@
 BEGIN;
 
 -- 1. Retrait des données de test précédentes (enfants avant parents).
+-- Comptes de démonstration (connexions, droits, remplacements et notifications personnelles partent avec eux). Jamais un super administrateur.
+DELETE FROM utilisateurs WHERE id::text LIKE '00000000-0000-4000-8000-%' AND NOT est_super_admin;
+-- Circuits de test, et ceux saisis dans l'application pour un événement ou une unité de test.
+DELETE FROM circuits_validation WHERE id::text LIKE '00000000-0000-4000-8000-%' OR evenement_id::text LIKE '00000000-0000-4000-8000-%' OR departement_id::text LIKE '00000000-0000-4000-8000-%';
 -- Compteurs de test et leurs versions (avant les comptes et profils).
 DELETE FROM compteurs_versions WHERE compteur_id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM compteurs WHERE id::text LIKE '00000000-0000-4000-8000-%';
@@ -17,6 +21,8 @@ DELETE FROM compteurs WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM evenements_employes WHERE id::text LIKE '00000000-0000-4000-8000-%' OR employe_id::text LIKE '00000000-0000-4000-8000-%' OR evenement_id::text LIKE '00000000-0000-4000-8000-%';
 -- Droits aux congés de test, et ceux saisis dans l'application pour un employé ou un événement de test.
 DELETE FROM droits_conges WHERE id::text LIKE '00000000-0000-4000-8000-%' OR employe_id::text LIKE '00000000-0000-4000-8000-%' OR evenement_id::text LIKE '00000000-0000-4000-8000-%';
+-- Demandes de congé saisies dans l'application sur un employé ou un événement de test.
+DELETE FROM demandes_conges WHERE employe_id::text LIKE '00000000-0000-4000-8000-%' OR evenement_id::text LIKE '00000000-0000-4000-8000-%';
 -- Événements de test.
 DELETE FROM evenements WHERE id::text LIKE '00000000-0000-4000-8000-%';
 -- Règles d'horaire dynamique de test, et celles saisies dans l'application sur un profil de test.
@@ -38,16 +44,16 @@ INSERT INTO sites (id, nom, adresse) VALUES
   ('00000000-0000-4000-8000-000000000901', 'Siège', '1 rue Fictive, Casablanca'),
   ('00000000-0000-4000-8000-000000000902', 'Usine', 'Zone industrielle fictive, Kénitra');
 
--- 2. Départements (arbre).
-INSERT INTO departements (id, nom, parent_id) VALUES
-  ('00000000-0000-4000-8000-000000000101', 'Direction', NULL),
-  ('00000000-0000-4000-8000-000000000102', 'Production', NULL),
-  ('00000000-0000-4000-8000-000000000103', 'Atelier A', '00000000-0000-4000-8000-000000000102'),
-  ('00000000-0000-4000-8000-000000000104', 'Atelier B', '00000000-0000-4000-8000-000000000102'),
-  ('00000000-0000-4000-8000-000000000105', 'Logistique', NULL),
-  ('00000000-0000-4000-8000-000000000106', 'Administration', NULL),
-  ('00000000-0000-4000-8000-000000000107', 'Ressources humaines', '00000000-0000-4000-8000-000000000106'),
-  ('00000000-0000-4000-8000-000000000108', 'Comptabilité', '00000000-0000-4000-8000-000000000106');
+-- 2. Unités (arbre, table departements) : directions (niveau 2) et départements (niveau 3), types de niveaux de la migration 0038.
+INSERT INTO departements (id, code, nom, niveau_id, parent_id) VALUES
+  ('00000000-0000-4000-8000-000000000101', 'TEST-1', 'Direction', (SELECT id FROM niveaux WHERE ordre = 2), NULL),
+  ('00000000-0000-4000-8000-000000000102', 'TEST-2', 'Production', (SELECT id FROM niveaux WHERE ordre = 2), NULL),
+  ('00000000-0000-4000-8000-000000000103', 'TEST-3', 'Atelier A', (SELECT id FROM niveaux WHERE ordre = 3), '00000000-0000-4000-8000-000000000102'),
+  ('00000000-0000-4000-8000-000000000104', 'TEST-4', 'Atelier B', (SELECT id FROM niveaux WHERE ordre = 3), '00000000-0000-4000-8000-000000000102'),
+  ('00000000-0000-4000-8000-000000000105', 'TEST-5', 'Logistique', (SELECT id FROM niveaux WHERE ordre = 2), NULL),
+  ('00000000-0000-4000-8000-000000000106', 'TEST-6', 'Administration', (SELECT id FROM niveaux WHERE ordre = 2), NULL),
+  ('00000000-0000-4000-8000-000000000107', 'TEST-7', 'Ressources humaines', (SELECT id FROM niveaux WHERE ordre = 3), '00000000-0000-4000-8000-000000000106'),
+  ('00000000-0000-4000-8000-000000000108', 'TEST-8', 'Comptabilité', (SELECT id FROM niveaux WHERE ordre = 3), '00000000-0000-4000-8000-000000000106');
 
 -- 3. Postes (arbre).
 INSERT INTO postes (id, code, nom, ordre, parent_id) VALUES
@@ -71,31 +77,31 @@ INSERT INTO profils_horaires (id, code, nom, type, est_badge, repas_minimum_minu
 INSERT INTO plages_profils (id, profil_id, debut_minutes, fin_minutes, type) VALUES
   -- J8 : 00-07 interdite, 07-08 variable, 08-12 fixe, 12-14 repas, 14-18 fixe, 18-19 variable, 19-24 interdite.
   ('00000000-0000-4000-8000-000000001401', '00000000-0000-4000-8000-000000000401', 0, 420, 'interdite'),
-  ('00000000-0000-4000-8000-000000001402', '00000000-0000-4000-8000-000000000401', 420, 480, 'variable'),
+  ('00000000-0000-4000-8000-000000001402', '00000000-0000-4000-8000-000000000401', 420, 480, 'extremite'),
   ('00000000-0000-4000-8000-000000001403', '00000000-0000-4000-8000-000000000401', 480, 720, 'fixe'),
   ('00000000-0000-4000-8000-000000001404', '00000000-0000-4000-8000-000000000401', 720, 840, 'repas'),
   ('00000000-0000-4000-8000-000000001405', '00000000-0000-4000-8000-000000000401', 840, 1080, 'fixe'),
-  ('00000000-0000-4000-8000-000000001406', '00000000-0000-4000-8000-000000000401', 1080, 1140, 'variable'),
+  ('00000000-0000-4000-8000-000000001406', '00000000-0000-4000-8000-000000000401', 1080, 1140, 'extremite'),
   ('00000000-0000-4000-8000-000000001407', '00000000-0000-4000-8000-000000000401', 1140, 1440, 'interdite'),
   -- MAT : 05:30-06:00 variable, 06:00-10:00 fixe, 10:00-10:30 repas, 10:30-14:00 fixe, 14:00-14:30 variable.
   ('00000000-0000-4000-8000-000000001411', '00000000-0000-4000-8000-000000000402', 0, 330, 'interdite'),
-  ('00000000-0000-4000-8000-000000001412', '00000000-0000-4000-8000-000000000402', 330, 360, 'variable'),
+  ('00000000-0000-4000-8000-000000001412', '00000000-0000-4000-8000-000000000402', 330, 360, 'extremite'),
   ('00000000-0000-4000-8000-000000001413', '00000000-0000-4000-8000-000000000402', 360, 600, 'fixe'),
   ('00000000-0000-4000-8000-000000001414', '00000000-0000-4000-8000-000000000402', 600, 630, 'repas'),
   ('00000000-0000-4000-8000-000000001415', '00000000-0000-4000-8000-000000000402', 630, 840, 'fixe'),
-  ('00000000-0000-4000-8000-000000001416', '00000000-0000-4000-8000-000000000402', 840, 870, 'variable'),
+  ('00000000-0000-4000-8000-000000001416', '00000000-0000-4000-8000-000000000402', 840, 870, 'extremite'),
   ('00000000-0000-4000-8000-000000001417', '00000000-0000-4000-8000-000000000402', 870, 1440, 'interdite'),
   -- APM : 13:30-14:00 variable, 14:00-18:00 fixe, 18:00-18:30 repas, 18:30-22:00 fixe, 22:00-22:30 variable.
   ('00000000-0000-4000-8000-000000001421', '00000000-0000-4000-8000-000000000403', 0, 810, 'interdite'),
-  ('00000000-0000-4000-8000-000000001422', '00000000-0000-4000-8000-000000000403', 810, 840, 'variable'),
+  ('00000000-0000-4000-8000-000000001422', '00000000-0000-4000-8000-000000000403', 810, 840, 'extremite'),
   ('00000000-0000-4000-8000-000000001423', '00000000-0000-4000-8000-000000000403', 840, 1080, 'fixe'),
   ('00000000-0000-4000-8000-000000001424', '00000000-0000-4000-8000-000000000403', 1080, 1110, 'repas'),
   ('00000000-0000-4000-8000-000000001425', '00000000-0000-4000-8000-000000000403', 1110, 1320, 'fixe'),
-  ('00000000-0000-4000-8000-000000001426', '00000000-0000-4000-8000-000000000403', 1320, 1350, 'variable'),
+  ('00000000-0000-4000-8000-000000001426', '00000000-0000-4000-8000-000000000403', 1320, 1350, 'extremite'),
   ('00000000-0000-4000-8000-000000001427', '00000000-0000-4000-8000-000000000403', 1350, 1440, 'interdite'),
   -- BUR : 07:30-08:25 variable, 08:25-08:30 retard toléré, 08:30-12:30 fixe, 12:30-13:30 repas, 13:30-17:30 fixe, 17:30-19:00 neutralisée.
   ('00000000-0000-4000-8000-000000001431', '00000000-0000-4000-8000-000000000404', 0, 450, 'interdite'),
-  ('00000000-0000-4000-8000-000000001432', '00000000-0000-4000-8000-000000000404', 450, 505, 'variable'),
+  ('00000000-0000-4000-8000-000000001432', '00000000-0000-4000-8000-000000000404', 450, 505, 'extremite'),
   ('00000000-0000-4000-8000-000000001433', '00000000-0000-4000-8000-000000000404', 505, 510, 'retard_tolere'),
   ('00000000-0000-4000-8000-000000001434', '00000000-0000-4000-8000-000000000404', 510, 750, 'fixe'),
   ('00000000-0000-4000-8000-000000001435', '00000000-0000-4000-8000-000000000404', 750, 810, 'repas'),
@@ -518,9 +524,9 @@ INSERT INTO profils_horaires (id, code, nom, type, est_badge, repas_minimum_minu
 INSERT INTO plages_profils (id, profil_id, debut_minutes, fin_minutes, type) VALUES
   -- 00-20 neutralisée, 20-22 variable, 22:00-06:00 (+1) fixe (8 h), 06-07 (+1) variable, 07-12 (+1) neutralisée.
   ('00000000-0000-4000-8000-000000001451', '00000000-0000-4000-8000-000000000407', 0, 1200, 'neutralisee'),
-  ('00000000-0000-4000-8000-000000001452', '00000000-0000-4000-8000-000000000407', 1200, 1320, 'variable'),
+  ('00000000-0000-4000-8000-000000001452', '00000000-0000-4000-8000-000000000407', 1200, 1320, 'extremite'),
   ('00000000-0000-4000-8000-000000001453', '00000000-0000-4000-8000-000000000407', 1320, 1800, 'fixe'),
-  ('00000000-0000-4000-8000-000000001454', '00000000-0000-4000-8000-000000000407', 1800, 1860, 'variable'),
+  ('00000000-0000-4000-8000-000000001454', '00000000-0000-4000-8000-000000000407', 1800, 1860, 'extremite'),
   ('00000000-0000-4000-8000-000000001455', '00000000-0000-4000-8000-000000000407', 1860, 2160, 'neutralisee');
 INSERT INTO rotations (id, nom, type, nombre_jours) VALUES
   ('00000000-0000-4000-8000-000000000505', 'Nuit du lundi au vendredi', 'hebdomadaire', 7);
@@ -563,5 +569,130 @@ FROM (
 ) t
 WHERE t.minutes IS NOT NULL
   AND (t.jour + make_interval(mins => t.minutes - CASE WHEN extract(month FROM t.jour) BETWEEN 4 AND 10 THEN 60 ELSE 0 END)) AT TIME ZONE 'UTC' <= now();
+
+-- 18. Organisation de démonstration : OCP (organisme) > DOSI (direction) > Service Réseau et Service
+-- Applications, avec leurs employés (T019 à T026). Leurs responsables sont les comptes de la partie 19.
+-- Sans horaire ni pointage : ils ne changent pas les statistiques de présence.
+INSERT INTO departements (id, code, nom, niveau_id, parent_id) VALUES
+  ('00000000-0000-4000-8000-000000000111', 'OCP', 'OCP', (SELECT id FROM niveaux WHERE ordre = 1), NULL),
+  ('00000000-0000-4000-8000-000000000112', 'DOSI', 'DOSI', (SELECT id FROM niveaux WHERE ordre = 2), '00000000-0000-4000-8000-000000000111'),
+  ('00000000-0000-4000-8000-000000000113', 'DOSI-RES', 'Service Réseau', (SELECT id FROM niveaux WHERE ordre = 4), '00000000-0000-4000-8000-000000000112'),
+  ('00000000-0000-4000-8000-000000000114', 'DOSI-APP', 'Service Applications', (SELECT id FROM niveaux WHERE ordre = 4), '00000000-0000-4000-8000-000000000112');
+INSERT INTO employes (id, matricule, numero_badge, prenom, nom, departement_id, genre, type_emploi, date_embauche, date_debut_emploi) VALUES
+  ('00000000-0000-4000-8000-000000000319', 'T019', 'B1019', 'Amina', 'Filali', '00000000-0000-4000-8000-000000000111', 'femme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000320', 'T020', 'B1020', 'Khalid', 'Raji', '00000000-0000-4000-8000-000000000112', 'homme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000321', 'T021', 'B1021', 'Samira', 'Haddad', '00000000-0000-4000-8000-000000000113', 'femme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000322', 'T022', 'B1022', 'Younes', 'Sabri', '00000000-0000-4000-8000-000000000114', 'homme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000323', 'T023', 'B1023', 'Reda', 'Mernissi', '00000000-0000-4000-8000-000000000113', 'homme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000324', 'T024', 'B1024', 'Ghita', 'Lamrani', '00000000-0000-4000-8000-000000000113', 'femme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000325', 'T025', 'B1025', 'Ilyas', 'Bennis', '00000000-0000-4000-8000-000000000114', 'homme', 'cdi', '2024-01-08', '2024-01-08'),
+  ('00000000-0000-4000-8000-000000000326', 'T026', 'B1026', 'Meryem', 'Cherkaoui', '00000000-0000-4000-8000-000000000114', 'femme', 'cdi', '2024-01-08', '2024-01-08');
+
+-- 19. Comptes de démonstration et circuit de signature, pour comprendre les demandes de congé.
+-- Identifiants : salma (N+1 du Service Réseau), omar (N+2, DOSI), nadia (RH), rim (N+1 du Service Applications) ;
+-- employés : t001, t023, t024, t025. Mot de passe de tous, pour les essais seulement : Demonstration-2026
+-- Les comptes d'administration créés dans l'application ne sont jamais modifiés ni supprimés ; le compte d'un employé de test est recréé avec lui.
+INSERT INTO utilisateurs (id, identifiant, email, nom, doit_changer_mot_de_passe) VALUES
+  ('00000000-0000-4000-8000-00000000a001', 'salma', 'salma@utilisateurs.ps-time.invalid', 'Salma (chef Réseau)', false),
+  ('00000000-0000-4000-8000-00000000a002', 'omar', 'omar@utilisateurs.ps-time.invalid', 'Omar (directeur DOSI)', false),
+  ('00000000-0000-4000-8000-00000000a003', 'nadia', 'nadia@utilisateurs.ps-time.invalid', 'Nadia (RH)', false),
+  ('00000000-0000-4000-8000-00000000a004', 'rim', 'rim@utilisateurs.ps-time.invalid', 'Rim (chef Applications)', false);
+UPDATE employes SET pointage_distance = true, appareils_distance = 'pc,tablette,telephone'
+  WHERE id IN ('00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000000323', '00000000-0000-4000-8000-000000000324', '00000000-0000-4000-8000-000000000325');
+INSERT INTO utilisateurs (id, identifiant, email, nom, doit_changer_mot_de_passe, employe_id) VALUES
+  ('00000000-0000-4000-8000-00000000a011', 't001', 't001@utilisateurs.ps-time.invalid', 'Karim Benali', false, '00000000-0000-4000-8000-000000000301'),
+  ('00000000-0000-4000-8000-00000000a012', 't023', 't023@utilisateurs.ps-time.invalid', 'Reda Mernissi', false, '00000000-0000-4000-8000-000000000323'),
+  ('00000000-0000-4000-8000-00000000a014', 't024', 't024@utilisateurs.ps-time.invalid', 'Ghita Lamrani', false, '00000000-0000-4000-8000-000000000324'),
+  ('00000000-0000-4000-8000-00000000a013', 't025', 't025@utilisateurs.ps-time.invalid', 'Ilyas Bennis', false, '00000000-0000-4000-8000-000000000325');
+INSERT INTO comptes (id, utilisateur_id, fournisseur_id, compte_id, mot_de_passe)
+SELECT gen_random_uuid(), id, 'credential', id, 'fc0c9bc33bd439ff1b2eff2b18e26af4:2276c80171c235ff24a084fdd8039e19d485bcd5f4cdf629b15e90351aae875cb4d4b8ffce48cef5acdcd11d48c0cdfd0e1f11030b350852349d0ed302827c19'
+FROM utilisateurs WHERE id::text LIKE '00000000-0000-4000-8000-%';
+-- Salma, Omar et Rim n'ont aucune page : être responsable suffit pour signer. Nadia a le droit « Validation RH ».
+INSERT INTO autorisations_pages (utilisateur_id, page) VALUES
+  ('00000000-0000-4000-8000-00000000a003', 'validation_rh'), ('00000000-0000-4000-8000-00000000a003', 'demandes_conges'), ('00000000-0000-4000-8000-00000000a003', 'droits_conges'), ('00000000-0000-4000-8000-00000000a003', 'planning');
+
+-- Responsables des unités : le N+1 et le N+2 de chaque employé en découlent.
+UPDATE departements SET responsable_id = '00000000-0000-4000-8000-00000000a002' WHERE id = '00000000-0000-4000-8000-000000000112';
+UPDATE departements SET responsable_id = '00000000-0000-4000-8000-00000000a001' WHERE id = '00000000-0000-4000-8000-000000000113';
+UPDATE departements SET responsable_id = '00000000-0000-4000-8000-00000000a004' WHERE id = '00000000-0000-4000-8000-000000000114';
+
+-- Circuit court pour la maladie (toutes les unités) : la RH seule. Le circuit par défaut (N+1, N+2, RH) reste pour le reste.
+INSERT INTO circuits_validation (id, departement_id, evenement_id) VALUES ('00000000-0000-4000-8000-00000000ac01', NULL, '00000000-0000-4000-8000-000000001803');
+INSERT INTO etapes_circuits (circuit_id, ordre, signataire, est_obligatoire) VALUES ('00000000-0000-4000-8000-00000000ac01', 1, 'rh', true);
+
+-- Rim est absente depuis hier et pour une semaine : Salma signe à sa place.
+INSERT INTO remplacements (id, titulaire_id, remplacant_id, date_debut, date_fin) VALUES ('00000000-0000-4000-8000-00000000ad01', '00000000-0000-4000-8000-00000000a004', '00000000-0000-4000-8000-00000000a001', (now() AT TIME ZONE 'UTC')::date - 1, (now() AT TIME ZONE 'UTC')::date + 7);
+
+-- Droits aux congés de l'année en cours et de la suivante (18 jours).
+INSERT INTO droits_conges (employe_id, evenement_id, date_debut, date_fin, jours_acquis)
+SELECT e.id, '00000000-0000-4000-8000-000000001801', make_date(a.annee, 1, 1), make_date(a.annee, 12, 31), 18
+FROM employes e
+CROSS JOIN (SELECT extract(year FROM (now() AT TIME ZONE 'UTC')::date)::int + n AS annee FROM generate_series(0, 1) AS n) a
+WHERE e.id IN ('00000000-0000-4000-8000-000000000323', '00000000-0000-4000-8000-000000000324', '00000000-0000-4000-8000-000000000325', '00000000-0000-4000-8000-000000000326');
+
+-- Demandes à chaque moment du circuit :
+--   Reda : attend Salma (N+1).
+--   Ghita : signée par Rim, qui remplaçait Salma ; attend Omar (N+2).
+--   Ilyas : signée par Rim puis Omar ; attend la RH.
+--   Reda : trois signatures, donc dans le planning.
+--   Reda : refusée par Omar, avec un motif.
+--   Ilyas : maladie, circuit court, la RH seule.
+--   Karim : son unité n'a pas de responsable, la RH signe à la place.
+--   Meryem : attend Rim, ou Salma qui la remplace cette semaine.
+INSERT INTO evenements_employes (id, employe_id, evenement_id, date_debut, date_fin, remarque, saisi_par) VALUES
+  ('00000000-0000-4000-8000-00000000af04', '00000000-0000-4000-8000-000000000323', '00000000-0000-4000-8000-000000001801', (now() AT TIME ZONE 'UTC')::date + 45, (now() AT TIME ZONE 'UTC')::date + 46, 'Mariage d''un proche', '00000000-0000-4000-8000-00000000a003');
+INSERT INTO demandes_conges (id, employe_id, evenement_id, date_debut, date_fin, remarque, statut, niveau, absence_id, cree_par, cree_le) VALUES
+  ('00000000-0000-4000-8000-00000000ab01', '00000000-0000-4000-8000-000000000323', '00000000-0000-4000-8000-000000001801', (now() AT TIME ZONE 'UTC')::date + 20, (now() AT TIME ZONE 'UTC')::date + 22, 'Congé en famille', 'en_attente', 1, NULL, '00000000-0000-4000-8000-00000000a012', now() - interval '8 hours'),
+  ('00000000-0000-4000-8000-00000000ab02', '00000000-0000-4000-8000-000000000324', '00000000-0000-4000-8000-000000001801', (now() AT TIME ZONE 'UTC')::date + 25, (now() AT TIME ZONE 'UTC')::date + 29, NULL, 'en_attente', 2, NULL, '00000000-0000-4000-8000-00000000a014', now() - interval '7 hours'),
+  ('00000000-0000-4000-8000-00000000ab03', '00000000-0000-4000-8000-000000000325', '00000000-0000-4000-8000-000000001801', (now() AT TIME ZONE 'UTC')::date + 30, (now() AT TIME ZONE 'UTC')::date + 31, NULL, 'en_attente', 3, NULL, '00000000-0000-4000-8000-00000000a013', now() - interval '6 hours'),
+  ('00000000-0000-4000-8000-00000000ab04', '00000000-0000-4000-8000-000000000323', '00000000-0000-4000-8000-000000001801', (now() AT TIME ZONE 'UTC')::date + 45, (now() AT TIME ZONE 'UTC')::date + 46, 'Mariage d''un proche', 'validee', 3, '00000000-0000-4000-8000-00000000af04', '00000000-0000-4000-8000-00000000a012', now() - interval '5 hours'),
+  ('00000000-0000-4000-8000-00000000ab05', '00000000-0000-4000-8000-000000000323', '00000000-0000-4000-8000-000000001801', (now() AT TIME ZONE 'UTC')::date + 10, (now() AT TIME ZONE 'UTC')::date + 11, NULL, 'refusee', 2, NULL, '00000000-0000-4000-8000-00000000a012', now() - interval '4 hours'),
+  ('00000000-0000-4000-8000-00000000ab06', '00000000-0000-4000-8000-000000000325', '00000000-0000-4000-8000-000000001803', (now() AT TIME ZONE 'UTC')::date + 1, (now() AT TIME ZONE 'UTC')::date + 2, 'Certificat à remettre', 'en_attente', 1, NULL, '00000000-0000-4000-8000-00000000a013', now() - interval '3 hours'),
+  ('00000000-0000-4000-8000-00000000ab07', '00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000001801', (now() AT TIME ZONE 'UTC')::date + 60, (now() AT TIME ZONE 'UTC')::date + 61, NULL, 'en_attente', 1, NULL, '00000000-0000-4000-8000-00000000a011', now() - interval '2 hours'),
+  ('00000000-0000-4000-8000-00000000ab08', '00000000-0000-4000-8000-000000000326', '00000000-0000-4000-8000-000000001801', (now() AT TIME ZONE 'UTC')::date + 35, (now() AT TIME ZONE 'UTC')::date + 36, NULL, 'en_attente', 1, NULL, '00000000-0000-4000-8000-00000000a003', now() - interval '1 hours');
+INSERT INTO etapes_demandes (demande_id, ordre, signataire, est_obligatoire) VALUES
+  ('00000000-0000-4000-8000-00000000ab01', 1, 'n1', true),
+  ('00000000-0000-4000-8000-00000000ab01', 2, 'n2', true),
+  ('00000000-0000-4000-8000-00000000ab01', 3, 'rh', true),
+  ('00000000-0000-4000-8000-00000000ab02', 1, 'n1', true),
+  ('00000000-0000-4000-8000-00000000ab02', 2, 'n2', true),
+  ('00000000-0000-4000-8000-00000000ab02', 3, 'rh', true),
+  ('00000000-0000-4000-8000-00000000ab03', 1, 'n1', true),
+  ('00000000-0000-4000-8000-00000000ab03', 2, 'n2', true),
+  ('00000000-0000-4000-8000-00000000ab03', 3, 'rh', true),
+  ('00000000-0000-4000-8000-00000000ab04', 1, 'n1', true),
+  ('00000000-0000-4000-8000-00000000ab04', 2, 'n2', true),
+  ('00000000-0000-4000-8000-00000000ab04', 3, 'rh', true),
+  ('00000000-0000-4000-8000-00000000ab05', 1, 'n1', true),
+  ('00000000-0000-4000-8000-00000000ab05', 2, 'n2', true),
+  ('00000000-0000-4000-8000-00000000ab05', 3, 'rh', true),
+  ('00000000-0000-4000-8000-00000000ab06', 1, 'rh', true),
+  ('00000000-0000-4000-8000-00000000ab07', 1, 'n1', true),
+  ('00000000-0000-4000-8000-00000000ab07', 2, 'n2', true),
+  ('00000000-0000-4000-8000-00000000ab07', 3, 'rh', true),
+  ('00000000-0000-4000-8000-00000000ab08', 1, 'n1', true),
+  ('00000000-0000-4000-8000-00000000ab08', 2, 'n2', true),
+  ('00000000-0000-4000-8000-00000000ab08', 3, 'rh', true);
+INSERT INTO validations_demandes (demande_id, niveau, decision, motif, valide_par, valide_par_nom, pour_nom) VALUES
+  ('00000000-0000-4000-8000-00000000ab02', 1, 'validee', NULL, '00000000-0000-4000-8000-00000000a004', 'Rim (chef Applications)', 'Salma (chef Réseau)'),
+  ('00000000-0000-4000-8000-00000000ab03', 1, 'validee', NULL, '00000000-0000-4000-8000-00000000a004', 'Rim (chef Applications)', NULL),
+  ('00000000-0000-4000-8000-00000000ab03', 2, 'validee', NULL, '00000000-0000-4000-8000-00000000a002', 'Omar (directeur DOSI)', NULL),
+  ('00000000-0000-4000-8000-00000000ab04', 1, 'validee', NULL, '00000000-0000-4000-8000-00000000a001', 'Salma (chef Réseau)', NULL),
+  ('00000000-0000-4000-8000-00000000ab04', 2, 'validee', NULL, '00000000-0000-4000-8000-00000000a002', 'Omar (directeur DOSI)', NULL),
+  ('00000000-0000-4000-8000-00000000ab04', 3, 'validee', NULL, '00000000-0000-4000-8000-00000000a003', 'Nadia (RH)', NULL),
+  ('00000000-0000-4000-8000-00000000ab05', 1, 'validee', NULL, '00000000-0000-4000-8000-00000000a001', 'Salma (chef Réseau)', NULL),
+  ('00000000-0000-4000-8000-00000000ab05', 2, 'refusee', 'Trop d''absents cette semaine', '00000000-0000-4000-8000-00000000a002', 'Omar (directeur DOSI)', NULL);
+
+-- Notifications personnelles correspondantes (cloche de chacun).
+INSERT INTO notifications (id, module, action, objet, libelle, lien, auteur_id, auteur_nom, destinataire_id) VALUES
+  ('00000000-0000-4000-8000-00000000ae01', 'presence', 'creation', 'demande_a_signer', 'CP · Reda Mernissi · ' || to_char((now() AT TIME ZONE 'UTC')::date + 20, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 22, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a012', 'Reda Mernissi', '00000000-0000-4000-8000-00000000a001'),
+  ('00000000-0000-4000-8000-00000000ae02', 'presence', 'creation', 'demande_a_signer', 'CP · Ghita Lamrani · ' || to_char((now() AT TIME ZONE 'UTC')::date + 25, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 29, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a004', 'Rim (chef Applications)', '00000000-0000-4000-8000-00000000a002'),
+  ('00000000-0000-4000-8000-00000000ae03', 'presence', 'creation', 'demande_a_signer', 'CP · Ilyas Bennis · ' || to_char((now() AT TIME ZONE 'UTC')::date + 30, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 31, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a002', 'Omar (directeur DOSI)', '00000000-0000-4000-8000-00000000a003'),
+  ('00000000-0000-4000-8000-00000000ae04', 'presence', 'modification', 'reponse_demande', 'CP · ' || to_char((now() AT TIME ZONE 'UTC')::date + 45, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 46, 'DD/MM/YYYY'), '/pointage/demandes', '00000000-0000-4000-8000-00000000a003', 'Nadia (RH)', '00000000-0000-4000-8000-00000000a012'),
+  ('00000000-0000-4000-8000-00000000ae05', 'presence', 'suppression', 'reponse_demande', 'CP · ' || to_char((now() AT TIME ZONE 'UTC')::date + 10, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 11, 'DD/MM/YYYY'), '/pointage/demandes', '00000000-0000-4000-8000-00000000a002', 'Omar (directeur DOSI)', '00000000-0000-4000-8000-00000000a012'),
+  ('00000000-0000-4000-8000-00000000ae06', 'presence', 'creation', 'demande_a_signer', 'MAL · Ilyas Bennis · ' || to_char((now() AT TIME ZONE 'UTC')::date + 1, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 2, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a013', 'Ilyas Bennis', '00000000-0000-4000-8000-00000000a003'),
+  ('00000000-0000-4000-8000-00000000ae07', 'presence', 'creation', 'demande_a_signer', 'CP · Karim Benali · ' || to_char((now() AT TIME ZONE 'UTC')::date + 60, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 61, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a011', 'Karim Benali', '00000000-0000-4000-8000-00000000a003'),
+  ('00000000-0000-4000-8000-00000000ae08', 'presence', 'creation', 'demande_a_signer', 'CP · Meryem Cherkaoui · ' || to_char((now() AT TIME ZONE 'UTC')::date + 35, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 36, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a003', 'Nadia (RH)', '00000000-0000-4000-8000-00000000a004'),
+  ('00000000-0000-4000-8000-00000000ae09', 'presence', 'creation', 'demande_a_signer', 'CP · Meryem Cherkaoui · ' || to_char((now() AT TIME ZONE 'UTC')::date + 35, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 36, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a003', 'Nadia (RH)', '00000000-0000-4000-8000-00000000a001');
 
 COMMIT;

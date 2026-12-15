@@ -50,11 +50,12 @@ type Employe = CopieLocale["employes"][number];
 async function lireCopieDepuisBase(): Promise<CopieLocale> {
   const base = obtenirBase();
   const [listeBadgeuses, listeEmployes] = await Promise.all([
-    base.select({ id: badgeuses.id, numeroSerie: badgeuses.numeroSerie, modele: badgeuses.modele, adresse: badgeuses.adresse }).from(badgeuses).where(eq(badgeuses.estAutorisee, true)),
+    base.select({ id: badgeuses.id, numeroSerie: badgeuses.numeroSerie, modele: badgeuses.modele, libelle: badgeuses.libelle, adresse: badgeuses.adresse }).from(badgeuses).where(eq(badgeuses.estAutorisee, true)),
     base.select({ matricule: employes.matricule, prenom: employes.prenom, nom: employes.nom, numeroBadge: employes.numeroBadge }).from(employes),
   ]);
   return {
-    badgeuses: listeBadgeuses,
+    // Nom affiché dans les notifications : le libellé choisi, sinon le modèle.
+    badgeuses: listeBadgeuses.map(({ libelle, ...badgeuse }) => ({ ...badgeuse, modele: libelle ?? badgeuse.modele })),
     employes: listeEmployes.map(({ matricule, prenom, nom, numeroBadge }) => ({ matricule, nomPrenom: `${prenom} ${nom}`, numeroBadge })),
   };
 }
@@ -97,11 +98,16 @@ async function traiterPassages(badgeuse: Badgeuse, lignesMemoire: Record<string,
   return bilan;
 }
 
+function issueEnBase(issue: IssuePassage | null): IssueBase {
+  if (!issue) return "echec";
+  return issue.resultat === "inconnu" || issue.resultat === "non_autorise" ? issue.resultat : "ok";
+}
+
 function ajouterLigne(bilan: Bilan, badgeuse: Badgeuse, passage: Passage, issue: IssuePassage | null, dejaDansFichier: boolean, contexte: { etat: EtatService; copie: CopieLocale }): void {
-  const issueBase: IssueBase = !issue ? "echec" : issue.resultat === "inconnu" ? "inconnu" : "ok";
+  const issueBase = issueEnBase(issue);
   const statut = statutAEcrire(dejaDansFichier, issueBase);
   const employe = issueBase === "inconnu" ? null : employeDuNumeroLocal(contexte.copie.employes, passage.numeroBadge);
-  const etat = etatDeLIssue(issue) ?? (employe ? etatSansBase(contexte.etat, employe, passage.jour) : null);
+  const etat = etatDeLIssue(issue) ?? (employe && issueBase !== "non_autorise" ? etatSansBase(contexte.etat, employe, passage.jour) : null);
   if (employe && etat) contexte.etat.derniersEtats[employe.matricule] = { jour: passage.jour, etat };
   if (issue?.resultat === "enregistre") bilan.crees.push(issue.pointage);
   if (statut) bilan.lignes.push(ligneDuPassage(passage, employe, etat, badgeuse.numeroSerie, statut));

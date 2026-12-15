@@ -7,7 +7,7 @@ import { enregistrerPassages } from "./badgeuses-adms";
 import { lireTablesC3 } from "./badgeuses-c3";
 import { enregistrerLecture, reclamerLecture } from "./badgeuses-identifiants";
 
-type Badgeuse = { id: string; modele: string | null };
+type Badgeuse = { id: string; nom: string | null };
 
 // Mémoire du serveur : dernier passage traité, relevé en cours et dernier échec signalé, par badgeuse.
 const dernierIndex = new Map<string, number>();
@@ -20,7 +20,7 @@ async function releverPassages(badgeuse: Badgeuse, adresse: string): Promise<voi
   const { nouvelles, dernier } = transactionsNouvelles(lignes, dernierIndex.get(badgeuse.id) ?? null);
   if (nouvelles.length > 0) {
     const { bilan, crees } = await enregistrerPassages(badgeuse.id, passagesDeTransactions(nouvelles));
-    await notifierPointagesBadgeuse(badgeuse.modele, crees);
+    await notifierPointagesBadgeuse(badgeuse.nom, crees);
     console.info("Passages relevés sur une badgeuse", { badgeuse: badgeuse.id, ...bilan });
   }
   dernierIndex.set(badgeuse.id, dernier);

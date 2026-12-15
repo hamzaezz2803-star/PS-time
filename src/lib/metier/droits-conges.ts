@@ -8,6 +8,7 @@
  * - consomment le droit : les absences du même événement, pour leurs jours compris dans la période ;
  *   en jours, chaque jour d'absence en journée entière vaut 1 (0 un jour de repos du planning) ;
  *   en heures, il vaut la durée prévue par le planning, et une absence saisie en heures compte ses heures ;
+ * - une demi-journée vaut la moitié d'un jour (0,5, ou la moitié de la durée prévue en heures) ;
  * - « pris » (consommé) : jours passés, aujourd'hui compris ; « prévus » : jours à venir déjà saisis ;
  * - un jour où l'événement n'est pas retenu (maladie plus prioritaire, pointage : voir
  *   evenementRetenu) vaut 0 : le congé reste « non validé » ce jour-là ;
@@ -72,8 +73,16 @@ export function joursDecomptes(saisie: SaisieEvenement, periode: Pick<PeriodeDro
   return jours;
 }
 
+/** Ce que vaut un jour d'absence entière ; `estDemiJournee` : pour une demi-journée (un pointage ne l'annule pas). */
+export type ValeurJour = (jour: string, estDemiJournee?: boolean) => number;
+
 /** Ce qu'une absence consomme du droit, réparti entre passé (pris) et à venir (prévus). */
-function consommation(saisie: SaisieEvenement, droit: PeriodeDroit, aujourdhui: string, valeurJour: (jour: string) => number): { pris: number; prevus: number } {
+function consommation(saisie: SaisieEvenement, droit: PeriodeDroit, aujourdhui: string, valeurJour: ValeurJour): { pris: number; prevus: number } {
+  if (saisie.estDemiJournee) {
+    const estDansLaPeriode = droit.debut <= saisie.debut && saisie.debut <= droit.fin;
+    const valeur = estDansLaPeriode ? arrondi(valeurJour(saisie.debut, true) / 2) : 0;
+    return saisie.debut <= aujourdhui ? { pris: valeur, prevus: 0 } : { pris: 0, prevus: valeur };
+  }
   if (saisie.debutMinutes !== null && saisie.finMinutes !== null) {
     // Une saisie en heures ne compte que pour un droit en heures, et seulement dans la période.
     if (droit.unite !== "heures" || saisie.debut < droit.debut || saisie.debut > droit.fin) return { pris: 0, prevus: 0 };
@@ -98,7 +107,7 @@ export function bilanDroit<T extends SaisieEvenement>(
   droit: PeriodeDroit,
   saisies: readonly T[],
   aujourdhui: string,
-  valeurJour: (jour: string) => number,
+  valeurJour: ValeurJour,
 ): BilanDroit & { absences: AbsenceDecomptee<T>[] } {
   const absences: AbsenceDecomptee<T>[] = [];
   for (const saisie of saisies) {

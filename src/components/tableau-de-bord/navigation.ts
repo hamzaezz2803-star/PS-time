@@ -1,10 +1,11 @@
 import {
   Briefcase,
-  Building2,
   CalendarCheck,
   CalendarClock,
   CalendarDays,
   CalendarHeart,
+  CalendarCheck2,
+  Send,
   CalendarPlus,
   Eye,
   CalendarRange,
@@ -24,10 +25,13 @@ import {
   Landmark,
   LayoutDashboard,
   ListChecks,
+  Network,
   Palette,
   Repeat,
+  Route,
   ScanLine,
   ShieldCheck,
+  UserCheck,
   UserRound,
   Users,
   UsersRound,
@@ -39,13 +43,17 @@ import {
   CHEMIN_CONSULTATION_EVENEMENTS,
   CHEMIN_APPAREILS,
   CHEMIN_APPARENCE,
+  CHEMIN_AUTORISATIONS_BADGEUSES,
   CHEMIN_ENTREPRISE,
   CHEMIN_JOURS_FERIES,
   CHEMIN_SAUVEGARDE,
+  CHEMIN_CIRCUITS,
   CHEMIN_COMPTEURS,
   CHEMIN_DEPARTEMENTS,
   CHEMIN_DETAIL_JOUR,
+  CHEMIN_DEMANDES_CONGES,
   CHEMIN_DROITS_CONGES,
+  CHEMIN_VALIDATION_DEMANDES,
   CHEMIN_ESPACE,
   CHEMIN_ETAT,
   CHEMIN_EVENEMENTS,
@@ -71,6 +79,8 @@ export type LienNavigation = {
   icone: LucideIcon;
   href: string;
   page?: Page;
+  /** Visible pour les comptes qui peuvent avoir des demandes à signer (Validation des demandes). */
+  reserveSignataires?: boolean;
   reserveSuperAdmin?: boolean;
 };
 
@@ -94,7 +104,11 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
       {
         // Motifs d'absence et de présence (08/12/2026, demande du responsable : sortis du menu Présence).
         titre: T.parametrage,
-        liens: [{ libelle: T.evenements, icone: CalendarX2, href: CHEMIN_EVENEMENTS, page: "evenements" }],
+        liens: [
+          { libelle: T.niveaux, icone: Network, href: CHEMIN_DEPARTEMENTS, page: "departements" },
+          { libelle: T.circuits, icone: Route, href: CHEMIN_CIRCUITS, page: "circuits_validation" },
+          { libelle: T.evenements, icone: CalendarX2, href: CHEMIN_EVENEMENTS, page: "evenements" },
+        ],
       },
       {
         // Chaque page garde son propre droit : un administrateur ne voit que celles qui lui sont accordées.
@@ -122,10 +136,9 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
     icone: Users,
     sections: [
       {
-        // Ordre de saisie : un site, ses départements, ses postes, puis ses employés.
+        // Les unités (anciens départements) sont dans Administration > Niveaux / Organisation.
         liens: [
           { libelle: T.sites, icone: Factory, href: CHEMIN_SITES, page: "sites" },
-          { libelle: T.departements, icone: Building2, href: CHEMIN_DEPARTEMENTS, page: "departements" },
           { libelle: T.postes, icone: Briefcase, href: CHEMIN_POSTES, page: "postes" },
           { libelle: T.personnes, icone: UserRound, href: CHEMIN_PERSONNES, page: "personnes" },
         ],
@@ -176,6 +189,8 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
         liens: [
           { libelle: T.pointagesManuels, icone: ClipboardClock, href: CHEMIN_POINTAGES_MANUELS, page: "pointages_manuels" },
           { libelle: T.saisieEvenements, icone: CalendarPlus, href: CHEMIN_ABSENCES, page: "absences" },
+          { libelle: T.demandesConges, icone: Send, href: CHEMIN_DEMANDES_CONGES, page: "demandes_conges" },
+          { libelle: T.validationDemandes, icone: CalendarCheck2, href: CHEMIN_VALIDATION_DEMANDES, reserveSignataires: true },
         ],
       },
       {
@@ -202,17 +217,28 @@ export const MENUS_NAVIGATION: MenuNavigation[] = [
   {
     libelle: T.appareils,
     icone: Fingerprint,
-    sections: [{ liens: [{ libelle: T.badgeuses, icone: ScanLine, href: CHEMIN_APPAREILS, reserveSuperAdmin: true }] }],
+    sections: [
+      {
+        liens: [
+          { libelle: T.badgeuses, icone: ScanLine, href: CHEMIN_APPAREILS, reserveSuperAdmin: true },
+          { libelle: T.autorisationsBadgeuses, icone: UserCheck, href: CHEMIN_AUTORISATIONS_BADGEUSES, reserveSuperAdmin: true },
+        ],
+      },
+    ],
   },
 ];
 
-function lienVisible(lien: LienNavigation, droits: Droits): boolean {
+/** Droits du compte, et s'il peut avoir des demandes à signer. */
+export type DroitsMenu = Droits & { signeDesDemandes: boolean };
+
+function lienVisible(lien: LienNavigation, droits: DroitsMenu): boolean {
   if (lien.reserveSuperAdmin) return droits.estSuperAdmin;
+  if (lien.reserveSignataires) return droits.signeDesDemandes;
   return lien.page ? peutAcceder(droits, lien.page) : true;
 }
 
 /** Menus que ce compte peut voir, sans les pages non accordées (la vraie vérification reste faite par chaque page). */
-export function menusVisibles(droits: Droits): MenuNavigation[] {
+export function menusVisibles(droits: DroitsMenu): MenuNavigation[] {
   return MENUS_NAVIGATION.flatMap((menu) => {
     if (!menu.sections) return [menu];
     const sections = menu.sections
@@ -222,8 +248,10 @@ export function menusVisibles(droits: Droits): MenuNavigation[] {
   });
 }
 
-/** Vrai si le chemin affiché est cette page (ou une de ses sous-pages). */
-export const estLienActif = (href: string, chemin: string) => chemin === href || chemin.startsWith(`${href}/`);
+const CHEMINS_DU_MENU = new Set(MENUS_NAVIGATION.flatMap((menu) => menu.sections ?? []).flatMap((section) => section.liens.map((lien) => lien.href)));
+
+/** Vrai si le chemin affiché est cette page, ou une de ses sous-pages qui n'a pas sa propre entrée de menu. */
+export const estLienActif = (href: string, chemin: string) => chemin === href || (chemin.startsWith(`${href}/`) && !CHEMINS_DU_MENU.has(chemin));
 
 /** Libellés du fil d'Ariane pour un chemin : menu, intertitre éventuel, puis page (ex. Présence, Compteurs, Détail jour). */
 export function cheminVersFilAriane(chemin: string): string[] {

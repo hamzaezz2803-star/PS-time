@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DUREE_MAX_ABSENCE_JOURS, LIMITE_EMPLOYES_POINTAGE, LONGUEUR_MAX_RECHERCHE, LONGUEUR_MAX_REMARQUE_ABSENCE } from "@/lib/constantes";
-import { nombreDeJours, type SaisieEvenement } from "@/lib/metier/evenements";
+import { demiJourneeAPlacer, heuresEnMinutes, nombreDeJours, type SaisieAPlacer } from "@/lib/metier/evenements";
 import { TEXTES_ABSENCES } from "@/lib/textes/absences";
 import { lireTexte, premieresErreurs, texteFacultatif } from "./commun";
 
@@ -16,7 +16,7 @@ const jourValide = z
 
 const enMinutes = (heure: string) => Number(heure.slice(0, 2)) * 60 + Number(heure.slice(3, 5));
 
-const schemaEvenement = z.object({
+export const schemaEvenement = z.object({
   evenementId: z.uuid({ error: erreurs.evenementVide }),
   remarque: texteFacultatif.pipe(
     z.string().max(LONGUEUR_MAX_REMARQUE_ABSENCE, { error: erreurs.remarqueTropLongue(LONGUEUR_MAX_REMARQUE_ABSENCE) }).nullable(),
@@ -31,10 +31,12 @@ const schemaCommun = schemaEvenement.extend({
     .transform((ids) => [...new Set(ids)]),
 });
 
-const schemaJournees = z
+export const schemaJournees = z
   .object({ du: jourValide, au: jourValide })
   .refine((saisie) => saisie.au >= saisie.du, { path: ["au"], error: erreurs.datesIncoherentes })
   .refine((saisie) => nombreDeJours({ debut: saisie.du, fin: saisie.au }) <= DUREE_MAX_ABSENCE_JOURS, { path: ["au"], error: erreurs.tropLong(DUREE_MAX_ABSENCE_JOURS) });
+
+const schemaJour = z.object({ jour: jourValide });
 
 const schemaHeures = z
   .object({
@@ -45,41 +47,56 @@ const schemaHeures = z
   })
   .refine((saisie) => enMinutes(saisie.a) > enMinutes(saisie.de), { path: ["a"], error: erreurs.heuresIncoherentes });
 
-/** `tous` : événement religieux, le serveur prend lui-même tous les employés en poste. */
-export type DonneesAbsences = { employeIds: string[]; tous: boolean; evenementId: string; remarque: string | null; saisie: SaisieEvenement };
+export type DonneesAbsences = { employeIds: string[]; evenementId: string; remarque: string | null; saisie: SaisieAPlacer };
 
 type Validation = { ok: true; donnees: DonneesAbsences } | { ok: false; erreursChamps: Record<string, string> };
 
-/** Période saisie : journées entières (du, au) ou quelques heures sur un jour. */
-function validerPeriode(formulaire: FormData) {
+/** Nombre d'heures sur un jour (Détail jour) : placées par le serveur au début de l'horaire prévu. */
+function validerNombreHeures(formulaire: FormData): Periode {
+  const jour = schemaJour.safeParse({ jour: lireTexte(formulaire.get("jour")) });
+  const minutes = heuresEnMinutes(lireTexte(formulaire.get("nombreHeures")));
+  if (!jour.success) return { ok: false, erreurs: premieresErreurs(jour.error) };
+  if (minutes === null) return { ok: false, erreurs: { nombreHeures: erreurs.nombreHeures } };
+  return { ok: true, saisie: { debut: jour.data.jour, fin: jour.data.jour, debutMinutes: 0, finMinutes: minutes, estAPlacer: true } };
+}
+
+type Periode = { ok: true; saisie: SaisieAPlacer } | { ok: false; erreurs: Record<string, string> };
+
+/** Période saisie : journées entières (du, au), demi-journée, ou quelques heures sur un jour. */
+function validerPeriode(formulaire: FormData): Periode {
+  if (formulaire.get("duree") === "demi_journee") {
+    const demi = schemaJour.safeParse({ jour: lireTexte(formulaire.get("jour")) });
+    return demi.success ? { ok: true, saisie: demiJourneeAPlacer(demi.data.jour) } : { ok: false, erreurs: premieresErreurs(demi.error) };
+  }
+  if (formulaire.get("duree") === "heures" && formulaire.has("nombreHeures")) return validerNombreHeures(formulaire);
   const enHeures = formulaire.get("duree") === "heures";
   const periode = enHeures
     ? schemaHeures.safeParse({ jour: lireTexte(formulaire.get("jour")), de: lireTexte(formulaire.get("de")), a: lireTexte(formulaire.get("a")) })
     : schemaJournees.safeParse({ du: lireTexte(formulaire.get("du")), au: lireTexte(formulaire.get("au")) });
   if (!periode.success) return { ok: false as const, erreurs: premieresErreurs(periode.error) };
   const donnees = periode.data;
-  const saisie: SaisieEvenement =
+  const saisie: SaisieAPlacer =
     "jour" in donnees
       ? { debut: donnees.jour, fin: donnees.jour, debutMinutes: enMinutes(donnees.de), finMinutes: enMinutes(donnees.a) }
       : { debut: donnees.du, fin: donnees.au, debutMinutes: null, finMinutes: null };
   return { ok: true as const, saisie };
 }
 
-/** Valide la saisie d'une absence : employés, événement, journées entières (du, au) ou heures sur un jour, remarque. */
+/** Valide la saisie d'une absence : employés, événement, journées entières (du, au), demi-journée ou heures sur un jour, remarque. */
 export function validerAbsences(formulaire: FormData): Validation {
-  const tous = formulaire.get("tous") === "oui";
-  const champs = { evenementId: lireTexte(formulaire.get("evenementId")), remarque: lireTexte(formulaire.get("remarque")) };
-  const commun = tous
-    ? schemaEvenement.transform((donnees) => ({ ...donnees, employeIds: [] as string[] })).safeParse(champs)
-    : schemaCommun.safeParse({ ...champs, employeIds: formulaire.getAll("employes").map(lireTexte) });
+  const commun = schemaCommun.safeParse({
+    evenementId: lireTexte(formulaire.get("evenementId")),
+    remarque: lireTexte(formulaire.get("remarque")),
+    employeIds: formulaire.getAll("employes").map(lireTexte),
+  });
   const periode = validerPeriode(formulaire);
   if (!commun.success || !periode.ok) {
     return { ok: false, erreursChamps: { ...(commun.success ? {} : premieresErreurs(commun.error)), ...(periode.ok ? {} : periode.erreurs) } };
   }
-  return { ok: true, donnees: { ...commun.data, tous, saisie: periode.saisie } };
+  return { ok: true, donnees: { ...commun.data, saisie: periode.saisie } };
 }
 
-export type DonneesModificationAbsence = { id: string; evenementId: string; remarque: string | null; saisie: SaisieEvenement };
+export type DonneesModificationAbsence = { id: string; evenementId: string; remarque: string | null; saisie: SaisieAPlacer };
 
 /** Valide la modification d'une saisie : son identifiant, l'événement, la période et la remarque (l'employé ne change pas). */
 export function validerModificationAbsence(

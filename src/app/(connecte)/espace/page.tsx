@@ -100,7 +100,7 @@ async function ContenuTableauDeBord({ searchParams }: { searchParams: Parametres
     <>
       <BanniereAccueil nom={utilisateur.nom} />
 
-      {utilisateur.modules.length === 0 && (
+      {utilisateur.modules.length === 0 && !utilisateur.signeDesDemandes && (
         <p className="rounded-xl border border-bordure bg-surface p-5 text-base text-texte shadow-carte">{TEXTES_ESPACE.aucunModule}</p>
       )}
 

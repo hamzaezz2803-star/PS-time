@@ -9,6 +9,7 @@ import type { OptionSelection } from "@/components/ui/champ-selection";
 import { FenetreModale } from "@/components/ui/fenetre-modale";
 import { MessageSucces } from "@/components/ui/message-succes";
 import { CHEMIN_DEPARTEMENTS } from "@/lib/constantes";
+import type { Signataires } from "@/lib/metier/hierarchie";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import type { EmployeDetail } from "@/types";
 import { ConfirmationSuppression } from "./confirmation-suppression";
@@ -28,13 +29,19 @@ type Fenetre =
  */
 export function GestionEmployes({
   departements,
+  unitesInactives,
   postes,
   sites,
+  signataires,
   children,
 }: {
   departements: OptionSelection[];
+  /** Unités désactivées : proposées seulement à un employé qui y est déjà. */
+  unitesInactives: string[];
   postes: OptionSelection[];
   sites: OptionSelection[];
+  /** Noms des N+1 et N+2, par unité. */
+  signataires: Record<string, Signataires>;
   children: ReactNode;
 }) {
   const [fenetre, setFenetre] = useState<Fenetre | null>(null);
@@ -95,6 +102,7 @@ export function GestionEmployes({
     modification: fenetre && fenetre.type !== "creation" ? modification.titre(fenetre.employe.nomComplet) : "",
     suppression: suppression.titre,
   };
+  const unitesProposees = (actuelle?: string) => departements.filter(({ valeur }) => valeur === actuelle || !unitesInactives.includes(valeur));
   const detailCharge = fenetre && fenetre.type !== "creation" && detail?.id === fenetre.employe.id ? detail : null;
 
   return (
@@ -112,12 +120,13 @@ export function GestionEmployes({
         {fenetre?.type === "creation" && (
           <>
             {messageSucces && <MessageSucces message={messageSucces} className="mx-5 mt-4 sm:mx-6" />}
-            <FormulaireEmploye key={numeroSaisie} departements={departements} postes={postes} sites={sites} onReussite={terminer} onAnnuler={fermer} />
+            <FormulaireEmploye key={numeroSaisie} departements={unitesProposees()} postes={postes} sites={sites} signataires={signataires} onReussite={terminer} onAnnuler={fermer} />
           </>
         )}
         {fenetre?.type === "fiche" && (
           <FenetreFiche
             employe={detailCharge}
+            signataires={detailCharge ? signataires[detailCharge.departementId] : undefined}
             enChargement={enChargement}
             erreur={erreurChargement}
             onModifier={() => ouvrir({ type: "modification", employe: fenetre.employe })}
@@ -127,7 +136,7 @@ export function GestionEmployes({
         )}
         {fenetre?.type === "modification" && (
           detailCharge ? (
-            <FormulaireEmploye departements={departements} postes={postes} sites={sites} employe={detailCharge} onReussite={terminer} onAnnuler={fermer} />
+            <FormulaireEmploye departements={unitesProposees(detailCharge.departementId)} postes={postes} sites={sites} signataires={signataires} employe={detailCharge} onReussite={terminer} onAnnuler={fermer} />
           ) : (
             <FenetreFiche employe={null} enChargement={enChargement} erreur={erreurChargement} onFermer={fermer} />
           )

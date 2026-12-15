@@ -4,17 +4,26 @@ import { BedDouble, CalendarClock, Fingerprint, UserCheck } from "lucide-react";
 import { supprimerProfil } from "@/app/(connecte)/programme/profils-horaires/actions";
 import { GestionListe, type ColonneListe } from "@/components/liste/gestion-liste";
 import { Pastille } from "@/components/ui/pastille";
+import { resoudreCouleur, SANS_COULEUR } from "@/lib/metier/couleurs-planning";
 import { formaterDuree } from "@/lib/metier/programme";
 import { theoriqueMinutes } from "@/lib/metier/profil-horaire";
 import { TEXTES_PROFILS as textes } from "@/lib/textes/profils-horaires";
+import { cn } from "@/lib/utils";
 import type { ProfilHoraire } from "@/types";
 import { BarreJournee } from "./barre-journee";
 import { FormulaireProfil } from "./formulaire-profil";
 
 function Profil({ profil }: { profil: ProfilHoraire }) {
+  const couleur = resoudreCouleur({ fond: profil.couleurFond ?? null, texte: profil.couleurTexte ?? null }, SANS_COULEUR);
   return (
     <span className="flex items-center gap-3">
-      <span className="flex h-9 min-w-11 items-center justify-center rounded-md bg-bandeau px-2 font-mono text-sm font-semibold text-white">{profil.code}</span>
+      {/* Couleur choisie pour le profil : la même que dans le Planning. */}
+      <span
+        className={cn("flex h-9 min-w-11 shrink-0 items-center justify-center rounded-md px-2 font-mono text-sm font-semibold", couleur ? "border border-bordure-champ" : "bg-bandeau text-white")}
+        style={couleur ? { backgroundColor: couleur.fond, color: couleur.texte } : undefined}
+      >
+        {profil.code}
+      </span>
       <span className="flex min-w-0 flex-col gap-1">
         <span className="truncate font-medium text-texte">{profil.nom}</span>
         <span className="flex flex-wrap gap-1.5">

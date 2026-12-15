@@ -13,11 +13,12 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS, PREMIER_JOUR_MOIS_MAX } from "../constantes.ts";
+import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING, DECISIONS_VALIDATION, STATUTS_DEMANDE,COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, SIGNATAIRES_ETAPE, ETAPES_CIRCUIT_MAX, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS, PREMIER_JOUR_MOIS_MAX } from "../constantes.ts";
 
 /**
  * Schéma de la base. Toute modification passe par une migration :
@@ -104,6 +105,8 @@ export const sessions = pgTable(
     // Conservés pour repérer une connexion suspecte (journal de sécurité).
     adresseIp: varchar("adresse_ip", { length: 45 }),
     agentUtilisateur: varchar("agent_utilisateur", { length: 500 }),
+    // Dernière requête faite avec cette session (notée au plus une fois par minute) : point « en ligne ».
+    derniereActiviteLe: date("derniere_activite_le"),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
@@ -204,10 +207,13 @@ export const notifications = pgTable(
     // Auteur : gardé par son nom si le compte est supprimé ensuite.
     auteurId: uuid("auteur_id").references(() => utilisateurs.id, { onDelete: "set null" }),
     auteurNom: varchar("auteur_nom", { length: 100 }).notNull(),
+    // Notification personnelle (demande à signer, réponse à une demande) : vue par ce seul compte. Vide : selon les pages.
+    destinataireId: uuid("destinataire_id").references(() => utilisateurs.id, { onDelete: "cascade" }),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
   (table) => [
+    index("notifications_destinataire_date_idx").on(table.destinataireId, table.creeLe),
     index("notifications_module_date_idx").on(table.module, table.creeLe),
     index("notifications_date_idx").on(table.creeLe),
     index("notifications_auteur_idx").on(table.auteurId),
@@ -284,8 +290,33 @@ const referenceSite = () =>
   uuid("site_id").references(() => sites.id, { onDelete: "no action" });
 
 /**
+ * Types de niveaux de l'organisation (Organisme, Direction, Département, Service...). L'ordre va du
+ * plus haut (1) au plus bas. Contrainte d'unicité différable (écrite à la main dans la migration
+ * 0038) : deux niveaux voisins échangent leur place en une seule requête.
+ */
+export const niveaux = pgTable(
+  "niveaux",
+  {
+    id: identifiantUnique(),
+    libelle: varchar("libelle", { length: 50 }).notNull(),
+    ordre: int("ordre").notNull(),
+    estActif: boolean("est_actif").notNull().default(true),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("niveaux_libelle_idx").on(sql`lower(${table.libelle})`),
+    unique("niveaux_ordre_unique").on(table.ordre),
+    check("niveaux_libelle_non_vide", sql`char_length(trim(${table.libelle})) > 0`),
+    check("niveaux_ordre_positif", sql`${table.ordre} >= 1`),
+  ],
+);
+
+/**
  * Départements de l'entreprise, organisés en arbre (un parent, plusieurs enfants).
  * Un département qui a des sous-départements ne peut pas être supprimé (restrict).
+ * Aussi l'arbre des unités de l'organisation (Administration > Niveaux / Organisation) : code,
+ * type de niveau, responsable et état. Une unité désactivée reste lisible mais n'est plus proposée.
  */
 export const departements = pgTable(
   "departements",
@@ -296,6 +327,13 @@ export const departements = pgTable(
       (): AnyPgColumn => departements.id,
       { onDelete: "no action" },
     ),
+    code: varchar("code", { length: 20 }).notNull(),
+    niveauId: uuid("niveau_id")
+      .notNull()
+      .references(() => niveaux.id, { onDelete: "no action" }),
+    // Compte d'Administration > Utilisateurs (jamais un employé) ; une unité n'a jamais plus d'un responsable.
+    responsableId: uuid("responsable_id").references((): AnyPgColumn => utilisateurs.id, { onDelete: "set null" }),
+    estActif: boolean("est_actif").notNull().default(true),
     siteId: referenceSite(),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
@@ -304,7 +342,11 @@ export const departements = pgTable(
     // Deux sous-départements d'un même parent ne peuvent pas porter le même nom.
     // (À la racine, parent_id est NULL : l'application fait la vérification.)
     uniqueIndex("departements_parent_nom_idx").on(table.parentId, sql`lower(${table.nom})`),
+    uniqueIndex("departements_code_idx").on(table.code),
     index("departements_parent_idx").on(table.parentId),
+    index("departements_niveau_idx").on(table.niveauId),
+    index("departements_responsable_idx").on(table.responsableId),
+    check("departements_code_format", sql`${table.code} ~ '^[A-Z0-9][A-Z0-9_-]{0,19}$'`),
     index("departements_site_idx").on(table.siteId),
     check("departements_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
     check(
@@ -651,7 +693,7 @@ export const plagesProfils = pgTable(
     check("plages_profils_bornes", sql`${table.debutMinutes} BETWEEN 0 AND 2879 AND ${table.finMinutes} BETWEEN 1 AND 2880 AND ${table.finMinutes} > ${table.debutMinutes}`),
     check(
       "plages_profils_type_valide",
-      sql`${table.type} IN ('interdite', 'neutralisee', 'variable', 'fixe', 'repas', 'retard_tolere')`,
+      sql`${table.type} IN ('interdite', 'neutralisee', 'variable', 'extremite', 'fixe', 'repas', 'retard_tolere')`,
     ),
   ],
 );
@@ -889,8 +931,8 @@ export const evenements = pgTable(
     estPrioritaireSurPointages: boolean("est_prioritaire_sur_pointages").notNull().default(false),
     // Vrai : l'événement peut recevoir des droits aux congés (jours acquis, solde).
     estSoumisDroits: boolean("est_soumis_droits").notNull().default(false),
-    // Vrai : fête religieuse (Aïd...), saisie d'un coup pour tous les employés en poste.
-    estReligieux: boolean("est_religieux").notNull().default(false),
+    // Texte libre qui explique l'événement (11/12/2026, remplace la case « religieux »).
+    description: varchar("description", { length: 500 }),
     estVisiblePlanning: boolean("est_visible_planning").notNull().default(true),
     priorite: int("priorite").notNull().default(0),
     codePaie: varchar("code_paie", { length: 20 }),
@@ -940,6 +982,8 @@ export const evenementsEmployes = pgTable(
     // Vides : journées entières.
     debutMinutes: int("debut_minutes"),
     finMinutes: int("fin_minutes"),
+    // Vrai : demi-journée (0,5 jour) ; ses minutes valent la moitié de la durée prévue ce jour-là.
+    estDemiJournee: boolean("est_demi_journee").notNull().default(false),
     remarque: varchar("remarque", { length: 255 }),
     // Vrai : affecté à une journée depuis le Planning par le super administrateur pour en remplacer
     // le statut (passe devant les pointages et les autres événements ; un seul par employé et par jour).
@@ -955,11 +999,39 @@ export const evenementsEmployes = pgTable(
     index("evenements_employes_evenement_idx").on(table.evenementId),
     index("evenements_employes_dates_idx").on(table.dateDebut, table.dateFin),
     index("evenements_employes_saisi_par_idx").on(table.saisiPar),
+    check("evenements_employes_demi_journee_un_jour", sql`NOT ${table.estDemiJournee} OR ${table.debutMinutes} IS NOT NULL`),
     check("evenements_employes_dates_coherentes", sql`${table.dateFin} >= ${table.dateDebut}`),
     check(
       "evenements_employes_heures_valides",
       sql`(${table.debutMinutes} IS NULL AND ${table.finMinutes} IS NULL) OR (${table.dateDebut} = ${table.dateFin} AND ${table.debutMinutes} >= 0 AND ${table.finMinutes} <= 1440 AND ${table.debutMinutes} < ${table.finMinutes})`,
     ),
+  ],
+);
+
+/**
+ * Profil horaire posé sur une journée d'un employé depuis le Planning (11/12/2026, demande du
+ * responsable) : ce jour-là, il remplace la rotation, l'horaire dynamique et un jour férié.
+ * Un seul par employé et par jour.
+ */
+export const profilsJours = pgTable(
+  "profils_jours",
+  {
+    id: identifiantUnique(),
+    employeId: uuid("employe_id")
+      .notNull()
+      .references(() => employes.id, { onDelete: "cascade" }),
+    profilId: uuid("profil_id")
+      .notNull()
+      .references(() => profilsHoraires.id, { onDelete: "restrict" }),
+    jour: jour("jour").notNull(),
+    saisiPar: referenceAuteur("saisi_par"),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("profils_jours_employe_jour_idx").on(table.employeId, table.jour),
+    index("profils_jours_profil_idx").on(table.profilId),
+    index("profils_jours_saisi_par_idx").on(table.saisiPar),
   ],
 );
 
@@ -1156,11 +1228,23 @@ export const badgeuses = pgTable(
     adresseDemandeeLe: date("adresse_demandee_le"),
     adresseEnvoyeeLe: date("adresse_envoyee_le"),
     adresseCode: int("adresse_code"),
+    // Fiche saisie par le super administrateur : code, libellé et zone (département).
+    code: varchar("code", { length: 10 }),
+    libelle: varchar("libelle", { length: 60 }),
+    departementId: uuid("departement_id").references(() => departements.id, { onDelete: "set null" }),
+    // Dernier passage refusé d'un employé non autorisé sur cette badgeuse.
+    refusEmployeId: uuid("refus_employe_id").references(() => employes.id, { onDelete: "set null" }),
+    refusLe: date("refus_le"),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
   (table) => [
     uniqueIndex("badgeuses_numero_serie_idx").on(table.numeroSerie),
+    uniqueIndex("badgeuses_code_idx").on(table.code),
+    index("badgeuses_departement_idx").on(table.departementId),
+    index("badgeuses_refus_employe_idx").on(table.refusEmployeId),
+    check("badgeuses_code_format", sql`${table.code} ~ '^[A-Z0-9][A-Z0-9_-]{0,9}$'`),
+    check("badgeuses_libelle_non_vide", sql`char_length(trim(${table.libelle})) > 0`),
     check("badgeuses_numero_serie_format", sql`${table.numeroSerie} ~ '^[A-Za-z0-9]{6,30}$'`),
     check("badgeuses_nombres_positifs", sql`${table.nombrePersonnes} >= 0 AND ${table.nombreEmpreintes} >= 0`),
     check("badgeuses_adresse_demandee_complete", sql`(${table.adresseDemandee} IS NULL) = (${table.adresseDemandeeLe} IS NULL)`),
@@ -1253,5 +1337,233 @@ export const identifiantsBadgeuses = pgTable(
     uniqueIndex("identifiants_badgeuses_element_idx").on(table.badgeuseId, table.employeId, table.element),
     index("identifiants_badgeuses_employe_idx").on(table.employeId),
     check("identifiants_badgeuses_element_valide", sql`${table.element} ~ '^(badge|[0-9])$'`),
+  ],
+);
+
+/**
+ * Demande de congé (11/12/2026) : créée par un administrateur pour un employé (plus tard par
+ * l'employé lui-même), signée étape par étape (`etapes_demandes`). Validée à la dernière, elle devient
+ * une saisie d'événement (`absence_id`). En attente, elle ne change ni le planning ni les soldes.
+ */
+export const demandesConges = pgTable(
+  "demandes_conges",
+  {
+    id: identifiantUnique(),
+    employeId: uuid("employe_id")
+      .notNull()
+      .references(() => employes.id, { onDelete: "cascade" }),
+    evenementId: uuid("evenement_id")
+      .notNull()
+      .references(() => evenements.id, { onDelete: "restrict" }),
+    dateDebut: jour("date_debut").notNull(),
+    dateFin: jour("date_fin").notNull(),
+    remarque: varchar("remarque", { length: 255 }),
+    statut: varchar("statut", { length: 20 }).notNull().default("en_attente"),
+    // Rang de l'étape en cours ; celui de la dernière décision pour une demande traitée.
+    niveau: int("niveau").notNull().default(1),
+    absenceId: uuid("absence_id").references(() => evenementsEmployes.id, { onDelete: "set null" }),
+    creePar: referenceAuteur("cree_par"),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    index("demandes_conges_employe_idx").on(table.employeId, table.dateDebut),
+    index("demandes_conges_statut_idx").on(table.statut, table.niveau),
+    index("demandes_conges_evenement_idx").on(table.evenementId),
+    index("demandes_conges_absence_idx").on(table.absenceId),
+    index("demandes_conges_cree_par_idx").on(table.creePar),
+    check("demandes_conges_dates_coherentes", sql`${table.dateFin} >= ${table.dateDebut}`),
+    check("demandes_conges_statut_valide", sql`${table.statut} IN (${listeSql(STATUTS_DEMANDE)})`),
+    check("demandes_conges_niveau_valide", sql`${table.niveau} BETWEEN 1 AND ${sql.raw(String(ETAPES_CIRCUIT_MAX))}`),
+  ],
+);
+
+/**
+ * Étapes de signature d'une demande, recopiées du circuit à sa création : modifier un circuit ne change
+ * pas les demandes déjà déposées. N+1 et N+2 ne sont pas figés : leur titulaire est relu dans l'arbre.
+ */
+export const etapesDemandes = pgTable(
+  "etapes_demandes",
+  {
+    id: identifiantUnique(),
+    demandeId: uuid("demande_id")
+      .notNull()
+      .references(() => demandesConges.id, { onDelete: "cascade" }),
+    ordre: int("ordre").notNull(),
+    signataire: varchar("signataire", { length: 10 }).notNull(),
+    compteId: uuid("compte_id").references(() => utilisateurs.id, { onDelete: "set null" }),
+    estObligatoire: boolean("est_obligatoire").notNull().default(true),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("etapes_demandes_ordre_idx").on(table.demandeId, table.ordre),
+    index("etapes_demandes_compte_idx").on(table.compteId),
+    check("etapes_demandes_ordre_valide", sql`${table.ordre} BETWEEN 1 AND ${sql.raw(String(ETAPES_CIRCUIT_MAX))}`),
+    check("etapes_demandes_signataire_valide", sql`${table.signataire} IN (${listeSql(SIGNATAIRES_ETAPE)})`),
+    check("etapes_demandes_compte_coherent", sql`${table.signataire} = 'compte' OR ${table.compteId} IS NULL`),
+  ],
+);
+
+/** Remplaçant choisi par un signataire absent : il signe pour lui de telle date à telle date, bornes comprises. */
+export const remplacements = pgTable(
+  "remplacements",
+  {
+    id: identifiantUnique(),
+    titulaireId: uuid("titulaire_id")
+      .notNull()
+      .references(() => utilisateurs.id, { onDelete: "cascade" }),
+    remplacantId: uuid("remplacant_id")
+      .notNull()
+      .references(() => utilisateurs.id, { onDelete: "cascade" }),
+    dateDebut: jour("date_debut").notNull(),
+    dateFin: jour("date_fin").notNull(),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    index("remplacements_titulaire_idx").on(table.titulaireId, table.dateDebut),
+    index("remplacements_remplacant_idx").on(table.remplacantId, table.dateFin),
+    check("remplacements_dates_coherentes", sql`${table.dateFin} >= ${table.dateDebut}`),
+    check("remplacements_comptes_differents", sql`${table.titulaireId} <> ${table.remplacantId}`),
+  ],
+);
+
+/** Décision d'un signataire sur une demande de congé, à une étape (une par étape). */
+export const validationsDemandes = pgTable(
+  "validations_demandes",
+  {
+    id: identifiantUnique(),
+    demandeId: uuid("demande_id")
+      .notNull()
+      .references(() => demandesConges.id, { onDelete: "cascade" }),
+    niveau: int("niveau").notNull(),
+    decision: varchar("decision", { length: 20 }).notNull(),
+    motif: varchar("motif", { length: 255 }),
+    validePar: referenceAuteur("valide_par"),
+    // Nom gardé si le compte est supprimé.
+    valideParNom: varchar("valide_par_nom", { length: 100 }).notNull(),
+    // Titulaire remplacé, si la décision a été prise par son remplaçant.
+    pourNom: varchar("pour_nom", { length: 100 }),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("validations_demandes_niveau_idx").on(table.demandeId, table.niveau),
+    index("validations_demandes_valide_par_idx").on(table.validePar),
+    check("validations_demandes_niveau_valide", sql`${table.niveau} BETWEEN 1 AND ${sql.raw(String(ETAPES_CIRCUIT_MAX))}`),
+    check("validations_demandes_decision_valide", sql`${table.decision} IN (${listeSql(DECISIONS_VALIDATION)})`),
+    check("validations_demandes_motif_refus", sql`${table.decision} <> 'refusee' OR ${table.motif} IS NOT NULL`),
+  ],
+);
+
+/** Cible d'une affectation de compteur ou d'une autorisation : un employé, un groupe OU un département (sous-départements compris). */
+const colonnesCible = () => ({
+  employeId: uuid("employe_id").references(() => employes.id, { onDelete: "cascade" }),
+  groupeId: uuid("groupe_id").references(() => groupes.id, { onDelete: "cascade" }),
+  departementId: uuid("departement_id").references(() => departements.id, { onDelete: "cascade" }),
+  dateDebut: jour("date_debut").notNull(),
+  dateFin: jour("date_fin"),
+  saisiPar: referenceAuteur("saisi_par"),
+  creeLe: dateCreation(),
+  modifieLe: dateModification(),
+});
+
+/**
+ * À qui et quels jours un compteur s'applique (« Jour d'application » de Gestor). Un compteur sans
+ * aucune ligne s'applique à tous, tous les jours ; dès qu'il en a une, seulement à ses cibles.
+ */
+export const affectationsCompteurs = pgTable(
+  "affectations_compteurs",
+  {
+    id: identifiantUnique(),
+    compteurId: uuid("compteur_id")
+      .notNull()
+      .references(() => compteurs.id, { onDelete: "cascade" }),
+    // Chiffres de 1 (lundi) à 7 (dimanche), ex. « 12345 ».
+    joursApplication: varchar("jours_application", { length: 7 }).notNull().default("1234567"),
+    ...colonnesCible(),
+  },
+  (table) => [
+    index("affectations_compteurs_compteur_idx").on(table.compteurId),
+    index("affectations_compteurs_employe_idx").on(table.employeId),
+    index("affectations_compteurs_groupe_idx").on(table.groupeId),
+    index("affectations_compteurs_departement_idx").on(table.departementId),
+    index("affectations_compteurs_saisi_par_idx").on(table.saisiPar),
+    check("affectations_compteurs_une_cible", sql`num_nonnulls(${table.employeId}, ${table.groupeId}, ${table.departementId}) = 1`),
+    check("affectations_compteurs_dates_coherentes", sql`${table.dateFin} IS NULL OR ${table.dateFin} >= ${table.dateDebut}`),
+    check("affectations_compteurs_jours_valides", sql`${table.joursApplication} ~ '^1?2?3?4?5?6?7?$' AND ${table.joursApplication} <> ''`),
+  ],
+);
+
+/**
+ * Qui peut pointer sur une badgeuse, et de quelle date à quelle date. Une badgeuse sans aucune
+ * ligne reste ouverte à tous ; dès qu'elle en a une, seulement à ses cibles.
+ */
+export const autorisationsBadgeuses = pgTable(
+  "autorisations_badgeuses",
+  {
+    id: identifiantUnique(),
+    badgeuseId: uuid("badgeuse_id")
+      .notNull()
+      .references(() => badgeuses.id, { onDelete: "cascade" }),
+    ...colonnesCible(),
+  },
+  (table) => [
+    index("autorisations_badgeuses_badgeuse_idx").on(table.badgeuseId),
+    index("autorisations_badgeuses_employe_idx").on(table.employeId),
+    index("autorisations_badgeuses_groupe_idx").on(table.groupeId),
+    index("autorisations_badgeuses_departement_idx").on(table.departementId),
+    index("autorisations_badgeuses_saisi_par_idx").on(table.saisiPar),
+    check("autorisations_badgeuses_une_cible", sql`num_nonnulls(${table.employeId}, ${table.groupeId}, ${table.departementId}) = 1`),
+    check("autorisations_badgeuses_dates_coherentes", sql`${table.dateFin} IS NULL OR ${table.dateFin} >= ${table.dateDebut}`),
+  ],
+);
+
+// Remplace une case vide (« toutes ») dans l'index unique : PostgreSQL 13 et 14 tiennent deux NULL pour différents.
+const TOUTES = sql.raw("'00000000-0000-0000-0000-000000000000'::uuid");
+
+/**
+ * Circuit de signature des demandes (13/12/2026) : pour une unité et ses sous-unités (vide : toutes)
+ * et pour un événement (vide : tous). Les deux vides : le circuit par défaut, créé par la migration
+ * 0040 et jamais supprimé.
+ */
+export const circuitsValidation = pgTable(
+  "circuits_validation",
+  {
+    id: identifiantUnique(),
+    departementId: uuid("departement_id").references(() => departements.id, { onDelete: "cascade" }),
+    evenementId: uuid("evenement_id").references(() => evenements.id, { onDelete: "cascade" }),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("circuits_validation_cible_idx").on(sql`coalesce(${table.departementId}, ${TOUTES})`, sql`coalesce(${table.evenementId}, ${TOUTES})`),
+    index("circuits_validation_departement_idx").on(table.departementId),
+    index("circuits_validation_evenement_idx").on(table.evenementId),
+  ],
+);
+
+/** Étapes d'un circuit, dans l'ordre des signatures. Un compte supprimé laisse l'étape sans titulaire. */
+export const etapesCircuits = pgTable(
+  "etapes_circuits",
+  {
+    id: identifiantUnique(),
+    circuitId: uuid("circuit_id")
+      .notNull()
+      .references(() => circuitsValidation.id, { onDelete: "cascade" }),
+    ordre: int("ordre").notNull(),
+    signataire: varchar("signataire", { length: 10 }).notNull(),
+    compteId: uuid("compte_id").references(() => utilisateurs.id, { onDelete: "set null" }),
+    estObligatoire: boolean("est_obligatoire").notNull().default(true),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("etapes_circuits_ordre_idx").on(table.circuitId, table.ordre),
+    index("etapes_circuits_compte_idx").on(table.compteId),
+    check("etapes_circuits_ordre_valide", sql`${table.ordre} BETWEEN 1 AND ${sql.raw(String(ETAPES_CIRCUIT_MAX))}`),
+    check("etapes_circuits_signataire_valide", sql`${table.signataire} IN (${listeSql(SIGNATAIRES_ETAPE)})`),
+    check("etapes_circuits_compte_coherent", sql`${table.signataire} = 'compte' OR ${table.compteId} IS NULL`),
   ],
 );

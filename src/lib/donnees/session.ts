@@ -5,8 +5,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { CHEMIN_CHANGER_MOT_DE_PASSE, CHEMIN_CONNEXION, CHEMIN_ESPACE, CHEMIN_POINTAGE_EMPLOYE } from "@/lib/constantes";
-import { modulesAccessibles, pagesAccessibles, type Module, type Page } from "@/lib/metier/droits";
+import { modulesAccessibles, pagesAccessibles, peutAcceder, type Module, type Page } from "@/lib/metier/droits";
+import { noterActiviteSession } from "./activite-sessions";
 import { auth } from "./authentification";
+import { estSignataire } from "./signataires";
 import { listerPagesAccordees } from "./utilisateurs";
 
 export type UtilisateurConnecte = {
@@ -24,6 +26,8 @@ export type UtilisateurConnecte = {
   pages: Page[];
   /** Modules dont le compte a au moins une page (menu, tableau de bord). */
   modules: Module[];
+  /** Peut avoir des demandes de congé à signer (RH, responsable d'une unité, nommé dans un circuit, remplaçant). */
+  signeDesDemandes: boolean;
 };
 
 /**
@@ -39,6 +43,8 @@ export const obtenirUtilisateurConnecte = cache(async (): Promise<UtilisateurCon
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session || !session.user.estActif) redirect(CHEMIN_CONNEXION);
 
+  // Point « en ligne » : noté sans attendre (le rendu de la page ne dépend pas de cette écriture).
+  void noterActiviteSession(session.session.id);
   const { user } = session;
   const employeId = user.employeId ?? null;
   // Un compte d'employé n'a jamais de page, même si une ligne en base en accordait une.
@@ -56,25 +62,27 @@ export const obtenirUtilisateurConnecte = cache(async (): Promise<UtilisateurCon
     employeId,
     pages: pagesAccessibles(droits),
     modules: modulesAccessibles(droits),
+    signeDesDemandes: peutAcceder(droits, "validation_rh") || (!employeId && (await estSignataire(user.id))),
   };
 });
 
-/**
- * Pour les pages du tableau de bord : comme obtenirUtilisateurConnecte, et renvoie
- * vers le changement de mot de passe tant qu'il est obligatoire. Un employé est renvoyé
- * vers son espace de pointage.
- */
-export async function obtenirUtilisateurPourEspace(): Promise<UtilisateurConnecte> {
+/** Tout compte connecté, employé compris ; renvoie vers le changement de mot de passe tant qu'il est obligatoire. */
+export async function obtenirUtilisateurActif(): Promise<UtilisateurConnecte> {
   const utilisateur = await obtenirUtilisateurConnecte();
   if (utilisateur.doitChangerMotDePasse) redirect(CHEMIN_CHANGER_MOT_DE_PASSE);
+  return utilisateur;
+}
+
+/** Pour les pages du tableau de bord : un employé est renvoyé vers son espace de pointage. */
+export async function obtenirUtilisateurPourEspace(): Promise<UtilisateurConnecte> {
+  const utilisateur = await obtenirUtilisateurActif();
   if (utilisateur.employeId) redirect(CHEMIN_POINTAGE_EMPLOYE);
   return utilisateur;
 }
 
 /** Pour l'espace de pointage : un compte d'employé uniquement (sinon le tableau de bord). */
 export async function obtenirEmployeConnecte(): Promise<UtilisateurConnecte & { employeId: string }> {
-  const utilisateur = await obtenirUtilisateurConnecte();
-  if (utilisateur.doitChangerMotDePasse) redirect(CHEMIN_CHANGER_MOT_DE_PASSE);
+  const utilisateur = await obtenirUtilisateurActif();
   const { employeId } = utilisateur;
   if (!employeId) redirect(CHEMIN_ESPACE);
   return { ...utilisateur, employeId };

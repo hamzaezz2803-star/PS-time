@@ -23,6 +23,8 @@ export const TEXTES_UTILISATEURS = {
   activite: {
     derniereConnexion: (date: string, heure: string) => `Connecté le ${date} à ${heure}`,
     jamaisConnecte: "Jamais connecté",
+    enLigne: "En ligne",
+    horsLigne: "Hors ligne",
     actions: (n: number, jours: number) => `${n} ${n <= 1 ? "action" : "actions"} sur ${jours} jours`,
     voirSuivi: "Suivi",
     voirSuiviDe: (identifiant: string) => `Voir le suivi de ${identifiant}`,
@@ -77,7 +79,7 @@ export const TEXTES_UTILISATEURS = {
   modules: { personnel: "Personnel", planning: "Consultation et horaire", presence: "Présence", etats: "État" },
   pages: {
     sites: { libelle: "Sites", detail: "Entreprises et établissements" },
-    departements: { libelle: "Départements", detail: "Arbre des départements" },
+    departements: { libelle: "Niveaux / Organisation", detail: "Unités, responsables et types de niveaux" },
     postes: { libelle: "Postes", detail: "Arbre des postes" },
     personnes: { libelle: "Personnes", detail: "Fiches des employés et exports" },
     planning: { libelle: "Planning", detail: "Planning hebdomadaire, mensuel et annuel" },
@@ -91,6 +93,9 @@ export const TEXTES_UTILISATEURS = {
     pointages_manuels: { libelle: "Pointage manuel", detail: "Saisie et suppression de pointages" },
     evenements: { libelle: "Événements", detail: "Motifs d'absence et de présence" },
     absences: { libelle: "Saisie des événements", detail: "Congés, maladies, formations des employés" },
+    demandes_conges: { libelle: "Demandes de congé", detail: "Saisie et suivi des demandes" },
+    validation_rh: { libelle: "Validation RH", detail: "Signe les étapes RH et celles sans responsable" },
+    circuits_validation: { libelle: "Circuits de validation", detail: "Qui signe les demandes, et dans quel ordre" },
     droits_conges: { libelle: "Droits aux congés", detail: "Jours acquis, pris et soldes" },
     compteurs: { libelle: "Gestion des compteurs", detail: "Formules et versions" },
     detail_jour: { libelle: "Détail jour", detail: "Pointages et compteurs d'un employé" },

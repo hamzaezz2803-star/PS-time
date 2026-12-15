@@ -1,8 +1,8 @@
 import { nomMoisCourt } from "@/lib/formats";
-import { codeDuJour, estWeekEnd, type JourPlanning } from "@/lib/metier/planning-consultation";
+import { codeDuJour, estEnPointille, estWeekEnd, type JourPlanning } from "@/lib/metier/planning-consultation";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
-import { CaseAffectable } from "./affectation-evenement";
+import { CaseAffectable } from "./case-affectable";
 import { couleursDuJour, LienJour } from "./elements-planning";
 
 const textes = TEXTES_PLANNING;
@@ -11,7 +11,7 @@ const JOURS = Array.from({ length: 31 }, (_, rang) => rang + 1);
 
 const dateDe = (annee: number, rangMois: number, numero: number) => `${annee}-${String(rangMois + 1).padStart(2, "0")}-${String(numero).padStart(2, "0")}`;
 
-/** Une case : code (événement retenu ou profil), étoile d'anomalie, pointillé pour un événement en heures. */
+/** Une case : code (événement ou profil), étoile d'anomalie, pointillé pour un événement partiel ou non décompté. */
 function CaseAnnee({ jour, employeId, aujourdhui, peutOuvrir }: { jour: JourPlanning; employeId: string; aujourdhui: string; peutOuvrir: boolean }) {
   return (
     <LienJour
@@ -19,10 +19,10 @@ function CaseAnnee({ jour, employeId, aujourdhui, peutOuvrir }: { jour: JourPlan
       employeId={employeId}
       peutOuvrir={peutOuvrir}
       className={cn(
-        "relative flex h-8 items-center justify-center rounded px-1 text-xs font-semibold",
+        "relative flex h-8 items-center lg:h-6 justify-center rounded px-1 text-xs font-semibold",
         couleursDuJour(jour),
-        !jour.profilCode && !jour.evenement && estWeekEnd(jour.jour) && "font-normal",
-        jour.aEvenementEnHeures && "outline-2 outline-dashed -outline-offset-2 outline-texte-secondaire",
+        !jour.profilCode && !jour.evenementAffiche && estWeekEnd(jour.jour) && "font-normal",
+        estEnPointille(jour) && "outline-2 outline-dashed -outline-offset-2 outline-texte-secondaire",
         jour.jour === aujourdhui && "ring-2 ring-primaire",
       )}
     >
@@ -65,7 +65,7 @@ export function PlanningAnnuel({ annee, jours, employeId, aujourdhui, peutOuvrir
                       <CaseAffectable jour={jour} employeId={employeId} compacte>
                         <CaseAnnee jour={jour} employeId={employeId} aujourdhui={aujourdhui} peutOuvrir={peutOuvrir} />
                       </CaseAffectable>
-                    ) : <span className="block h-8 rounded bg-canevas/60" aria-label={textes.horsMois} />}
+                    ) : <span className="block h-8 rounded lg:h-6 bg-canevas/60" aria-label={textes.horsMois} />}
                   </td>
                 );
               })}

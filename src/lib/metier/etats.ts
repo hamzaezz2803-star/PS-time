@@ -63,15 +63,18 @@ export function lignesPresences<E extends EmployeStatistiques>(employes: readonl
  * Jours d'une saisie en journées entières (identifiée par `id`) dans la période chargée : jours
  * qu'elle couvre hors repos du planning (sans aucune affectation, chaque jour compte, comme pour
  * les droits aux congés), et parmi eux ceux où elle est retenue (« validés », ceux que décomptent
- * les droits aux congés).
+ * les droits aux congés). Une demi-journée compte 0,5, validée si aucun autre événement en journée
+ * entière n'est retenu.
  */
-export function joursDeLaSaisie(employe: EmployeStatistiques, saisie: { id: string; debut: string; fin: string }): { prevus: number; valides: number } {
+export function joursDeLaSaisie(employe: EmployeStatistiques, saisie: { id: string; debut: string; fin: string; estDemiJournee?: boolean }): { prevus: number; valides: number } {
   let prevus = 0;
   let valides = 0;
   for (const journee of employe.jours) {
     if (estJourDeRepos(journee) || journee.jour < saisie.debut || journee.jour > saisie.fin) continue;
-    prevus += 1;
-    if (evenementRetenuDeLaJournee(employe, journee)?.id === saisie.id) valides += 1;
+    const retenu = evenementRetenuDeLaJournee(employe, journee);
+    const valeur = saisie.estDemiJournee ? 0.5 : 1;
+    prevus += valeur;
+    if (saisie.estDemiJournee ? retenu === null : retenu?.id === saisie.id) valides += valeur;
   }
   return { prevus, valides };
 }

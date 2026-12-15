@@ -1,30 +1,33 @@
 import { formaterJourEnDeux } from "@/lib/formats";
-import { codeDuJour, totaliser, type JourPlanning, type SemaineDuMois } from "@/lib/metier/planning-consultation";
+import { codeDuJour, estEnPointille, totaliser, type JourPlanning, type SemaineDuMois } from "@/lib/metier/planning-consultation";
 import { formaterDuree } from "@/lib/metier/programme";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
 import { EFFETS_LISIBLES } from "@/lib/textes/evenements";
-import { CaseAffectable } from "./affectation-evenement";
+import { CaseAffectable } from "./case-affectable";
 import { couleursDuJour, libelleSansCode, LienJour, MarqueAnomalie } from "./elements-planning";
 
 const textes = TEXTES_PLANNING;
 
 type ProprietesSemaines = { semaines: readonly SemaineDuMois[]; jours: ReadonlyMap<string, JourPlanning>; employeId: string; aujourdhui: string; peutOuvrir: boolean };
 
-/** Contenu d'une case : code (profil ou événement), théorique et réalisé. */
-function ContenuCase({ jour }: { jour: JourPlanning }) {
-  const code = codeDuJour(jour);
+/** Code du profil ou de l'événement, sinon « Repos », « Férié »... */
+const CodeCase = ({ jour }: { jour: JourPlanning }) => <span className="min-w-0 flex-1 truncate text-sm font-bold">{codeDuJour(jour) ?? libelleSansCode(jour)}</span>;
+
+/** Sous le code : événement, puis théorique et réalisé, sur la même ligne si la place le permet. */
+function DetailsCase({ jour }: { jour: JourPlanning }) {
   return (
     <>
-      <span className="truncate text-sm font-bold">{code ?? libelleSansCode(jour)}</span>
-      {jour.evenement && <span className="truncate text-xs font-medium">{`${jour.evenement.nom}, ${EFFETS_LISIBLES[jour.evenement.effet].toLowerCase()}`}</span>}
-      {jour.theoriqueMinutes !== null && <span className="text-xs tabular-nums opacity-80">{`${textes.theoriqueCourt} ${formaterDuree(jour.theoriqueMinutes)}`}</span>}
-      {jour.travailleMinutes !== null && <span className="text-xs font-medium tabular-nums">{`${textes.realiseCourt} ${formaterDuree(jour.travailleMinutes)}`}</span>}
+      {jour.evenementAffiche && <span className="truncate text-xs font-medium">{`${jour.evenementAffiche.nom}, ${EFFETS_LISIBLES[jour.evenementAffiche.effet].toLowerCase()}`}</span>}
+      <span className="flex flex-wrap gap-x-2 text-xs tabular-nums empty:hidden">
+        {jour.theoriqueMinutes !== null && <span className="whitespace-nowrap opacity-80">{`${textes.theoriqueCourt} ${formaterDuree(jour.theoriqueMinutes)}`}</span>}
+        {jour.travailleMinutes !== null && <span className="whitespace-nowrap font-medium">{`${textes.realiseCourt} ${formaterDuree(jour.travailleMinutes)}`}</span>}
+      </span>
     </>
   );
 }
 
-/** Une case du calendrier (ordinateur) : numéro du jour, étoile d'anomalie, contenu. */
+/** Une case du calendrier (ordinateur), basse pour limiter le défilement : numéro, code et étoile d'anomalie sur une ligne, puis le détail. */
 function CaseJour({ jour, employeId, aujourdhui, peutOuvrir }: { jour: JourPlanning; employeId: string; aujourdhui: string; peutOuvrir: boolean }) {
   const estAujourdhui = jour.jour === aujourdhui;
   return (
@@ -33,19 +36,20 @@ function CaseJour({ jour, employeId, aujourdhui, peutOuvrir }: { jour: JourPlann
       employeId={employeId}
       peutOuvrir={peutOuvrir}
       className={cn(
-        "flex h-full min-h-26 flex-col gap-1 rounded-lg border p-2",
+        "flex h-full min-h-15 flex-col rounded-lg border px-1 py-1 lg:px-2",
         couleursDuJour(jour),
-        jour.aEvenementEnHeures ? "border-2 border-dashed border-texte-secondaire" : "border-bordure",
+        estEnPointille(jour) ? "border-2 border-dashed border-texte-secondaire" : "border-bordure",
         estAujourdhui && "ring-2 ring-primaire ring-offset-1",
       )}
     >
-      <span className="flex items-center justify-between gap-1">
+      <span className="flex min-h-6 items-center gap-0.5 lg:gap-1.5">
         <span className={cn("text-sm font-semibold tabular-nums", estAujourdhui && "flex size-6 items-center justify-center rounded-full bg-primaire text-sur-couleur")}>
           {Number(jour.jour.slice(8))}
         </span>
-        <MarqueAnomalie jour={jour} />
+        <CodeCase jour={jour} />
+        <MarqueAnomalie jour={jour} className="max-lg:size-4" />
       </span>
-      <ContenuCase jour={jour} />
+      <DetailsCase jour={jour} />
     </LienJour>
   );
 }
@@ -54,7 +58,7 @@ function CaseJour({ jour, employeId, aujourdhui, peutOuvrir }: { jour: JourPlann
 function CaseSemaine({ numero, jours }: { numero: number; jours: JourPlanning[] }) {
   const totaux = totaliser(jours);
   return (
-    <div className="flex h-full flex-col justify-center gap-1 rounded-lg bg-ciel px-2 py-2 text-marine">
+    <div className="flex h-full flex-col justify-center rounded-lg bg-ciel px-2 py-1 text-marine">
       <span className="text-sm font-bold">{textes.numeroSemaine(numero)}</span>
       <span className="text-xs tabular-nums">{`${textes.theoriqueCourt} ${formaterDuree(totaux.theoriqueMinutes)}`}</span>
       <span className="text-xs font-semibold tabular-nums">{`${textes.realiseCourt} ${formaterDuree(totaux.travailleMinutes)}`}</span>
@@ -69,14 +73,14 @@ const joursDeLaSemaine = (dates: (string | null)[], jours: ReadonlyMap<string, J
 function GrilleSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: ProprietesSemaines) {
   return (
     <div className="hidden md:block" role="table" aria-label={textes.titrePage}>
-      <div role="row" className="grid grid-cols-[repeat(7,minmax(0,1fr))_6.5rem] gap-1.5 pb-1.5">
+      <div role="row" className="grid grid-cols-[repeat(7,minmax(0,1fr))_6.5rem] gap-1 pb-1">
         {[...textes.joursSemaine, textes.semaine].map((nom) => (
           <span key={nom} role="columnheader" className="px-1 text-center text-sm font-semibold text-texte-secondaire">{nom}</span>
         ))}
       </div>
-      <div className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1">
         {semaines.map((semaine) => (
-          <div key={semaine.debut} role="row" className="grid grid-cols-[repeat(7,minmax(0,1fr))_6.5rem] gap-1.5">
+          <div key={semaine.debut} role="row" className="grid grid-cols-[repeat(7,minmax(0,1fr))_6.5rem] gap-1">
             {semaine.jours.map((date, rang) => {
               const jour = date ? jours.get(date) : undefined;
               return (
@@ -85,7 +89,7 @@ function GrilleSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: 
                     <CaseAffectable jour={jour} employeId={employeId}>
                       <CaseJour jour={jour} employeId={employeId} aujourdhui={aujourdhui} peutOuvrir={peutOuvrir} />
                     </CaseAffectable>
-                  ) : <div className="h-full min-h-26 rounded-lg bg-canevas/60" aria-label={textes.horsMois} />}
+                  ) : <div className="h-full min-h-15 rounded-lg bg-canevas/60" aria-label={textes.horsMois} />}
                 </div>
               );
             })}
@@ -123,7 +127,7 @@ function ListeSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: P
                   className={cn(
                     "flex min-h-14 items-center gap-3 rounded-lg border px-3 py-2",
                     couleursDuJour(jour),
-                    jour.aEvenementEnHeures ? "border-2 border-dashed border-texte-secondaire" : "border-bordure",
+                    estEnPointille(jour) ? "border-2 border-dashed border-texte-secondaire" : "border-bordure",
                     jour.jour === aujourdhui && "ring-2 ring-primaire",
                   )}
                 >
@@ -132,7 +136,8 @@ function ListeSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: P
                     <span className="opacity-80">{date}</span>
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <ContenuCase jour={jour} />
+                    <CodeCase jour={jour} />
+                    <DetailsCase jour={jour} />
                   </span>
                   <MarqueAnomalie jour={jour} />
                 </LienJour>
@@ -149,7 +154,7 @@ function ListeSemaines({ semaines, jours, employeId, aujourdhui, peutOuvrir }: P
 /** Planning d'un mois ou d'une semaine : grille sur ordinateur, liste sur téléphone. */
 export function CalendrierSemaines(proprietes: ProprietesSemaines) {
   return (
-    <section className="rounded-xl border border-bordure bg-surface p-3 shadow-carte sm:p-5">
+    <section className="rounded-xl border border-bordure bg-surface p-3 shadow-carte">
       <GrilleSemaines {...proprietes} />
       <ListeSemaines {...proprietes} />
     </section>

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown, KeyRound, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, Info, KeyRound, LogOut, UserRound } from "lucide-react";
 import { deconnecter } from "@/lib/actions/deconnexion";
-import { CHEMIN_CHANGER_MOT_DE_PASSE, CHEMIN_PROFIL } from "@/lib/constantes";
+import { CHEMIN_A_PROPOS, CHEMIN_CHANGER_MOT_DE_PASSE, CHEMIN_PROFIL } from "@/lib/constantes";
 import { initiales } from "@/lib/formats";
 import { TEXTES_NAVIGATION } from "@/lib/textes/navigation";
 import { useMenuDeroulant } from "@/components/ui/utiliser-menu-deroulant";
@@ -12,7 +12,7 @@ const { compte } = TEXTES_NAVIGATION;
 const ENTREE =
   "flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-texte transition-colors duration-150 hover:bg-canevas focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-9";
 
-/** Compte connecté, à droite de la barre du haut : initiales (photo masquée le 01/12/2026), profil, mot de passe et déconnexion. */
+/** Compte connecté, à droite de la barre du haut : initiales (photo masquée le 01/12/2026), profil, mot de passe, à propos et déconnexion. */
 export function MenuUtilisateur({ nom, identifiant }: { nom: string; identifiant: string }) {
   const { estOuvert, basculer, fermer, conteneur } = useMenuDeroulant();
 
@@ -52,6 +52,10 @@ export function MenuUtilisateur({ nom, identifiant }: { nom: string; identifiant
           <Link href={CHEMIN_CHANGER_MOT_DE_PASSE} onClick={fermer} className={ENTREE}>
             <KeyRound className="size-4 text-texte-secondaire" aria-hidden="true" />
             {compte.changerMotDePasse}
+          </Link>
+          <Link href={CHEMIN_A_PROPOS} onClick={fermer} className={ENTREE}>
+            <Info className="size-4 text-texte-secondaire" aria-hidden="true" />
+            {compte.aPropos}
           </Link>
           <form action={deconnecter}>
             <button type="submit" className={ENTREE}>

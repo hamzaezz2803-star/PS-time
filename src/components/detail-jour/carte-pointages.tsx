@@ -7,12 +7,15 @@ import { CHEMIN_PHOTO_POINTAGE, type MoyenPointage } from "@/lib/constantes";
 import { formaterHeure } from "@/lib/formats";
 import { formaterMinutes } from "@/lib/metier/compteurs/format";
 import { lienCarte } from "@/lib/metier/pointage-distance";
-import { heureLisible } from "@/lib/metier/programme";
+import { heureLisible, MINUTES_PAR_JOUR } from "@/lib/metier/programme";
+import { couplesDuJour } from "@/lib/metier/sequence-pointages";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 import { cn } from "@/lib/utils";
 import type { DetailJour } from "@/types";
 import { Carte } from "./cartes-jour";
-import { AjoutPointageJour, SuppressionPointageJour } from "./correction-pointages";
+import { AjoutRapidePointage } from "./ajout-rapide-pointage";
+import { SuppressionPointageJour } from "./correction-pointages";
+import { CouplesPointages } from "./couples-pointages";
 import { ICONES_MOYEN, iconeOrigine } from "./moyen-pointage";
 
 const { pointages: textes, horaire: textesHoraire } = TEXTES_DETAIL_JOUR;
@@ -122,27 +125,31 @@ function BandeHoraire({ horaire }: { horaire: DetailJour["horaire"] }) {
 }
 
 /**
- * Pointages du jour avec l'horaire prévu. Avec la page Pointage manuel : ajout d'un pointage manquant
- * et suppression d'une saisie manuelle, sans quitter le détail.
+ * Pointages du jour avec l'horaire prévu : récapitulatif des couples entrée / sortie (coupés à minuit
+ * pour un service de nuit), puis le détail de chaque pointage. Avec la page Pointage manuel : ajout
+ * d'un pointage (Entrée ou Sortie décidée automatiquement) et suppression d'une saisie manuelle.
  */
 export function CartePointages({
   pointages,
   horaire,
+  nuitEntamee,
   correction,
-}: Pick<DetailJour, "pointages" | "horaire"> & {
+}: Pick<DetailJour, "pointages" | "horaire" | "nuitEntamee"> & {
   /** Présent seulement si le compte peut saisir des pointages manuels. */
-  correction?: { employeId: string; date: string; libelleJour: string };
+  correction?: { employeId: string; date: string };
 }) {
-  const action = (
-    <span className="flex items-center gap-2">
-      {correction && <AjoutPointageJour {...correction} />}
-      <span className="rounded-md bg-fond px-2 py-0.5 text-sm tabular-nums text-texte-secondaire ring-1 ring-inset ring-bordure">{textes.total(pointages.length)}</span>
-    </span>
-  );
+  const action = <span className="rounded-md bg-fond px-2 py-0.5 text-sm tabular-nums text-texte-secondaire ring-1 ring-inset ring-bordure">{textes.total(pointages.length)}</span>;
   const { colonnes } = textes;
+  const sequence = pointages.map((pointage) => ({ instant: pointage.minutesService, etat: pointage.etat }));
+  const couples = couplesDuJour(pointages.map((pointage) => ({ minutes: pointage.minutesService, etat: pointage.etat })), nuitEntamee);
   return (
     <Carte titre={textes.titre} Icone={ClipboardList} action={action}>
       <BandeHoraire horaire={horaire} />
+      <section aria-labelledby="titre-couples" className="mb-5 flex flex-col gap-3">
+        <h3 id="titre-couples" className="text-sm font-semibold text-marine">{textes.couples}</h3>
+        <CouplesPointages couples={couples} />
+        {correction && <AjoutRapidePointage {...correction} sequence={sequence} estNuit={(horaire?.finPrevue ?? 0) > MINUTES_PAR_JOUR} />}
+      </section>
       {pointages.length === 0 ? (
         <p className="text-base text-texte-secondaire">{textes.aucun}</p>
       ) : (

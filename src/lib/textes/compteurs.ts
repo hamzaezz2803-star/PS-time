@@ -61,9 +61,9 @@ export const TEXTES_COMPTEURS = {
   unitesCourtes: { minutes: "Minutes", heures: "Heures", jours: "Jours", nombre: "Nombre", pourcentage: "%" },
   description: "Description (facultative)",
   estActif: "Compteur actif",
-  formule: "Formule",
-  formuleValide: "Formule valide",
-  versionChangera: "Formule, unité ou cumul modifiés : une nouvelle version sera créée.",
+  formule: "Algorithme",
+  formuleValide: "Algorithme valide",
+  versionChangera: "Algorithme, unité ou cumul modifiés : une nouvelle version sera créée.",
   enregistrer: "Enregistrer",
   enregistrementEnCours: "Enregistrement...",
   cree: "Compteur créé.",
@@ -71,14 +71,26 @@ export const TEXTES_COMPTEURS = {
   modifieVersion: (version: number) => `Modifications enregistrées (version ${version}).`,
 
   // Aide
-  aide: { titre: "Aide", variables: "Variables", fonctions: "Fonctions", operateurs: "Opérateurs", inserer: (nom: string) => `Insérer ${nom}` },
+  aide: { titre: "Aide", modeles: "Modèles", instructions: "Instructions", variables: "Variables", fonctions: "Fonctions", operateurs: "Opérateurs", utiliserModele: (nom: string) => `Utiliser le modèle ${nom}`, inserer: (nom: string) => `Insérer ${nom}` },
 
   // Test
   test: {
-    titre: "Tester la formule",
-    aucuneVariable: "Cette formule n'utilise aucune variable.",
+    titre: "Tester l'algorithme",
+    arrivee: "Arrivée",
+    depart: "Départ",
+    debutPrevu: "Début prévu",
+    finPrevue: "Fin prévue",
+    debutRepas: "Début du repas",
+    finRepas: "Fin du repas",
+    etapes: "Calcul pas à pas",
+    ligne: (numero: number) => `Ligne ${numero}`,
+    vrai: "Vrai",
+    faux: "Faux",
+    inconnu: "Inconnu",
+    arret: "Arrêt",
+    aucuneVariable: "Cet algorithme n'utilise aucune variable.",
     resultat: "Résultat",
-    formuleInvalide: "Corrigez d'abord la formule.",
+    formuleInvalide: "Corrigez d'abord l'algorithme.",
   },
 
   // Versions

@@ -23,7 +23,7 @@ describe("genererPlages", () => {
     assert.ok(plages);
     assert.equal(verifierPlages(plages), null);
     assert.equal(theoriqueMinutes(plages), h(8));
-    assert.deepEqual(plages.map(({ type }) => type), ["interdite", "variable", "fixe", "repas", "fixe", "variable", "interdite"]);
+    assert.deepEqual(plages.map(({ type }) => type), ["interdite", "extremite", "fixe", "repas", "fixe", "extremite", "interdite"]);
   });
 
   it("une fin avant le début est une nuit", () => {
@@ -96,6 +96,19 @@ describe("pointValide", () => {
     assert.equal(pointValide(PLAGES_JOURNEE_TYPE, h(17, 40), "depart"), h(17, 40));
   });
 
+  it("garde l'heure réelle dans une plage variable, la borne prévue dans une extrémité (11/12/2026)", () => {
+    const flexible = [
+      { debut: 0, fin: h(7), type: "interdite" as const },
+      { debut: h(7), fin: h(9), type: "variable" as const },
+      { debut: h(9), fin: h(14), type: "fixe" as const },
+      { debut: h(14), fin: h(16), type: "variable" as const },
+      { debut: h(16), fin: h(24), type: "interdite" as const },
+    ];
+    assert.equal(pointValide(flexible, h(7, 15), "arrivee"), h(7, 15));
+    assert.equal(pointValide(flexible, h(15, 30), "depart"), h(15, 30));
+    assert.equal(pointValide(PLAGES_JOURNEE_TYPE, h(7, 15), "arrivee"), h(8));
+  });
+
   it("refuse un pointage en plage interdite", () => {
     assert.equal(pointValide(PLAGES_JOURNEE_TYPE, h(6), "arrivee"), null);
     assert.equal(pointValide(PLAGES_JOURNEE_TYPE, h(20), "depart"), null);
@@ -104,7 +117,7 @@ describe("pointValide", () => {
 
 describe("plageDuPointage", () => {
   it("rattache un départ à la plage qu'il termine", () => {
-    assert.equal(plageDuPointage(PLAGES_JOURNEE_TYPE, h(19), "depart")?.type, "variable");
+    assert.equal(plageDuPointage(PLAGES_JOURNEE_TYPE, h(19), "depart")?.type, "extremite");
     assert.equal(plageDuPointage(PLAGES_JOURNEE_TYPE, h(19), "arrivee")?.type, "interdite");
   });
 });

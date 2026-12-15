@@ -40,7 +40,7 @@ export const MODULES = ["personnel", "planning", "presence", "etats"] as const;
 export const PAGES_PAR_MODULE = {
   personnel: ["sites", "departements", "postes", "personnes"],
   planning: ["planning", "consultation_evenements", "profils_horaires", "rotations", "horaire_dynamique", "groupes", "affectations"],
-  presence: ["pointages_manuels", "evenements", "absences", "droits_conges", "compteurs", "detail_jour"],
+  presence: ["pointages_manuels", "evenements", "absences", "demandes_conges", "validation_rh", "circuits_validation", "droits_conges", "compteurs", "detail_jour"],
   etats: ["etat_presences", "etat_evenements", "etat_conges", "etat_pointages", "rapport_presences"],
 } as const;
 export const PAGES = [...PAGES_PAR_MODULE.personnel, ...PAGES_PAR_MODULE.planning, ...PAGES_PAR_MODULE.presence, ...PAGES_PAR_MODULE.etats] as const;
@@ -106,9 +106,11 @@ export const PARAMETRE_MOT_DE_PASSE_CHANGE = "motDePasseChange";
 export const CHEMIN_ESPACE = "/espace";
 export const CHEMIN_CHANGER_MOT_DE_PASSE = "/changer-mot-de-passe";
 export const CHEMIN_PROFIL = "/profil";
+export const CHEMIN_A_PROPOS = "/a-propos";
 /** Photo de profil du compte connecté (jamais celle d'un autre compte). */
 export const CHEMIN_PHOTO_PROFIL = "/profil/photo";
-export const CHEMIN_DEPARTEMENTS = "/personnel/departements";
+/** Niveaux / Organisation : arbre des unités (table `departements`) et types de niveaux. */
+export const CHEMIN_DEPARTEMENTS = "/administration/niveaux";
 
 /** Sites (entreprises ou établissements) gérés par l'installation. */
 export const CHEMIN_SITES = "/personnel/sites";
@@ -119,6 +121,15 @@ export const LONGUEUR_MAX_ADRESSE_SITE = 255;
 /** Garde-fou de lecture : une entreprise a rarement plus de quelques dizaines de départements. */
 export const LIMITE_DEPARTEMENTS = 1000;
 export const LONGUEUR_MAX_NOM_DEPARTEMENT = 100;
+export const LONGUEUR_MAX_CODE_UNITE = 20;
+/** Types de niveaux (Organisme, Direction, Département, Service...). */
+export const CHEMIN_CIRCUITS = "/administration/circuits";
+/** Signataire d'une étape : N+1, N+2, RH ou un compte précis (même liste que la base). */
+export const SIGNATAIRES_ETAPE = ["n1", "n2", "rh", "compte"] as const;
+export const ETAPES_CIRCUIT_MAX = 6;
+export const LIMITE_CIRCUITS = 500;
+export const NIVEAUX_MAX = 10;
+export const LONGUEUR_MAX_LIBELLE_NIVEAU = 50;
 
 /** Fuseau d'affichage par défaut au Maroc (les dates sont stockées en UTC). */
 export const FUSEAU_HORAIRE = "Africa/Casablanca";
@@ -243,6 +254,9 @@ export const ETATS_PAR_DROIT_POINTAGE: Record<DroitPointageDistance, readonly (t
  * mot de passe provisoire = son matricule). Photo réduite dans le navigateur, gardée 90 jours.
  */
 export const CHEMIN_POINTAGE_EMPLOYE = "/pointage";
+/** Demandes de congé de l'employé connecté (son espace). */
+export const CHEMIN_MES_DEMANDES = "/pointage/demandes";
+export const DEMANDES_EMPLOYE_PAR_MINUTE = 5;
 export const CHEMIN_PHOTO_POINTAGE = (id: string) => `/presence/detail-jour/photo-pointage/${id}`;
 export const PHOTO_POINTAGE_COTE_MAX_PIXELS = 640;
 export const PHOTO_POINTAGE_QUALITE_JPEG = 0.8;
@@ -286,6 +300,9 @@ export const NUANCIER_PLANNING = [
 export const COULEUR_REGLE_DEFAUT: CouleurRegle = "bleu";
 export const DUREE_EVENEMENT_MAX_MINUTES = 1440;
 export const PAS_DUREE_EVENEMENT_MINUTES = 30;
+/** Début et durée d'une journée sans horaire prévu (place d'une demi-journée ou de quelques heures). */
+export const DEBUT_JOURNEE_SANS_HORAIRE_MINUTES = 480;
+export const DUREE_JOURNEE_SANS_HORAIRE_MINUTES = 480;
 export const LIMITE_EVENEMENTS = 500;
 /**
  * Absences et événements des employés : un événement attribué à un ou plusieurs employés,
@@ -303,6 +320,18 @@ export const LONGUEUR_MAX_REMARQUE_ABSENCE = 255;
  * un événement et une période, des jours acquis ; les absences saisies les consomment.
  */
 export const CHEMIN_DROITS_CONGES = "/presence/droits-conges";
+/** Demandes de congé (saisie, suivi) et leur signature d'après le circuit de l'unité. */
+export const CHEMIN_DEMANDES_CONGES = "/presence/demandes-conges";
+export const CHEMIN_VALIDATION_DEMANDES = "/presence/validation-demandes";
+/** Statuts d'une demande de congé et décisions d'un validateur (mêmes listes que la base). */
+export const STATUTS_DEMANDE = ["en_attente", "validee", "refusee"] as const;
+export const DECISIONS_VALIDATION = ["validee", "refusee"] as const;
+export const DEMANDES_PAR_PAGE = 50;
+/** Demandes affichées à la fois dans Validation des demandes (les plus anciennes d'abord). */
+export const DEMANDES_A_VALIDER_MAX = 200;
+export const LONGUEUR_MAX_MOTIF_REFUS = 255;
+/** Remplacements en cours ou à venir d'un signataire absent. */
+export const REMPLACEMENTS_MAX = 50;
 export const DROITS_CONGES_PAR_PAGE = 50;
 /** Jours acquis ou reliquat : de 0 à 366, par demi-journée (même borne que la base). */
 export const JOURS_DROIT_MAX = 366;
@@ -342,6 +371,10 @@ export const HISTORIQUE_JOURS_MAX = 366;
 /** Suivi d'un compte (Administration > Utilisateurs) : périodes proposées et dernières actions montrées. */
 export const SUIVI_PERIODES_JOURS = [7, 30, 90] as const;
 export const SUIVI_JOURS_DEFAUT = 30;
+/** Un compte est « en ligne » s'il a utilisé l'application dans ces dernières minutes. */
+export const EN_LIGNE_MINUTES = 5;
+/** L'activité d'une session est notée en base au plus une fois par cet intervalle. */
+export const ACTIVITE_NOTEE_SECONDES = 60;
 /** Étapes montrées dans la frise du suivi (la suite : « Tout voir dans l'historique »). */
 export const SUIVI_ACTIONS_MONTREES = 20;
 export const CHEMIN_SUIVI_UTILISATEUR = (id: string) => `/administration/utilisateurs/suivi?compte=${id}`;
@@ -363,8 +396,10 @@ export const COMPTEURS_JOURS_MAX = 366 + 31 + 6;
 /** Statistiques de présence du tableau de bord : périodes proposées (jours, aujourd'hui compris) et plafond d'employés. */
 export const STATISTIQUES_PERIODES = [7, 14, 30] as const;
 export const STATISTIQUES_PERIODE_DEFAUT = 7;
-/** Anomalies à corriger (tableau de bord) : au plus ce nombre de lignes affichées, les plus récentes. */
-export const ANOMALIES_AFFICHEES_MAX = 200;
+/** Anomalies à corriger (tableau de bord) : au plus ce nombre d'employés envoyés au navigateur, les plus récents. */
+export const ANOMALIES_EMPLOYES_MAX = 200;
+/** Anomalies à corriger : employés par page (demande du responsable du 11/12/2026). */
+export const ANOMALIES_EMPLOYES_PAR_PAGE = 10;
 /** Profil horaire : arrivée et départ libres autour de l'horaire, par défaut. */
 export const MARGE_PROFIL_DEFAUT_MINUTES = 60;
 export const DERNIERS_POINTAGES_MAX = 100;
@@ -372,9 +407,18 @@ export const STATISTIQUES_EMPLOYES_MAX = 2000;
 /** Nombre de départements affichés dans le graphique ; les autres sont regroupés. */
 export const STATISTIQUES_DEPARTEMENTS_MAX = 8;
 export const CHEMIN_COMPTEURS = "/presence/compteurs";
+export const CHEMIN_DOCUMENTATION_COMPTEURS = `${CHEMIN_COMPTEURS}/documentation`;
 export const LIMITE_COMPTEURS = 500;
+/** Lignes créées en un seul enregistrement (compteurs ou badgeuses × cibles). */
+export const REGLES_CIBLEES_PAR_ENVOI_MAX = 2000;
+/** Garde-fou de lecture des affectations de compteurs et des autorisations sur les badgeuses. */
+export const LIMITE_REGLES_CIBLEES = 5000;
+/** Lignes affichées d'un coup dans ces deux listes. */
+export const REGLES_CIBLEES_PAR_PAGE = 50;
 export const LONGUEUR_MAX_LIBELLE_COMPTEUR = 100;
 export const LONGUEUR_MAX_DESCRIPTION_COMPTEUR = 500;
+/** Description d'un événement (Paramétrage > Événements). */
+export const LONGUEUR_MAX_DESCRIPTION_EVENEMENT = 500;
 /**
  * Pack standard des compteurs (d'après la « Description des compteurs du Pack-Easy » de Gestor) :
  * inséré désactivé à l'installation par la migration 0007. Familles pour le regroupement à l'écran.
@@ -419,6 +463,9 @@ export const CHEMIN_IMPRESSION_ETAT = (etat: string) => `${CHEMIN_IMPRESSION_ETA
 export const ETAT_LIGNES_ECRAN_MAX = 500;
 /** Appareils > Badgeuses : détection sur le réseau local et synchronisation, rien en base. */
 export const CHEMIN_APPAREILS = "/appareils";
+export const CHEMIN_AUTORISATIONS_BADGEUSES = "/appareils/autorisations";
+export const LONGUEUR_MAX_CODE_BADGEUSE = 10;
+export const LONGUEUR_MAX_LIBELLE_BADGEUSE = 60;
 /** Port réseau des badgeuses ZKTeco (TCP). */
 export const PORT_BADGEUSE = 4370;
 /** Attente d'une adresse pendant la recherche : une badgeuse du réseau local répond bien plus vite. */
@@ -483,7 +530,7 @@ export const FORMAT_SAUVEGARDE = 2;
 /** Jamais sauvegardées : sessions ouvertes et jetons temporaires (on pourrait s'en servir pour se connecter). */
 export const TABLES_JAMAIS_SAUVEGARDEES = ["sessions", "verifications"] as const;
 /** Comptes de connexion : sauvegardés seulement si la case « comptes » est cochée. */
-export const TABLES_COMPTES = ["utilisateurs", "comptes", "autorisations_pages", "photos_utilisateurs"] as const;
+export const TABLES_COMPTES = ["utilisateurs", "comptes", "autorisations_pages", "photos_utilisateurs", "remplacements"] as const;
 export const TAILLE_MAX_IMPORT_OCTETS = 100 * 1024 * 1024;
 export const MOT_CONFIRMATION_IMPORT = "IMPORTER";
 export const LIGNES_PAR_LECTURE_SAUVEGARDE = 500;

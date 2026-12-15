@@ -37,6 +37,7 @@ export function ListeAbsences({
   recherche,
   chemin,
   lectureSeule = false,
+  attendEmploye = false,
 }: {
   absences: AbsenceListe[];
   total: number;
@@ -45,6 +46,8 @@ export function ListeAbsences({
   recherche: RechercheAbsences;
   chemin: string;
   lectureSeule?: boolean;
+  /** Consultation : rien n'est lu tant qu'aucun employé n'est cherché (demande du 11/12/2026). */
+  attendEmploye?: boolean;
 }) {
   const estFiltree = recherche.employe !== "" || recherche.jour !== null || Boolean(recherche.du) || Boolean(recherche.au);
   const lienPage = (numero: number) => `${chemin}${chaineRecherche({ employe: recherche.employe, jour: recherche.jour, du: recherche.du ?? null, au: recherche.au ?? null, page: numero })}`;
@@ -56,14 +59,14 @@ export function ListeAbsences({
         <h2 id="titre-absences" className="text-base font-semibold text-marine">{textes.titreListe}</h2>
         <span className="rounded-md bg-fond px-2 py-0.5 text-sm font-medium tabular-nums text-texte-secondaire ring-1 ring-inset ring-bordure">{textes.total(total)}</span>
       </div>
-      {(total > 0 || estFiltree) && <FiltresEmployeJour chemin={chemin} recherche={recherche} textes={textes.filtres} avecPeriode={lectureSeule} />}
+      {(total > 0 || estFiltree || attendEmploye) && <FiltresEmployeJour chemin={chemin} recherche={recherche} textes={textes.filtres} avecPeriode={lectureSeule} />}
 
       {absences.length === 0 ? (
         <div className="flex flex-col items-center gap-3 px-6 py-12 text-center">
           <span className="flex size-12 items-center justify-center rounded-xl bg-ciel text-primaire">
-            {estFiltree ? <SearchX className="size-6" aria-hidden="true" /> : <CalendarDays className="size-6" aria-hidden="true" />}
+            {estFiltree && !attendEmploye ? <SearchX className="size-6" aria-hidden="true" /> : <CalendarDays className="size-6" aria-hidden="true" />}
           </span>
-          <p className="text-base font-semibold text-texte">{estFiltree ? textes.aucunResultat : textes.vide}</p>
+          <p className="text-base font-semibold text-texte">{attendEmploye ? textes.choisirEmploye : estFiltree ? textes.aucunResultat : textes.vide}</p>
           {!estFiltree && !lectureSeule && <p className="max-w-md text-sm text-texte-secondaire">{textes.videAction}</p>}
         </div>
       ) : (

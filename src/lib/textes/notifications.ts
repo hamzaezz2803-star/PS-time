@@ -5,7 +5,8 @@ import { AUTEUR_POINTAGE_MANUEL } from "./exceptions";
 /** Nom de chaque élément, avec son article (« le site », « l'employé »...). */
 const OBJETS: Record<Notification["objet"], { avec: string; sans: string }> = {
   site: { avec: "le site", sans: "un site" },
-  departement: { avec: "le département", sans: "un département" },
+  departement: { avec: "l'unité", sans: "une unité" },
+  niveau: { avec: "le niveau", sans: "un niveau" },
   poste: { avec: "le poste", sans: "un poste" },
   employe: { avec: "l'employé", sans: "un employé" },
   profil_horaire: { avec: "le profil horaire", sans: "un profil horaire" },
@@ -19,6 +20,12 @@ const OBJETS: Record<Notification["objet"], { avec: string; sans: string }> = {
   pointage_badgeuse: { avec: "le pointage sur badgeuse", sans: "un pointage sur badgeuse" },
   evenement: { avec: "l'événement", sans: "un événement" },
   absence: { avec: "l'absence", sans: "une absence" },
+  demande_conge: { avec: "la demande de congé", sans: "une demande de congé" },
+  remplacement: { avec: "le remplacement", sans: "un remplacement" },
+  demande_a_signer: { avec: "la demande à signer", sans: "une demande à signer" },
+  reponse_demande: { avec: "la demande de congé", sans: "une demande de congé" },
+  remplacement_recu: { avec: "le remplacement", sans: "un remplacement" },
+  circuit: { avec: "le circuit de validation", sans: "un circuit de validation" },
   droit_conge: { avec: "le droit aux congés de", sans: "un droit aux congés" },
   compteur: { avec: "le compteur", sans: "un compteur" },
   utilisateur: { avec: "le compte", sans: "un compte" },
@@ -40,7 +47,6 @@ export const TEXTES_NOTIFICATIONS = {
   titre: "Notifications",
   nonLues: (nombre: number) => (nombre === 0 ? "Tout est lu" : nombre === 1 ? "1 nouvelle" : `${nombre} nouvelles`),
   vide: "Aucune notification pour le moment.",
-  aide: "Chaque création, modification ou suppression dans vos pages apparaîtra ici.",
   vous: "Vous",
   ilYA: (minutes: number) => (minutes < 1 ? "à l'instant" : minutes < 60 ? `il y a ${minutes} min` : `il y a ${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`),
   nouveau: "Nouveau",
@@ -64,6 +70,11 @@ export const TEXTES_NOTIFICATIONS = {
     if (notification.objet === "pointage_badgeuse" && notification.action === "creation") {
       return `${auteur} a pointé sur la badgeuse${notification.libelle ? ` : ${notification.libelle}` : ""}`;
     }
+    // Notifications personnelles : elles s'adressent au lecteur.
+    const precision = notification.libelle ? ` : ${notification.libelle}` : "";
+    if (notification.objet === "demande_a_signer") return `Demande de congé à signer${precision}`;
+    if (notification.objet === "reponse_demande") return `Votre demande de congé est ${notification.action === "suppression" ? "refusée" : "validée"}${precision}`;
+    if (notification.objet === "remplacement_recu") return `Vous remplacez ${auteur}${precision}`;
     const objet = OBJETS[notification.objet];
     return notification.libelle
       ? `${auteur} ${VERBES[notification.action]} ${objet.avec} « ${notification.libelle} »`

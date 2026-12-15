@@ -4,6 +4,10 @@
 
 BEGIN;
 
+-- Comptes de démonstration (connexions, droits, remplacements et notifications personnelles partent avec eux). Jamais un super administrateur.
+DELETE FROM utilisateurs WHERE id::text LIKE '00000000-0000-4000-8000-%' AND NOT est_super_admin;
+-- Circuits de test, et ceux saisis dans l'application pour un événement ou une unité de test.
+DELETE FROM circuits_validation WHERE id::text LIKE '00000000-0000-4000-8000-%' OR evenement_id::text LIKE '00000000-0000-4000-8000-%' OR departement_id::text LIKE '00000000-0000-4000-8000-%';
 -- Compteurs de test et leurs versions (avant les comptes et profils).
 DELETE FROM compteurs_versions WHERE compteur_id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM compteurs WHERE id::text LIKE '00000000-0000-4000-8000-%';
@@ -13,6 +17,8 @@ UPDATE compteurs SET est_actif = false WHERE numero_pack IS NOT NULL;
 DELETE FROM evenements_employes WHERE id::text LIKE '00000000-0000-4000-8000-%' OR employe_id::text LIKE '00000000-0000-4000-8000-%' OR evenement_id::text LIKE '00000000-0000-4000-8000-%';
 -- Droits aux congés de test, et ceux saisis dans l'application pour un employé ou un événement de test.
 DELETE FROM droits_conges WHERE id::text LIKE '00000000-0000-4000-8000-%' OR employe_id::text LIKE '00000000-0000-4000-8000-%' OR evenement_id::text LIKE '00000000-0000-4000-8000-%';
+-- Demandes de congé saisies dans l'application sur un employé ou un événement de test.
+DELETE FROM demandes_conges WHERE employe_id::text LIKE '00000000-0000-4000-8000-%' OR evenement_id::text LIKE '00000000-0000-4000-8000-%';
 -- Événements de test.
 DELETE FROM evenements WHERE id::text LIKE '00000000-0000-4000-8000-%';
 -- Règles d'horaire dynamique de test, et celles saisies dans l'application sur un profil de test.

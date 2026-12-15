@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Pencil, SearchX, Trash2 } from "lucide-react";
+import { Pencil, Plus, Power, RotateCcw, SearchX, Trash2 } from "lucide-react";
 import { BoutonIcone } from "@/components/ui/bouton-icone";
 import { ChampRecherche } from "@/components/ui/champ-recherche";
 import { FenetreModale } from "@/components/ui/fenetre-modale";
@@ -9,6 +9,7 @@ import { MessageSucces } from "@/components/ui/message-succes";
 import { filtrerArbre, idsAvecEnfants, totalAvecDescendants, type Comparateur, type ElementArbre } from "@/lib/metier/arbre";
 import { correspondARecherche } from "@/lib/metier/recherche";
 import { TEXTES_LISTE } from "@/lib/textes/liste";
+import { cn } from "@/lib/utils";
 import type { EtatFormulaire } from "@/types";
 import { ArbreHierarchique, type IconesArbre, type TextesArbre } from "./arbre-hierarchique";
 import type { OptionParent } from "./champ-parent";
@@ -30,24 +31,36 @@ export type TextesGestionArbre = TextesArbre &
     titreSuppression: string;
     modifier: (nom: string) => string;
     supprimer: (nom: string) => string;
+    /** Présent : chaque ligne propose d'ajouter un élément en dessous. */
+    ajouterSous?: (nom: string) => string;
+    desactiver?: (nom: string) => string;
+    reactiver?: (nom: string) => string;
     fermer: string;
   };
+
+type ActionArbre = (etat: EtatFormulaire, formulaire: FormData) => Promise<EtatFormulaire>;
+type TextesEtat = TextesSuppression & { titre: string };
+
+/** Écran où un élément se désactive avant de pouvoir être supprimé (ex. unités de l'organisation). */
+type GestionEtat = { textesDesactiver: TextesEtat; textesReactiver: TextesEtat; desactiver: ActionArbre; reactiver: ActionArbre };
 
 /** Ce que reçoit le formulaire propre à chaque écran (département, poste...). */
 export type ProprietesFormulaireArbre<T> = {
   element?: T;
+  /** Création sous cet élément (null : tout en haut). */
+  parentId: string | null;
   optionsParent: OptionParent[];
   onTermine: (succes: Succes) => void;
   onAnnuler: () => void;
 };
 
-type Fenetre = { type: "creation" } | { type: "modification" | "suppression"; id: string };
+type Fenetre = { type: "creation"; parentId: string | null } | { type: "modification" | "suppression" | "etat"; id: string };
 
 /**
  * Écran en arbre (départements, postes) : liste sur toute la largeur avec « Nouveau » en haut,
  * puis création, modification et suppression dans une fenêtre.
  */
-export function GestionArbre<T extends ElementArbre>({
+export function GestionArbre<T extends ElementArbre & { estActif?: boolean }>({
   elements,
   comparer,
   textes,
@@ -58,6 +71,7 @@ export function GestionArbre<T extends ElementArbre>({
   texteRecherche = (element) => element.nom,
   rendreFormulaire,
   actionSupprimer,
+  etat,
 }: {
   elements: T[];
   comparer?: Comparateur<T>;
@@ -71,7 +85,9 @@ export function GestionArbre<T extends ElementArbre>({
   /** Texte dans lequel cherche le champ de recherche (par défaut le nom). */
   texteRecherche?: (element: T) => string;
   rendreFormulaire: (proprietes: ProprietesFormulaireArbre<T>) => ReactNode;
-  actionSupprimer: (etat: EtatFormulaire, formulaire: FormData) => Promise<EtatFormulaire>;
+  actionSupprimer: ActionArbre;
+  /** Présent : un élément actif se désactive ; désactivé, il se réactive ou se supprime. */
+  etat?: GestionEtat;
 }) {
   const gestion = useGestionArbre(elements, comparer);
   const [fenetre, setFenetre] = useState<Fenetre | null>(null);
@@ -89,10 +105,32 @@ export function GestionArbre<T extends ElementArbre>({
     setFenetre(nouvelle);
   };
   const fermer = () => setFenetre(null);
+  const estDesactive = (element?: T) => element?.estActif === false;
   const terminer = (succes: Succes) => {
     gestion.terminer(succes);
     fermer();
   };
+
+  const boutonAjouter = (element: T) =>
+    textes.ajouterSous &&
+    !estDesactive(element) && (
+      <BoutonIcone libelle={textes.ajouterSous(element.nom)} Icone={Plus} onClick={() => ouvrir({ type: "creation", parentId: element.id })} />
+    );
+  /** Désactiver ou réactiver, puis supprimer (seulement un élément désactivé quand l'écran gère l'état). */
+  const boutonsEtat = (element: T) => (
+    <>
+      {etat && textes.desactiver && textes.reactiver && (
+        <BoutonIcone
+          libelle={(estDesactive(element) ? textes.reactiver : textes.desactiver)(element.nom)}
+          Icone={estDesactive(element) ? RotateCcw : Power}
+          onClick={() => ouvrir({ type: "etat", id: element.id })}
+        />
+      )}
+      {(!etat || estDesactive(element)) && (
+        <BoutonIcone libelle={textes.supprimer(element.nom)} Icone={Trash2} onClick={() => ouvrir({ type: "suppression", id: element.id })} estDanger />
+      )}
+    </>
+  );
 
   const cible = fenetre && fenetre.type !== "creation" ? elements.find((element) => element.id === fenetre.id) : undefined;
   const titreFenetre =
@@ -100,9 +138,11 @@ export function GestionArbre<T extends ElementArbre>({
       ? textes.titreCreation
       : fenetre?.type === "suppression"
         ? textes.titreSuppression
-        : cible
-          ? textes.titreModification(cible.nom)
-          : "";
+        : fenetre?.type === "etat"
+          ? (estDesactive(cible) ? etat?.textesReactiver.titre : etat?.textesDesactiver.titre) ?? ""
+          : cible
+            ? textes.titreModification(cible.nom)
+            : "";
 
   return (
     <div className="flex flex-col gap-4">
@@ -113,7 +153,7 @@ export function GestionArbre<T extends ElementArbre>({
         textes={textes}
         onToutDeplier={gestion.toutDeplier}
         onToutReplier={gestion.toutReplier}
-        onNouveau={() => ouvrir({ type: "creation" })}
+        onNouveau={() => ouvrir({ type: "creation", parentId: null })}
         recherche={
           elements.length > 0 && (
             <ChampRecherche id="recherche-arbre" libelle={TEXTES_LISTE.rechercher} valeur={recherche} onChange={setRecherche} className="sm:max-w-sm" />
@@ -142,10 +182,13 @@ export function GestionArbre<T extends ElementArbre>({
               : (nombresEmployes[element.id] ?? 0)
           }
           detail={detail}
+          nomEntierMobile={etat !== undefined}
           actions={(element) => (
-            <div className="flex shrink-0 items-center">
+            // Avec trois actions, la place manque sur téléphone : elles sont dans la fenêtre ouverte en touchant le nom.
+            <div className={cn("flex shrink-0 items-center", etat && "hidden sm:flex")}>
+              {boutonAjouter(element)}
               <BoutonIcone libelle={textes.modifier(element.nom)} Icone={Pencil} onClick={() => ouvrir({ type: "modification", id: element.id })} />
-              <BoutonIcone libelle={textes.supprimer(element.nom)} Icone={Trash2} onClick={() => ouvrir({ type: "suppression", id: element.id })} estDanger />
+              {boutonsEtat(element)}
             </div>
           )}
         />
@@ -154,11 +197,28 @@ export function GestionArbre<T extends ElementArbre>({
 
       <FenetreModale ouverte={fenetre !== null} onFermer={fermer} titre={titreFenetre} libelleFermer={textes.fermer}>
         {fenetre?.type === "creation" &&
-          rendreFormulaire({ optionsParent: gestion.optionsParent, onTermine: terminer, onAnnuler: fermer })}
+          rendreFormulaire({ parentId: fenetre.parentId, optionsParent: gestion.optionsParent, onTermine: terminer, onAnnuler: fermer })}
+        {fenetre?.type === "modification" && cible && etat && (
+          <div className="flex shrink-0 justify-end gap-1 border-b border-bordure px-5 py-1 sm:hidden">
+            {boutonAjouter(cible)}
+            {boutonsEtat(cible)}
+          </div>
+        )}
         {fenetre?.type === "modification" && cible &&
-          rendreFormulaire({ element: cible, optionsParent: gestion.optionsParent, onTermine: terminer, onAnnuler: fermer })}
+          rendreFormulaire({ element: cible, parentId: cible.parentId, optionsParent: gestion.optionsParent, onTermine: terminer, onAnnuler: fermer })}
         {fenetre?.type === "suppression" && cible && (
           <SuppressionElement id={cible.id} nom={cible.nom} action={actionSupprimer} textes={textes} onTermine={terminer} onAnnuler={fermer} />
+        )}
+        {fenetre?.type === "etat" && cible && etat && (
+          <SuppressionElement
+            id={cible.id}
+            nom={cible.nom}
+            action={estDesactive(cible) ? etat.reactiver : etat.desactiver}
+            textes={estDesactive(cible) ? etat.textesReactiver : etat.textesDesactiver}
+            Icone={estDesactive(cible) ? RotateCcw : Power}
+            onTermine={terminer}
+            onAnnuler={fermer}
+          />
         )}
       </FenetreModale>
     </div>

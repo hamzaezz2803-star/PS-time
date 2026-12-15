@@ -7,6 +7,8 @@ export type OptionSelection = { valeur: string; libelle: string };
 
 type ProprietesSelection = Omit<SelectHTMLAttributes<HTMLSelectElement>, "id" | "name"> & {
   nom: string;
+  /** Nom envoyé avec le formulaire, s'il diffère de `nom` (ex. lignes répétées d'une liste). */
+  nomEnvoi?: string;
   libelle: string;
   options: OptionSelection[];
   /** Première option, sans valeur (« Non précisé », « Choisir... »). */
@@ -17,6 +19,7 @@ type ProprietesSelection = Omit<SelectHTMLAttributes<HTMLSelectElement>, "id" | 
 /** Liste déroulante complète : libellé au-dessus, erreur en dessous, reliés pour les lecteurs d'écran. */
 export function ChampSelection({
   nom,
+  nomEnvoi,
   libelle,
   options,
   optionVide,
@@ -31,7 +34,7 @@ export function ChampSelection({
       <Etiquette htmlFor={nom}>{libelle}</Etiquette>
       <select
         id={nom}
-        name={nom}
+        name={nomEnvoi ?? nom}
         aria-invalid={erreur ? true : undefined}
         aria-describedby={idErreur}
         className={cn(

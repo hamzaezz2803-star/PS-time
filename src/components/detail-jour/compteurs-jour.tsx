@@ -23,6 +23,8 @@ function Case({ compteur, sorte, nombre, pied, estCumul }: { compteur: Compteur;
       </p>
       {nombre.valeur !== null ? (
         <p className={cn("text-2xl font-semibold tabular-nums", estCumul ? "text-marine" : "text-texte")}>{formaterValeur(nombre.valeur, compteur.unite)}</p>
+      ) : nombre.estNonApplique ? (
+        <p className="text-base font-medium text-texte-secondaire">{nombre.message}</p>
       ) : (
         <p className="flex items-center gap-1.5 text-base font-semibold text-attention" title={nombre.message ?? undefined}>
           <CircleAlert className="size-4 shrink-0" aria-hidden="true" />

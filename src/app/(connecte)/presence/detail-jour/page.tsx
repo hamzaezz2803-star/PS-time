@@ -11,9 +11,9 @@ import { NavigationDetail, ZoneDetail, type SelectionDetail } from "@/components
 import { Chargement } from "@/components/ui/chargement";
 import { EnTetePage } from "@/components/ui/en-tete-page";
 import { MessageErreur } from "@/components/ui/message-erreur";
-import { formaterJour } from "@/lib/formats";
 import { aujourdhuiLocal } from "@/lib/donnees/compteurs-calcul";
 import { chargerDetailJour } from "@/lib/donnees/detail-jour";
+import { listerEvenementsSaisissables } from "@/lib/donnees/absences";
 import { listerEmployesSelection } from "@/lib/donnees/groupes";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { peutAcceder } from "@/lib/metier/droits";
@@ -57,7 +57,7 @@ async function ContenuDetailJour({ searchParams }: { searchParams: ParametresRec
       <BarreSelection employes={employes} aujourdhui={aujourdhui} />
       <ZoneDetail>
         {selection.employe ? (
-          <Detail selection={{ ...selection, employe: selection.employe }} peutCorriger={peutAcceder(utilisateur, "pointages_manuels")} />
+          <Detail selection={{ ...selection, employe: selection.employe }} peutCorriger={peutAcceder(utilisateur, "pointages_manuels")} peutSaisirEvenement={peutAcceder(utilisateur, "absences")} />
         ) : (
           <AucunEmploye />
         )}
@@ -78,11 +78,12 @@ function AucunEmploye() {
   );
 }
 
-/** `peutCorriger` : le compte a la page Pointage manuel (revérifiée par chaque action). */
-async function Detail({ selection, peutCorriger }: { selection: SelectionDetail & { employe: string }; peutCorriger: boolean }) {
+/** `peutCorriger` : page Pointage manuel ; `peutSaisirEvenement` : page Saisie des événements (revérifiées par chaque action). */
+async function Detail({ selection, peutCorriger, peutSaisirEvenement }: { selection: SelectionDetail & { employe: string }; peutCorriger: boolean; peutSaisirEvenement: boolean }) {
   let resultat;
+  let saisissables;
   try {
-    resultat = await chargerDetailJour(selection.employe, selection.date);
+    [resultat, saisissables] = await Promise.all([chargerDetailJour(selection.employe, selection.date), peutSaisirEvenement ? listerEvenementsSaisissables() : null]);
   } catch (erreur) {
     console.error("Échec du chargement du détail jour", { type: erreur instanceof Error ? erreur.name : "inconnu" });
     return <MessageErreur message={textes.echec} className="text-base" />;
@@ -93,12 +94,20 @@ async function Detail({ selection, peutCorriger }: { selection: SelectionDetail 
   return (
     <>
       <EnTeteEmploye detail={detail} />
-      {detail.evenements.length > 0 && <CarteEvenementsJour evenements={detail.evenements} />}
       <CartePointages
         pointages={detail.pointages}
         horaire={detail.horaire}
-        correction={peutCorriger ? { employeId: detail.employe.id, date: detail.date, libelleJour: textes.pointages.pourLe(detail.employe.nomComplet, formaterJour(detail.date)) } : undefined}
+        nuitEntamee={detail.nuitEntamee}
+        correction={peutCorriger ? { employeId: detail.employe.id, date: detail.date } : undefined}
       />
+      {(saisissables || detail.evenements.length > 0) && (
+        <CarteEvenementsJour
+          // Autre employé ou autre jour : la carte repart de ses propres événements.
+          key={`${detail.employe.id}-${detail.date}`}
+          evenements={detail.evenements}
+          correction={saisissables ? { employeId: detail.employe.id, matricule: detail.employe.matricule, date: detail.date, saisissables, dureePrevueMinutes: detail.horaire?.dureePrevue ?? null } : undefined}
+        />
+      )}
       <CompteursJour detail={detail} />
     </>
   );

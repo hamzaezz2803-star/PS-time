@@ -3,11 +3,11 @@ import "server-only";
 import { and, asc, eq, gte, lt, type SQL } from "drizzle-orm";
 import { FUSEAU_HORAIRE, STATISTIQUES_EMPLOYES_MAX, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
 import { ajouterJours, joursEntre } from "@/lib/metier/compteurs/periodes";
-import { horaireDuProfil } from "@/lib/metier/compteurs/variables";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
+import { journeeDeService } from "@/lib/metier/journee-service";
 import { jourDeService, planningDuJour } from "@/lib/metier/planning-jour";
 import type { EmployeStatistiques, EvenementEnJournees, Maintenant } from "@/lib/metier/statistiques-presence";
-import { evenementsEnJourneesDeLaPeriode } from "./absences";
+import { evenementsEnJourneesDeLaPeriode, joursPartielsParEmploye } from "./absences";
 import { obtenirBase } from "./base";
 import { chargerHoraireDynamique } from "./horaire-dynamique";
 import { chargerPlanning } from "./planning";
@@ -21,7 +21,7 @@ export type EmployeEquipe = EmployeStatistiques & { matricule: string; nomComple
 /** Tous les pointages de la période (un jour de marge de chaque côté pour le fuseau), en heure de Casablanca. */
 async function pointagesDeLaPeriode(debut: string, fin: string) {
   const lignes = await obtenirBase()
-    .select({ employeId: pointages.employeId, horodatage: pointages.horodatage })
+    .select({ employeId: pointages.employeId, horodatage: pointages.horodatage, etat: pointages.etat })
     .from(pointages)
     .where(
       and(
@@ -47,12 +47,12 @@ function parEmploye<T extends { employeId: string }>(elements: readonly T[]): Ma
 /**
  * Journées de service de l'équipe (STATISTIQUES_EMPLOYES_MAX employés au plus, ceux qui
  * répondent à `filtre`) du `debut` au `fin` : horaire prévu (horaire dynamique, sinon rotation),
- * pointages et événements en journées entières. Cinq lectures en tout. Sert aux statistiques du
+ * pointages, événements en journées entières et jours touchés par un événement partiel. Six lectures en tout. Sert aux statistiques du
  * tableau de bord et aux états.
  */
 export async function chargerJourneesEquipe(debut: string, fin: string, filtre?: SQL): Promise<{ employes: EmployeEquipe[]; estTronque: boolean }> {
   const jours = joursEntre(debut, fin);
-  const [lignesEmployes, locaux, evenementsPeriode] = await Promise.all([
+  const [lignesEmployes, locaux, evenementsPeriode, joursPartiels] = await Promise.all([
     obtenirBase()
       .select({
         id: employes.id,
@@ -72,6 +72,7 @@ export async function chargerJourneesEquipe(debut: string, fin: string, filtre?:
       .limit(STATISTIQUES_EMPLOYES_MAX + 1),
     pointagesDeLaPeriode(debut, fin),
     evenementsEnJourneesDeLaPeriode(debut, fin),
+    joursPartielsParEmploye(debut, fin),
   ]);
   const estTronque = lignesEmployes.length > STATISTIQUES_EMPLOYES_MAX;
   const equipe = lignesEmployes.slice(0, STATISTIQUES_EMPLOYES_MAX);
@@ -108,17 +109,8 @@ export async function chargerJourneesEquipe(debut: string, fin: string, filtre?:
         debutEmploi: employe.dateDebutEmploi ?? employe.dateEmbauche,
         finEmploi: employe.dateFinEmploi,
         evenements,
-        jours: jours.map((jour) => {
-          const prevu = planningDuJour(employe, jour, donnees);
-          return {
-            jour,
-            horaire: prevu.type === "travail" ? horaireDuProfil(prevu.profil) : null,
-            profil: prevu.type === "travail" ? { code: prevu.profil.code, nom: prevu.profil.nom, estDynamique: prevu.rotation === null } : null,
-            estSansPlanning: prevu.type === "aucun",
-            ferie: prevu.type === "repos" ? (prevu.ferie ?? null) : null,
-            pointages: siens.filter((pointage) => pointage.jour === jour).map((pointage) => pointage.minutes),
-          };
-        }),
+        joursPartiels: joursPartiels.get(employe.id),
+        jours: jours.map((jour) => journeeDeService(jour, planningDuJour(employe, jour, donnees), siens)),
       };
     }),
   };

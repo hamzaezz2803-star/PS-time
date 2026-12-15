@@ -31,7 +31,7 @@ export function lignesAnomalies(employes: readonly EmployeAnomalies[], aujourdhu
     for (const journee of employe.jours) {
       if (!estEnPoste(employe, journee.jour)) continue;
       const resume = resumerJour(journee, evenements);
-      for (const anomalie of anomaliesDuJour(journee, resume, aujourdhui)) {
+      for (const anomalie of anomaliesDuJour(journee, resume, aujourdhui, employe.joursPartiels?.has(journee.jour))) {
         lignes.push({
           employeId: employe.id,
           nomComplet: employe.nomComplet,
@@ -45,6 +45,23 @@ export function lignesAnomalies(employes: readonly EmployeAnomalies[], aujourdhu
     }
   }
   return lignes.sort((a, b) => b.jour.localeCompare(a.jour) || a.nomComplet.localeCompare(b.nomComplet, "fr") || RANG[a.anomalie] - RANG[b.anomalie]);
+}
+
+/** Anomalies d'un même employé (une ligne dépliable dans le tableau de bord). */
+export type AnomaliesEmploye = Pick<LigneAnomalie, "employeId" | "nomComplet" | "matricule" | "departement"> & { lignes: LigneAnomalie[] };
+
+/**
+ * Regroupe les anomalies par employé, dans l'ordre des lignes reçues (déjà triées) : l'employé
+ * dont l'anomalie est la plus récente vient d'abord.
+ */
+export function regrouperParEmploye(lignes: readonly LigneAnomalie[]): AnomaliesEmploye[] {
+  const groupes = new Map<string, AnomaliesEmploye>();
+  for (const ligne of lignes) {
+    const groupe = groupes.get(ligne.employeId);
+    if (groupe) groupe.lignes.push(ligne);
+    else groupes.set(ligne.employeId, { employeId: ligne.employeId, nomComplet: ligne.nomComplet, matricule: ligne.matricule, departement: ligne.departement, lignes: [ligne] });
+  }
+  return [...groupes.values()];
 }
 
 /** Nombre d'anomalies de chaque sorte (résumé au-dessus de la liste). */

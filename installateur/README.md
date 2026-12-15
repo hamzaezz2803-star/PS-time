@@ -97,7 +97,7 @@ date;heure;matricule;nom_prenom;type;mode;id_pointeuse;statut_sync_bdd
 - `statut_sync_bdd` : **OK** (en base), **ECHEC** (base injoignable : le pointage reste dans la mémoire de la
   badgeuse et sera repris), **RATTRAPE** (ligne ajoutée quand un pointage écrit ECHEC arrive en base ; la
   ligne ECHEC n'est jamais modifiée), **BADGE_INCONNU** (aucun employé n'a ce badge : `nom_prenom` porte
-  « Badge <numéro> »).
+  « Badge <numéro> »), **NON_AUTORISE** (employé sans autorisation sur cette badgeuse : pas de pointage en base).
 - Base injoignable : matricule et nom viennent de la copie locale des employés, et l'entrée ou la sortie
   est déduite du dernier pointage connu du service ce jour-là (la ligne RATTRAPE donne le type retenu par la base).
 - Pas de doublon : le service retient la dernière transaction écrite et la dernière arrivée en base, par

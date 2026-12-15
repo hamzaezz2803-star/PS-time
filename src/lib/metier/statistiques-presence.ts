@@ -5,7 +5,7 @@
  */
 import { estJourDeRepos, variablesDuJour, type JourService } from "./compteurs/variables.ts";
 import { evenementRetenu, type EvenementCandidat } from "./evenements.ts";
-import { variablesSelonEvenement } from "./resume-jour.ts";
+import { variablesSelonEvenement, type EvenementResume } from "./resume-jour.ts";
 
 /** Situation d'un employé un jour donné. « justifie » : absent avec un événement d'absence (congé, maladie...). */
 export type StatutJour = "a_l_heure" | "en_retard" | "absent" | "justifie" | "attendu" | "sans_horaire";
@@ -22,6 +22,8 @@ export type EmployeStatistiques = {
   jours: JourService[];
   /** Événements en journées entières (les saisies en heures ne changent pas le statut du jour). */
   evenements?: readonly EvenementEnJournees[];
+  /** Événement en heures ou en demi-journée de chaque jour touché : journée expliquée, donc sans anomalie. */
+  joursPartiels?: ReadonlyMap<string, EvenementResume>;
 };
 
 export type Maintenant = { jour: string; minute: number };

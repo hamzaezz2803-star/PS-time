@@ -144,3 +144,7 @@ export function idsAvecEnfants<T extends ElementArbre>(arbre: Noeud<T>[]): Set<s
   parcourir(arbre);
   return ids;
 }
+
+/** Options d'une liste déroulante, dans l'ordre de l'arbre, indentées selon la profondeur (espaces insécables). */
+export const optionsArbre = (liste: ElementArbre[]): { valeur: string; libelle: string }[] =>
+  aplatirArbre(construireArbre(liste)).map((element) => ({ valeur: element.id, libelle: "\u00a0".repeat(element.profondeur * 4) + element.nom }));

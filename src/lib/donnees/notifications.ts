@@ -26,12 +26,14 @@ export type NouvelleNotification = {
   lien: string | null;
   /** `id` null : employé sans compte connecté (passage sur une badgeuse). */
   auteur: { id: string | null; nom: string };
+  /** Comptes à qui elle s'adresse personnellement ; absent : visible selon les pages de chacun. */
+  destinataires?: readonly string[];
 };
 
 /** Enregistre une action, et retire au passage les notifications trop anciennes. */
 export async function enregistrerNotification(nouvelle: NouvelleNotification): Promise<void> {
   const base = obtenirBase();
-  await base.insert(notifications).values({
+  const valeurs = {
     module: MODULE_DE_L_OBJET[nouvelle.objet],
     action: nouvelle.action,
     objet: nouvelle.objet,
@@ -39,17 +41,18 @@ export async function enregistrerNotification(nouvelle: NouvelleNotification): P
     lien: nouvelle.lien,
     auteurId: nouvelle.auteur.id,
     auteurNom: nouvelle.auteur.nom,
-  });
+  };
+  await base.insert(notifications).values(nouvelle.destinataires ? nouvelle.destinataires.map((destinataireId) => ({ ...valeurs, destinataireId })) : [valeurs]);
   const limite = new Date(Date.now() - CONSERVATION_NOTIFICATIONS_JOURS * MILLISECONDES_PAR_JOUR);
   await base.delete(notifications).where(lt(notifications.creeLe, limite));
 }
 
-/** Notifications visibles : celles des objets que le compte a le droit de voir. */
-const visibles = (objets: ObjetNotification[]): SQL => inArray(notifications.objet, objets);
+/** Notifications visibles : celles adressées à ce compte, et celles des objets qu'il a le droit de voir. */
+const visibles = (utilisateurId: string, objets: ObjetNotification[]): SQL | undefined =>
+  or(eq(notifications.destinataireId, utilisateurId), and(isNull(notifications.destinataireId), inArray(notifications.objet, objets)));
 
 /** Dernières notifications visibles par le compte, de la plus récente à la plus ancienne. */
-export async function listerNotifications(objets: ObjetNotification[]): Promise<Notification[]> {
-  if (objets.length === 0) return [];
+export async function listerNotifications(utilisateurId: string, objets: ObjetNotification[]): Promise<Notification[]> {
   const lignes = await obtenirBase()
     .select({
       id: notifications.id,
@@ -62,7 +65,7 @@ export async function listerNotifications(objets: ObjetNotification[]): Promise<
       creeLe: notifications.creeLe,
     })
     .from(notifications)
-    .where(visibles(objets))
+    .where(visibles(utilisateurId, objets))
     .orderBy(desc(notifications.creeLe))
     .limit(NOTIFICATIONS_AFFICHEES_MAX);
   return lignes.flatMap(({ action, objet, ...reste }) =>
@@ -72,14 +75,13 @@ export async function listerNotifications(objets: ObjetNotification[]): Promise<
 
 /** Nombre de notifications non lues : arrivées depuis la dernière ouverture, hors actions du compte lui-même. */
 export async function compterNonLues(utilisateurId: string, objets: ObjetNotification[]): Promise<number> {
-  if (objets.length === 0) return 0;
   const base = obtenirBase();
   const [compte] = await base.select({ luesLe: utilisateurs.notificationsLuesLe }).from(utilisateurs).where(eq(utilisateurs.id, utilisateurId)).limit(1);
   const depuis = compte?.luesLe ? gt(notifications.creeLe, compte.luesLe) : undefined;
   const [resultat] = await base
     .select({ total: count() })
     .from(notifications)
-    .where(and(visibles(objets), depuis, or(isNull(notifications.auteurId), ne(notifications.auteurId, utilisateurId))));
+    .where(and(visibles(utilisateurId, objets), depuis, or(isNull(notifications.auteurId), ne(notifications.auteurId, utilisateurId))));
   return resultat?.total ?? 0;
 }
 

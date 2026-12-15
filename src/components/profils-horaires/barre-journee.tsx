@@ -5,12 +5,13 @@ import { cn } from "@/lib/utils";
 
 /** Couleur de chaque type de plage (le libellé est toujours donné à côté : légende, info-bulle). */
 export const COULEURS_PLAGE: Record<TypePlage, string> = {
-  fixe: "bg-primaire",
-  variable: "bg-accent/45",
-  repas: "bg-attention/45",
-  retard_tolere: "bg-attention/20",
-  neutralisee: "bg-canevas",
-  interdite: "bg-erreur/15",
+  fixe: "bg-plage-fixe",
+  variable: "bg-plage-variable",
+  extremite: "bg-plage-extremite",
+  repas: "bg-plage-repas",
+  retard_tolere: "bg-plage-retard-tolere",
+  neutralisee: "bg-plage-neutralisee",
+  interdite: "bg-plage-interdite",
 };
 
 const libelle = (type: TypePlage) => TEXTES_PROFILS.typesPlage[type].libelle;

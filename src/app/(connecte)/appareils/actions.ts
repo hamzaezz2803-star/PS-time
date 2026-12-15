@@ -7,19 +7,19 @@ import { ACTIONS_BADGEUSE_PAR_MINUTE, CHEMIN_APPAREILS, RECHERCHES_BADGEUSES_PAR
 import { lireEtatBadgeuse, rechercherBadgeuses, synchroniserBadgeuse } from "@/lib/donnees/badgeuses";
 import { enregistrerBadgeusesTrouvees } from "@/lib/donnees/badgeuses-decouverte";
 import { demanderEnvoiEmployes } from "@/lib/donnees/badgeuses-envois";
-import { changerAutorisationBadgeuse, demanderAdresse, supprimerBadgeusesParId, viderCommandes } from "@/lib/donnees/badgeuses-gestion";
+import { changerAutorisationBadgeuse, modifierFicheBadgeuse, supprimerBadgeusesParId, viderCommandes } from "@/lib/donnees/badgeuses-gestion";
 import { demanderLecture } from "@/lib/donnees/badgeuses-identifiants";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import type { EtatBadgeuse } from "@/lib/metier/badgeuses/etat";
 import type { ReseauLocal } from "@/lib/metier/badgeuses/reseau";
 import { creerLimiteur } from "@/lib/metier/limiteur";
 import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
-import { schemaAdresseBadgeuse } from "@/lib/validation/badgeuses";
+import { schemaAdresseBadgeuse, validerFicheBadgeuse } from "@/lib/validation/badgeuses";
 import type { EtatFormulaire, Resultat } from "@/types";
 
 const { recherche, messages, droits, connues } = TEXTES_APPAREILS;
 const schemaIds = z.array(z.uuid()).min(1).max(200);
-const libelleBadgeuse = ({ modele, numeroSerie }: { modele: string | null; numeroSerie: string }) => [modele, `n° ${numeroSerie}`].filter(Boolean).join(" · ");
+const libelleBadgeuse = ({ code, libelle, modele, numeroSerie }: { code: string | null; libelle: string | null; modele: string | null; numeroSerie: string }) => [code, libelle ?? modele, `n° ${numeroSerie}`].filter(Boolean).join(" · ");
 const schemaAutorisation = z.object({ id: z.uuid(), estAutorisee: z.boolean() });
 // Une recherche parcourt tout le réseau : peu par minute, pour toute l'installation.
 const limiteRecherches = creerLimiteur(RECHERCHES_BADGEUSES_PAR_MINUTE, 60_000);
@@ -161,25 +161,27 @@ export async function supprimerBadgeuses(ids: unknown): Promise<EtatFormulaire> 
   return { succes: { message: connues.suppression.faite(retirees.length), idSelectionne: choix.data[0] } };
 }
 
-/** Demande à une badgeuse de prendre une nouvelle adresse IP. */
-export async function modifierAdresse(id: unknown, adresse: unknown): Promise<EtatFormulaire> {
+/** Modifie la fiche d'une badgeuse (code, libellé, zone) et, s'il change, lui demande sa nouvelle adresse IP. */
+export async function modifierBadgeuse(_etat: EtatFormulaire, formulaire: FormData): Promise<EtatFormulaire> {
   const utilisateur = await verifierAcces();
   if (!utilisateur) return { message: droits };
-  const choix = z.uuid().safeParse(id);
-  if (!choix.success) return { message: connues.introuvable };
-  const lue = schemaAdresseBadgeuse.safeParse(adresse);
-  if (!lue.success) return { message: connues.adresse.refus.invalide };
+  const id = z.uuid().safeParse(formulaire.get("id"));
+  if (!id.success) return { message: connues.introuvable };
+  const fiche = validerFicheBadgeuse(formulaire);
+  if (!fiche.ok) return { erreursChamps: fiche.erreursChamps };
   if (!limiteActions.autoriser(utilisateur.identifiant, Date.now())) return { message: messages.tropRapide };
   let resultat;
   try {
-    resultat = await demanderAdresse(choix.data, lue.data);
+    resultat = await modifierFicheBadgeuse(id.data, fiche.donnees);
   } catch (erreur) {
-    return echec("du changement d'adresse d'une badgeuse", erreur);
+    return echec("de la modification d'une badgeuse", erreur);
   }
-  if (!resultat.ok) return { message: resultat.erreur };
+  if (!resultat.ok) return resultat.champ ? { erreursChamps: { [resultat.champ]: resultat.erreur } } : { message: resultat.erreur };
   refresh();
-  await tracer("modification", "badgeuse", connues.adresse.historique(libelleBadgeuse(resultat.donnees), resultat.donnees.ancienne, lue.data), CHEMIN_APPAREILS);
-  return { succes: { message: connues.adresse.demandee(lue.data), idSelectionne: choix.data } };
+  const { badgeuse, ancienneAdresse } = resultat;
+  const nom = libelleBadgeuse(badgeuse);
+  await tracer("modification", "badgeuse", ancienneAdresse ? connues.adresse.historique(nom, ancienneAdresse, fiche.donnees.adresse) : nom, CHEMIN_APPAREILS);
+  return { succes: { message: ancienneAdresse ? connues.adresse.demandee(fiche.donnees.adresse) : connues.fiche.modifiee, idSelectionne: id.data } };
 }
 
 function echec(operation: string, erreur: unknown): EtatFormulaire {

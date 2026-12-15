@@ -71,6 +71,8 @@ export const TEXTES_EXCEPTIONS = {
     enregistrementEnCours: "Enregistrement...",
     annuler: "Annuler",
     fermer: "Fermer",
+    etatAutomatique: "Automatique (Entrée ou Sortie)",
+    etatEnregistre: (etat: string) => `${etat} enregistrée.`,
     resultatUn: (statut: string, service: string | null) => `Résultat : ${statut}${service ? ` (${service})` : ""}.`,
     resultatPlusieurs: (resume: string) => `Résultats : ${resume}.`,
     cree: (enregistres: number, doublons: number) =>
@@ -94,6 +96,12 @@ export const TEXTES_EXCEPTIONS = {
       introuvable: "Ce pointage n'existe plus. Rechargez la page.",
       echec: "Le pointage n'a pas pu être enregistré. Réessayez dans un instant.",
       echecSuppression: "Le pointage n'a pas pu être supprimé. Réessayez dans un instant.",
+      sequence: {
+        deux_entrees: "Deux entrées de suite : il manque une sortie entre elles.",
+        deux_sorties: "Deux sorties de suite : il manque une entrée entre elles.",
+        sortie_sans_entree: "Une sortie doit suivre une entrée.",
+      },
+      sequencePour: (message: string, noms: string[]) => `${message} Employés concernés : ${noms.join(", ")}.`,
     },
   },
 } as const;

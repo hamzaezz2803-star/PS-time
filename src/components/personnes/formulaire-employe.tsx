@@ -10,6 +10,7 @@ import { ChampSelection, type OptionSelection } from "@/components/ui/champ-sele
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { ListeOnglets, PanneauOnglet } from "@/components/ui/onglets";
 import { LONGUEUR_MAX_MATRICULE, LONGUEUR_MAX_NOM_EMPLOYE, LONGUEUR_MAX_NUMERO_BADGE } from "@/lib/constantes";
+import type { Signataires } from "@/lib/metier/hierarchie";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import { accesVersValeurs, CHAMPS_ACCES } from "@/lib/validation/acces-pointage";
 import type { EmployeDetail, EtatFormulaireEmploye } from "@/types";
@@ -19,6 +20,7 @@ import { ChampsIdentiteContact } from "./champs-identite-contact";
 import { ChampsPointageDistance } from "./champs-pointage-distance";
 import { ChoixDoigts } from "./choix-doigts";
 import { InformationsEmploye } from "./informations-employe";
+import { SignatairesEmploye } from "./signataires-employe";
 
 const { formulaire: textes, modification } = TEXTES_PERSONNES;
 /** `numeroReponse` change à chaque réponse : les champs sont alors recréés avec la saisie
@@ -72,6 +74,7 @@ export function FormulaireEmploye({
   departements,
   postes,
   sites,
+  signataires,
   employe,
   onReussite,
   onAnnuler,
@@ -79,12 +82,15 @@ export function FormulaireEmploye({
   departements: OptionSelection[];
   postes: OptionSelection[];
   sites: OptionSelection[];
+  signataires: Record<string, Signataires>;
   employe?: EmployeDetail;
   onReussite: (message: string, continuer: boolean) => void;
   onAnnuler: () => void;
 }) {
   const enregistrer = employe ? modifierEmploye : creerEmploye;
   const [onglet, setOnglet] = useState<IdOnglet>("identite-contact");
+  // Unité choisie : ses signataires sont affichés aussitôt.
+  const [uniteId, setUniteId] = useState(employe?.departementId ?? "");
   const [etat, action, enCours] = useActionState(
     async (precedent: EtatFormulaire, formulaire: FormData): Promise<EtatFormulaire> => {
       const continuer = formulaire.get("apresCreation") === "continuer";
@@ -133,8 +139,9 @@ export function FormulaireEmploye({
           <ChampFormulaire nom="prenom" libelle={obligatoire(textes.prenom)} defaultValue={valeurs.prenom ?? ""} maxLength={LONGUEUR_MAX_NOM_EMPLOYE} autoComplete="off" required erreur={erreurs?.prenom} />
           <ChampFormulaire nom="nom" libelle={obligatoire(textes.nom)} defaultValue={valeurs.nom ?? ""} maxLength={LONGUEUR_MAX_NOM_EMPLOYE} autoComplete="off" required erreur={erreurs?.nom} />
           <ChampSite sites={sites} valeurInitiale={valeurs.siteId || null} erreur={erreurs?.siteId} />
-          <ChampSelection nom="departementId"libelle={obligatoire(textes.departement)} options={departements} optionVide={textes.choisirDepartement} defaultValue={valeurs.departementId ?? ""} required erreur={erreurs?.departementId} />
+          <ChampSelection nom="departementId" libelle={obligatoire(textes.departement)} options={departements} optionVide={textes.choisirDepartement} defaultValue={valeurs.departementId ?? ""} onChange={(evenement) => setUniteId(evenement.target.value)} required erreur={erreurs?.departementId} />
           <ChampSelection nom="posteId" libelle={textes.poste} options={postes} optionVide={textes.aucunPoste} defaultValue={valeurs.posteId ?? ""} erreur={erreurs?.posteId} />
+          {uniteId !== "" && <SignatairesEmploye signataires={signataires[uniteId]} />}
         </fieldset>
 
         <div className="mt-7">

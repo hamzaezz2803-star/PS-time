@@ -6,12 +6,16 @@ import { calculerJours, debutDuChargement, type CacheFormules, type Calcul, type
 import { estJourDeRepos } from "@/lib/metier/compteurs/variables";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
 import { jourDeService } from "@/lib/metier/planning-jour";
+import { MINUTES_PAR_JOUR } from "@/lib/metier/programme";
 import { messageErreurFormule } from "@/lib/textes/formules";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
+import { estAppliqueLeJour, estConcerne } from "@/lib/metier/ciblage";
 import { evenementRetenu } from "@/lib/metier/evenements";
 import type { DetailJour, EvenementDuJour, NombreAffiche, ValeurAffichee } from "@/types";
 import { evenementsDuJour } from "./absences";
+import { reglesDesCompteurs } from "./affectations-compteurs";
 import { obtenirBase } from "./base";
+import { lireSituationEmploye } from "./cibles";
 import { aujourdhuiLocal, chargerJoursService, estJourValide } from "./compteurs-calcul";
 import { chargerContexteEmploye } from "./compteurs-contexte";
 import { listerCompteursActifs } from "./compteurs";
@@ -28,7 +32,7 @@ const JOURS_DROIT_MAX = 366;
 function nombreAffiche(calcul: Calcul): NombreAffiche {
   if (calcul.ok) return { valeur: calcul.valeur, message: null };
   if ("erreur" in calcul) return { valeur: null, message: messageErreurFormule(calcul.erreur) };
-  return { valeur: null, message: TEXTES_DETAIL_JOUR.compteurs.raisons[calcul.raison] };
+  return { valeur: null, message: TEXTES_DETAIL_JOUR.compteurs.raisons[calcul.raison], estNonApplique: calcul.raison === "non_applique" };
 }
 
 const versAffichee = (valeur: ValeurCompteur): ValeurAffichee => ({
@@ -73,11 +77,13 @@ async function pointagesDuJour(employe: { id: string; groupeId: string | null },
     .limit(DETAIL_POINTAGES_MAX * 3);
   const planning = await chargerPlanning([employe]);
   const duJour = lignes
-    .filter((ligne) => jourDeService(employe, jourEtMinuteLocaux(ligne.horodatage, FUSEAU_HORAIRE), planning).jour === date)
+    .map((ligne) => ({ ...ligne, service: jourDeService(employe, jourEtMinuteLocaux(ligne.horodatage, FUSEAU_HORAIRE), planning) }))
+    .filter((ligne) => ligne.service.jour === date)
     .slice(0, DETAIL_POINTAGES_MAX);
   const statuts = await evaluerPointages(duJour.map((ligne) => ({ employeId: employe.id, groupeId: employe.groupeId, horodatage: ligne.horodatage, etat: ligne.etat })));
-  return duJour.map(({ photoId, latitude, longitude, ...ligne }, index) => ({
+  return duJour.map(({ photoId, latitude, longitude, service, ...ligne }, index) => ({
     ...ligne,
+    minutesService: service.minutes,
     horodatage: ligne.horodatage.toISOString(),
     position: latitude !== null && longitude !== null ? { latitude, longitude } : null,
     aPhoto: photoId !== null,
@@ -102,8 +108,16 @@ export async function chargerDetailJour(employeId: string, date: string): Promis
   if (!estJourValide(date)) return { ok: false, erreur: "date" };
   if (date > aujourdhuiLocal()) return { ok: false, erreur: "futur" };
 
-  const [employe, compteurs, premierJourMois] = await Promise.all([employeDuDetail(employeId), listerCompteursActifs(), lirePremierJourMois()]);
-  if (!employe) return { ok: false, erreur: "employe" };
+  const [employe, situation, actifs, regles, premierJourMois] = await Promise.all([
+    employeDuDetail(employeId),
+    lireSituationEmploye(employeId),
+    listerCompteursActifs(),
+    reglesDesCompteurs(),
+    lirePremierJourMois(),
+  ]);
+  if (!employe || !situation) return { ok: false, erreur: "employe" };
+  // Un compteur affecté à d'autres employés ne s'affiche pas.
+  const compteurs = actifs.filter((compteur) => estConcerne(regles.get(compteur.id) ?? [], situation, date));
 
   const debut = debutDuChargement(compteurs, date, JOURS_DROIT_MAX, premierJourMois);
   const fin = date;
@@ -116,7 +130,8 @@ export async function chargerDetailJour(employeId: string, date: string): Promis
   if (!chargement.ok) return { ok: false, erreur: chargement.erreur === "employe" ? "employe" : "date" };
 
   // Événements et droits aux congés de l'employé : variables JOURS_, MIN_, PRIS_, SOLDE_ des formules.
-  const contexte = { ...contexteEmploye.contexte, premierJourMois };
+  const estApplique = (idCompteur: string, jour: string) => estAppliqueLeJour(regles.get(idCompteur) ?? [], situation, jour);
+  const contexte = { ...contexteEmploye.contexte, premierJourMois, estApplique };
   const joursCalcul = contexteEmploye.avecEvenements(chargement.jours);
   // V et C de chaque compteur pour la date.
   const valeurs = (calculerJours(compteurs, joursCalcul, date, cache, contexte).at(-1)?.valeurs ?? []).map(versAffichee);
@@ -134,12 +149,16 @@ export async function chargerDetailJour(employeId: string, date: string): Promis
               profilCode: jourDetail.profil.code,
               profilNom: jourDetail.profil.nom,
               estDynamique: jourDetail.profil.estDynamique,
-              ...jourDetail.horaire,
+              debutPrevu: jourDetail.horaire.debutPrevu,
+              finPrevue: jourDetail.horaire.finPrevue,
+              dureePrevue: jourDetail.horaire.dureePrevue,
               entree: tries[0] ?? null,
               sortie: tries.length >= 2 && tries[tries.length - 1] > tries[0] ? tries[tries.length - 1] : null,
             }
           : null,
       pointages: pointagesJour,
+      // Service de nuit d'un jour passé : minuit est dépassé, la coupure automatique s'applique.
+      nuitEntamee: (jourDetail?.horaire?.finPrevue ?? 0) > MINUTES_PAR_JOUR && date < aujourdhuiLocal(),
       evenements: validerEvenements(evenementsJour, tries.length > 0, jourDetail ? estJourDeRepos(jourDetail) : false),
       compteurs,
       valeurs,

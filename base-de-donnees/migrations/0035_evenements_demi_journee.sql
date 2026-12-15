@@ -1,0 +1,2 @@
+ALTER TABLE "evenements_employes" ADD COLUMN "est_demi_journee" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "evenements_employes" ADD CONSTRAINT "evenements_employes_demi_journee_un_jour" CHECK (NOT "evenements_employes"."est_demi_journee" OR "evenements_employes"."debut_minutes" IS NOT NULL);

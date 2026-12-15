@@ -98,6 +98,7 @@ async function chargerAbsences(droits: readonly DroitACalculer[]): Promise<Absen
       fin: evenementsEmployes.dateFin,
       debutMinutes: evenementsEmployes.debutMinutes,
       finMinutes: evenementsEmployes.finMinutes,
+      estDemiJournee: evenementsEmployes.estDemiJournee,
       remarque: evenementsEmployes.remarque,
     })
     .from(evenementsEmployes)
@@ -153,7 +154,7 @@ export async function calculerSoldes(droits: readonly DroitACalculer[], aujourdh
     const periode = periodeDe(droit, report);
     const valeur = valeurJour(droit.employeId, periode.unite);
     // Un jour où l'événement n'est pas retenu (maladie plus prioritaire, pointage) ne consomme rien.
-    return bilanDroit(periode, siennes, aujourdhui, (jour) => (estRetenu(droit.employeId, droit.evenementId, jour) ? valeur(jour) : 0));
+    return bilanDroit(periode, siennes, aujourdhui, (jour, estDemiJournee) => (estRetenu(droit.employeId, droit.evenementId, jour, estDemiJournee) ? valeur(jour) : 0));
   };
 
   const reports = calculerReports(

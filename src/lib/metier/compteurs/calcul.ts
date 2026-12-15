@@ -6,6 +6,8 @@
  */
 import { calculerFormule, compilerFormule, type ErreurFormule, type ResultatCompilation } from "../formules/formule.ts";
 import { ajouterJours, debutDuCumul, semaineDe, type RemiseCumul } from "./periodes.ts";
+import { anciennete } from "./calendrier-jour.ts";
+import { journeeLue } from "./journee-lue.ts";
 import { variablesDuJour, variablesPour, type JourService, type ValeursVariables } from "./variables.ts";
 import { AUCUN_CODE, type CodesCompteurs } from "./variables-evenements.ts";
 
@@ -23,6 +25,10 @@ export type ContexteCalcul = {
   droitsAu?: (jour: string) => ValeursVariables;
   droitAu?: (code: string, jour: string) => DroitDuJour | null;
   premierJourMois?: number;
+  /** Date d'embauche (AAAA-MM-JJ), pour l'ancienneté ; absente = ancienneté inconnue. */
+  embauche?: string | null;
+  /** Jours d'application : faux si le compteur ne s'applique pas à l'employé ce jour-là. */
+  estApplique?: (idCompteur: string, jour: string) => boolean;
 };
 const SANS_CONTEXTE: ContexteCalcul = { codes: AUCUN_CODE };
 
@@ -30,7 +36,7 @@ const SANS_CONTEXTE: ContexteCalcul = { codes: AUCUN_CODE };
 export type DefinitionCompteur = { id: string; version: number; formule: string; remiseCumul: RemiseCumul; departDroit: string | null };
 
 /** Valeur calculée, ou la raison de son absence (jamais remplacée par 0). */
-export type Calcul = { ok: true; valeur: number } | { ok: false; erreur: ErreurFormule } | { ok: false; raison: "sans_droit" | "sans_donnee" };
+export type Calcul = { ok: true; valeur: number } | { ok: false; erreur: ErreurFormule } | { ok: false; raison: "sans_droit" | "sans_donnee" | "non_applique" };
 
 /** Variation (V) et cumul (C) d'un compteur pour un jour ; `debutCumul` : premier jour additionné. */
 export type ValeurCompteur = { idCompteur: string; version: number; variation: Calcul; cumul: Calcul; debutCumul: string | null };
@@ -57,13 +63,6 @@ function formuleCompilee(compteur: DefinitionCompteur, cache: CacheFormules, cod
   return resultat;
 }
 
-/** Débit / crédit d'une journée : travaillé moins prévu, inconnu si l'un des deux l'est. */
-function debitCredit(valeurs: ValeursVariables): number | null {
-  const travaille = valeurs.DUREE_TRAVAILLEE_MIN;
-  const prevu = valeurs.DUREE_PREVUE_MIN;
-  return typeof travaille === "number" && typeof prevu === "number" ? travaille - prevu : null;
-}
-
 /**
  * Variables de chaque journée chargée (dans l'ordre, sans trou), avec TRAVAILLE_SEMAINE_AVANT_MIN
  * (temps travaillé connu du lundi à la veille ; inconnu si le lundi n'a pas été chargé) et
@@ -75,7 +74,7 @@ export function variablesDesJours(jours: readonly JourService[], contexte: Conte
   let travailleAvant = 0;
   let veille: ValeursVariables | null = null;
   return jours.map((journee) => {
-    const valeurs = { ...variablesDuJour(journee, contexte.codes), ...contexte.droitsAu?.(journee.jour) };
+    const valeurs: ValeursVariables = { ...variablesDuJour(journee, contexte.codes), ...contexte.droitsAu?.(journee.jour), ...anciennete(contexte.embauche ?? null, journee.jour) };
     const semaine = semaineDe(journee.jour).debut;
     if (semaine !== lundi) {
       lundi = semaine;
@@ -83,7 +82,7 @@ export function variablesDesJours(jours: readonly JourService[], contexte: Conte
     }
     valeurs.TRAVAILLE_SEMAINE_AVANT_MIN = premier !== undefined && semaine >= premier ? travailleAvant : null;
     travailleAvant += valeurs.DUREE_TRAVAILLEE_MIN ?? 0;
-    valeurs.DEBIT_CREDIT_VEILLE_MIN = veille ? debitCredit(veille) : null;
+    valeurs.DEBIT_CREDIT_VEILLE_MIN = veille?.DEBIT_CREDIT_MIN ?? null;
     veille = valeurs;
     return valeurs;
   });
@@ -125,10 +124,11 @@ export function calculerJours(
   if (jours.length === 0) return [];
   const variables = variablesDesJours(jours, contexte);
   const compilations = compteurs.map((compteur) => formuleCompilee(compteur, cache, contexte.codes));
-  const variationsParCompteur = compilations.map((compilation) => {
-    return variables.map((valeurs): Calcul => {
+  const variationsParCompteur = compilations.map((compilation, numero) => {
+    return variables.map((valeurs, rang): Calcul => {
       if (!compilation.ok) return { ok: false, erreur: compilation.erreur };
-      const resultat = calculerFormule(compilation.formule, valeurs);
+      if (contexte.estApplique && !contexte.estApplique(compteurs[numero].id, jours[rang].jour)) return { ok: false, raison: "non_applique" };
+      const resultat = calculerFormule(compilation.formule, valeurs, compilation.formule.litJournee ? journeeLue(jours[rang]) : null);
       return resultat.ok ? { ok: true, valeur: arrondir(resultat.valeur) } : { ok: false, erreur: resultat.erreur };
     });
   });

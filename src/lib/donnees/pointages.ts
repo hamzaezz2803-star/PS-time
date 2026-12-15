@@ -4,7 +4,7 @@ import { and, count, desc, eq, gte, ilike, inArray, lt, or, type SQL } from "dri
 import { FUSEAU_HORAIRE } from "@/lib/constantes";
 import { heureLocaleVersUtc } from "@/lib/metier/pointages";
 import { motifContient } from "@/lib/metier/recherche";
-import type { DonneesPointages, RecherchePointages } from "@/lib/validation/pointage";
+import type { DonneesPointages, EtatPointage, RecherchePointages } from "@/lib/validation/pointage";
 import type { PointageListe } from "@/types";
 import { obtenirBase } from "./base";
 import { departements, employes, photosEmployes, pointages } from "./schema";
@@ -65,7 +65,7 @@ export async function compterPointagesManuels(recherche: RecherchePointages): Pr
  * Enregistre le même pointage pour chaque employé, en une requête. Un pointage déjà présent
  * (même employé, même instant, même état) est laissé tel quel. Renvoie le nombre d'ajouts.
  */
-export async function insererPointagesManuels(donnees: DonneesPointages, saisiPar: string): Promise<number> {
+export async function insererPointagesManuels(donnees: DonneesPointages & { etat: EtatPointage }, saisiPar: string): Promise<number> {
   return obtenirBase().transaction(async (transaction) => {
     const existants = await transaction
       .select({ employeId: pointages.employeId })

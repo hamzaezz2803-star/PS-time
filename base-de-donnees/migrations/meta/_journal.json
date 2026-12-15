@@ -204,6 +204,104 @@
       "when": 1796730757249,
       "tag": "0028_evenements_religieux_exemples",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796984022213,
+      "tag": "0029_evenements_description",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796984029953,
+      "tag": "0030_evenements_sans_religieux",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796984656878,
+      "tag": "0031_plages_extremite",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796984977608,
+      "tag": "0032_profils_jours",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796985696103,
+      "tag": "0033_sessions_derniere_activite",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796989379315,
+      "tag": "0034_demandes_conges",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797164607640,
+      "tag": "0035_evenements_demi_journee",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797168459205,
+      "tag": "0036_affectations_compteurs_autorisations_badgeuses",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797168524095,
+      "tag": "0037_compteurs_standards_temps_valide",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797181774815,
+      "tag": "0038_niveaux_organisation",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797182483951,
+      "tag": "0039_responsable_utilisateur",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797183255592,
+      "tag": "0040_circuits_validation",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797184041872,
+      "tag": "0041_signatures_demandes",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797184674995,
+      "tag": "0042_notifications_personnelles",
+      "breakpoints": true
     }
   ]
 }

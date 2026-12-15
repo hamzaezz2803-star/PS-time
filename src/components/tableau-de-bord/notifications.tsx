@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bell, BellOff, Fingerprint, Hand, KeyRound, Pencil, Plus, Trash2, type LucideIcon } from "lucide-react";
+import { Bell, BellOff, Check, Fingerprint, Hand, Signature, UserCheck, KeyRound, Pencil, Plus, Trash2, X, type LucideIcon } from "lucide-react";
 import { useMenuDeroulant } from "@/components/ui/utiliser-menu-deroulant";
 import { lireNotifications, marquerLues, type EtatNotifications } from "@/lib/actions/notifications";
 import { INTERVALLE_NOTIFICATIONS_MS } from "@/lib/constantes";
@@ -28,6 +28,9 @@ function iconeDe(notification: Notification): { Icone: LucideIcon; teinte: strin
   if (notification.objet === "mot_de_passe") return { Icone: KeyRound, teinte: "bg-ciel text-primaire" };
   if (notification.objet === "pointage_distance" || notification.objet === "pointage_badgeuse") return { Icone: Fingerprint, teinte: "bg-ciel text-primaire" };
   if (notification.objet === "pointage" && notification.action === "creation") return { Icone: Hand, teinte: "bg-succes/10 text-succes" };
+  if (notification.objet === "demande_a_signer") return { Icone: Signature, teinte: "bg-attention/10 text-attention" };
+  if (notification.objet === "reponse_demande") return notification.action === "suppression" ? { Icone: X, teinte: "bg-erreur/10 text-erreur" } : { Icone: Check, teinte: "bg-succes/10 text-succes" };
+  if (notification.objet === "remplacement_recu") return { Icone: UserCheck, teinte: "bg-ciel text-primaire" };
   return ICONES[notification.action];
 }
 
@@ -155,7 +158,6 @@ export function Notifications() {
                 <BellOff className="size-5" aria-hidden="true" />
               </span>
               <p className="text-sm font-semibold text-texte">{textes.vide}</p>
-              <p className="text-sm text-texte-secondaire">{textes.aide}</p>
             </div>
           ) : (
             <ul className="flex-1 divide-y divide-bordure overflow-y-auto">

@@ -14,10 +14,10 @@ import { AucunEvenement, EvenementEtPeriode, type ValeursEvenement } from "./eve
 type Succes = NonNullable<EtatFormulaire["succes"]>;
 
 function valeursDe(absence: AbsenceListe): ValeursEvenement {
-  const enHeures = absence.debutMinutes !== null && absence.finMinutes !== null;
+  const enHeures = !absence.estDemiJournee && absence.debutMinutes !== null && absence.finMinutes !== null;
   return {
     evenementId: absence.evenementId,
-    duree: enHeures ? "heures" : "journees",
+    duree: absence.estDemiJournee ? "demi_journee" : enHeures ? "heures" : "journees",
     du: absence.debut,
     au: absence.fin,
     jour: absence.debut,

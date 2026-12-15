@@ -3,7 +3,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { KeyRound } from "lucide-react";
-import { EnTeteEspace } from "@/components/espace/en-tete-espace";
+import { CadreEmploye } from "@/components/espace/cadre-employe";
 import { AccueilEmploye, PointagesDuJour, RefusPointage } from "@/components/pointage-distance/accueil-employe";
 import { EcranPointage } from "@/components/pointage-distance/ecran-pointage";
 import { Chargement } from "@/components/ui/chargement";
@@ -21,18 +21,15 @@ export const metadata: Metadata = { title: textes.titrePage };
 /** Espace de l'employé : bonjour, ses informations, puis le pointage (position, photo, bouton). */
 export default function PagePointage() {
   return (
-    <div className="flex min-h-dvh flex-col bg-fond">
-      <EnTeteEspace />
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-5 px-4 py-6 sm:py-8 lg:gap-6">
-        <Suspense fallback={<Chargement message={textes.chargement} />}>
-          <ContenuPointage />
-        </Suspense>
-        <Link href={CHEMIN_CHANGER_MOT_DE_PASSE} className="inline-flex min-h-11 items-center justify-center gap-2 self-center rounded-lg px-3 text-base font-medium text-primaire hover:bg-ciel focus-visible:outline-2 focus-visible:outline-primaire">
-          <KeyRound className="size-5" aria-hidden="true" />
-          {textes.motDePasse}
-        </Link>
-      </main>
-    </div>
+    <CadreEmploye actif="pointage">
+      <Suspense fallback={<Chargement message={textes.chargement} />}>
+        <ContenuPointage />
+      </Suspense>
+      <Link href={CHEMIN_CHANGER_MOT_DE_PASSE} className="inline-flex min-h-11 items-center justify-center gap-2 self-center rounded-lg px-3 text-base font-medium text-primaire hover:bg-ciel focus-visible:outline-2 focus-visible:outline-primaire">
+        <KeyRound className="size-5" aria-hidden="true" />
+        {textes.motDePasse}
+      </Link>
+    </CadreEmploye>
   );
 }
 

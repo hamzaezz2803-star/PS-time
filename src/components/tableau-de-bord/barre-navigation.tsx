@@ -6,10 +6,9 @@ import { useState, type PointerEvent } from "react";
 import { ChevronDown } from "lucide-react";
 import { useMenuDeroulant } from "@/components/ui/utiliser-menu-deroulant";
 import type { LogoAffiche } from "@/lib/donnees/entreprise";
-import type { Droits } from "@/lib/metier/droits";
 import { TEXTES_NAVIGATION } from "@/lib/textes/navigation";
 import { cn } from "@/lib/utils";
-import { DETAIL_GRAND_ECRAN, MENUS_VISIBLES, estLienActif, menusVisibles, type MenuNavigation } from "./navigation";
+import { DETAIL_GRAND_ECRAN, MENUS_VISIBLES, estLienActif, menusVisibles, type DroitsMenu, type MenuNavigation } from "./navigation";
 import { PanneauMenu } from "./panneau-menu";
 import { TiroirNavigation } from "./tiroir-navigation";
 
@@ -62,7 +61,7 @@ function MenuDeroulant({ menu, chemin, alignerAFin }: { menu: MenuNavigation; ch
 type Repere = { gauche: number; largeur: number };
 
 /** Barre de navigation (ordinateur) et tiroir (mobile), limités aux pages accordées au compte. */
-export function BarreNavigation({ droits, logoEntreprise }: { droits: Droits; logoEntreprise: LogoAffiche | null }) {
+export function BarreNavigation({ droits, logoEntreprise }: { droits: DroitsMenu; logoEntreprise: LogoAffiche | null }) {
   const chemin = usePathname();
   const menus = menusVisibles(droits);
   const [repere, setRepere] = useState<Repere | null>(null);

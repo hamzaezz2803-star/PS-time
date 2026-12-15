@@ -145,3 +145,20 @@ describe("report sur la période suivante", () => {
     assert.equal(reports.get("c"), 0);
   });
 });
+
+describe("demi-journée", () => {
+  const demi = (jour: string) => ({ debut: jour, fin: jour, debutMinutes: 480, finMinutes: 720, estDemiJournee: true });
+
+  it("consomme 0,5 jour, passé ou à venir", () => {
+    const bilan = bilanDroit(ANNEE_2026, [demi("2026-11-20"), demi("2026-11-23")], "2026-11-21", horsWeekEnd);
+    assert.deepEqual([bilan.pris, bilan.prevus, bilan.soldePrevisionnel], [0.5, 0.5, 20]);
+  });
+
+  it("ne consomme rien un jour de repos ni hors de la période", () => {
+    assert.equal(bilanDroit(ANNEE_2026, [demi("2026-11-21"), demi("2027-01-04")], "2026-11-21", horsWeekEnd).absences.length, 0);
+  });
+
+  it("vaut la moitié de la durée prévue pour un droit en heures", () => {
+    assert.equal(bilanDroit({ ...ANNEE_2026, unite: "heures" }, [demi("2026-11-20")], "2026-11-21", () => 8).pris, 4);
+  });
+});

@@ -8,6 +8,7 @@ import { caseSaisie, useFormulaireListe, valeurSaisie, type EtatFormulaireListe 
 import { CaseACocher } from "@/components/ui/case-a-cocher";
 import { ChampFormulaire } from "@/components/ui/champ-formulaire";
 import { ChampSelection } from "@/components/ui/champ-selection";
+import { ChampZoneTexte } from "@/components/ui/champ-zone-texte";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { PiedFormulaire } from "@/components/ui/pied-formulaire";
 import { LONGUEUR_MAX_DESCRIPTION_COMPTEUR, REMISES_CUMUL } from "@/lib/constantes";
@@ -79,14 +80,14 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
   };
 
   return (
-    <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto px-5 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto px-5 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="flex min-w-0 flex-col gap-5">
         <div className="grid gap-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
           <ChampFormulaire nom="code" libelle={textes.code} defaultValue={valeurSaisie(etat, "code", compteur?.code ?? "")} readOnly={compteur !== undefined} erreur={erreurs?.code} className="font-mono uppercase read-only:bg-fond" maxLength={30} required />
           <ChampFormulaire nom="libelle" libelle={textes.libelle} defaultValue={valeurSaisie(etat, "libelle", compteur?.nom ?? "")} erreur={erreurs?.libelle} data-focus-initial={compteur ? true : undefined} maxLength={100} required />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <ChampSelection nom="departDroit" libelle={textes.departDroit} options={optionsDepart} optionVide={textes.departZero} value={departDroit} onChange={(e) => setDepartDroit(e.target.value)} erreur={erreurDuDepart} />
           {departDroit ? (
             <input type="hidden" name="remiseCumul" value="ANNEE" />
@@ -104,11 +105,7 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
           </p>
         )}
 
-        <div className="flex flex-col gap-2">
-          <label htmlFor="description" className="text-sm font-medium text-texte">{textes.description}</label>
-          <textarea id="description" name="description" rows={2} maxLength={LONGUEUR_MAX_DESCRIPTION_COMPTEUR} defaultValue={valeurSaisie(etat, "description", compteur?.description ?? "")} aria-invalid={erreurs?.description ? true : undefined} className="w-full rounded-lg border border-bordure-champ bg-surface px-3.5 py-2.5 text-base text-texte focus-visible:border-primaire focus-visible:outline-2 focus-visible:outline-primaire" />
-          <MessageErreur message={erreurs?.description} />
-        </div>
+        <ChampZoneTexte nom="description" libelle={textes.description} defaultValue={valeurSaisie(etat, "description", compteur?.description ?? "")} maxLength={LONGUEUR_MAX_DESCRIPTION_COMPTEUR} erreur={erreurs?.description} />
         <div className="flex flex-col gap-1">
           <CaseACocher nom="estActif" libelle={textes.estActif} defaultChecked={caseSaisie(etat, "estActif", compteur?.estActif ?? true)} aria-invalid={erreurs?.estActif ? true : undefined} />
           <MessageErreur message={erreurs?.estActif} />
@@ -119,7 +116,7 @@ function ContenuCompteur({ etat, compteur }: { etat: EtatFormulaireListe; compte
       </div>
 
       <div className="lg:sticky lg:top-0 lg:self-start">
-        <AideFormule onInserer={inserer} />
+        <AideFormule onInserer={inserer} onChoisirModele={setFormule} ongletInitial={compteur ? "variables" : "modeles"} />
       </div>
     </div>
   );

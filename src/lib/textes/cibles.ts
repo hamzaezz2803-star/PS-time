@@ -1,0 +1,35 @@
+import type { TypeCible } from "@/lib/metier/ciblage";
+
+/** Choix d'un employé, d'un groupe ou d'un département : affectation des compteurs et autorisations sur les badgeuses. */
+export const TEXTES_CIBLES = {
+  modeSelection: "Sélection",
+  modes: { personne: "Employés", groupe: "Groupe", departement: "Département" },
+  groupe: "Groupe",
+  choisirGroupe: "Choisir un groupe...",
+  aucunGroupe: "Aucun groupe pour l'instant. Créez-les dans Horaire > Groupes.",
+  departement: "Département",
+  choisirDepartement: "Choisir un département...",
+  employesConcernes: (n: number) => (n === 0 ? "Aucun employé concerné." : n === 1 ? "1 employé concerné :" : `${n} employés concernés :`),
+  rechercher: "Rechercher un employé",
+  selectionnes: (n: number) => (n <= 1 ? `${n} sélectionné` : `${n} sélectionnés`),
+  aucunEmploye: "Aucun employé pour l'instant. Créez-les dans Personnel > Personnes.",
+  aucunResultat: "Aucun employé ne correspond.",
+  filtreDepartement: "Département",
+  tousDepartements: "Tous les départements",
+  toutCocher: "Tout cocher",
+  toutDecocher: "Tout décocher",
+  types: { employe: "Employé", groupe: "Groupe", departement: "Département" } satisfies Record<TypeCible, string>,
+  dateDebut: "Date début",
+  dateFin: "Date fin (facultative)",
+  periode: (debut: string, fin: string | null) => (fin ? `${debut} → ${fin}` : `Depuis le ${debut}`),
+  colonnes: { cible: "Pour", periode: "Période" },
+  erreurs: {
+    personne: "Cochez au moins un employé.",
+    groupe: "Choisissez un groupe.",
+    departement: "Choisissez un département.",
+    date: "Choisissez une date valable.",
+    dates: "La date de fin doit suivre la date de début.",
+    tropNombreux: (maximum: number) => `Trop d'affectations en une fois : ${maximum} au plus. Choisissez un groupe ou un département.`,
+    introuvable: "Un élément choisi n'existe plus. Actualisez la page.",
+  },
+} as const;

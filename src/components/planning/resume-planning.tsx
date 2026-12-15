@@ -9,13 +9,13 @@ const textes = TEXTES_PLANNING.resume;
 
 function Chiffre({ libelle, valeur, Icone, estAlerte = false }: { libelle: string; valeur: string; Icone: LucideIcon; estAlerte?: boolean }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-bordure bg-fond px-3 py-2.5">
-      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-md", estAlerte ? "bg-erreur/10 text-erreur" : "bg-ciel text-primaire")}>
+    <div className="flex items-center gap-2.5 rounded-lg border border-bordure bg-fond px-2.5 py-1.5">
+      <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md", estAlerte ? "bg-erreur/10 text-erreur" : "bg-ciel text-primaire")}>
         <Icone className="size-5" aria-hidden="true" />
       </span>
       <span className="flex flex-col">
         <span className="text-lg font-bold leading-tight text-marine tabular-nums">{valeur}</span>
-        <span className="text-sm text-texte-secondaire">{libelle}</span>
+        <span className="text-sm leading-tight text-texte-secondaire">{libelle}</span>
       </span>
     </div>
   );
@@ -24,9 +24,9 @@ function Chiffre({ libelle, valeur, Icone, estAlerte = false }: { libelle: strin
 /** Employé ou équipe affiché, et chiffres de la période : jours planifiés, théorique, réalisé, anomalies, événements. */
 export function ResumePlanning({ titre, sousTitre, totaux }: { titre: string; sousTitre: string; totaux: TotauxPlanning }) {
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-bordure bg-surface p-4 shadow-carte sm:p-5 lg:flex-row lg:items-center lg:gap-6">
+    <section className="flex flex-col gap-3 rounded-xl border border-bordure bg-surface p-3 shadow-carte lg:flex-row lg:items-center lg:gap-6">
       <div className="flex items-center gap-3 lg:min-w-60">
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-bandeau text-base font-bold text-white" aria-hidden="true">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-bandeau text-base font-bold text-white" aria-hidden="true">
           {initiales(titre)}
         </span>
         <div className="flex flex-col">

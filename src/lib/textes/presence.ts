@@ -62,7 +62,11 @@ export const TEXTES_PRESENCE = {
       anomalies: {
         titre: "Anomalies à corriger",
         total: (n: number) => (n <= 1 ? `${n} anomalie` : `${n} anomalies`),
-        affichees: (n: number, total: number) => `${n} plus récentes sur ${total}`,
+        affichees: (n: number, total: number) => `${n} employés les plus récents sur ${total}`,
+        pagination: "Pages des anomalies",
+        precedente: "Précédent",
+        suivante: "Suivant",
+        page: (page: number, total: number) => `${page} / ${total}`,
         vide: "Aucune anomalie sur la période.",
         types: { absence: "Absence non justifiée", retard: "Retard", sortie_manquante: "Sortie manquante" },
         retardDe: (duree: string) => `Retard de ${duree}`,

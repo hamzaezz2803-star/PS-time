@@ -11,12 +11,13 @@ import { TEXTES_UTILISATEURS as textes } from "@/lib/textes/utilisateurs";
 import type { UtilisateurListe } from "@/types";
 import { ActiviteUtilisateur } from "./activite-utilisateur";
 import { FormulaireUtilisateur } from "./formulaire-utilisateur";
-import { EtatCompte, RoleCompte } from "./pastilles-compte";
+import { EtatCompte, PointEnLigne, RoleCompte } from "./pastilles-compte";
 
 function Compte({ utilisateur, estVous }: { utilisateur: UtilisateurListe; estVous: boolean }) {
   return (
     <span className="flex flex-col">
-      <span className="font-medium text-texte">
+      <span className="flex items-center gap-1.5 font-medium text-texte">
+        <PointEnLigne estEnLigne={utilisateur.estEnLigne} />
         {utilisateur.nomComplet}
         {estVous && <span className="ms-1.5 text-sm font-normal text-texte-secondaire">({textes.vous})</span>}
       </span>

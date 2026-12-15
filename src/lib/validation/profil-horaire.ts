@@ -37,6 +37,13 @@ const schemaProfil = z
     estBadge: z.boolean(),
     repasMinimumMinutes: repas,
     repasMaximumMinutes: repas,
+    // Fond dans le planning (11/12/2026) ; vide = couleur par défaut. Le texte reste choisi dans Apparence ou calculé lisible.
+    couleurFond: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .transform((valeur) => (valeur === "" ? null : valeur))
+      .pipe(z.string().regex(/^#[0-9a-f]{6}$/, { error: erreurs.couleurInvalide }).nullable()),
   })
   .refine(
     (profil) => profil.repasMinimumMinutes === null || profil.repasMaximumMinutes === null || profil.repasMinimumMinutes <= profil.repasMaximumMinutes,
@@ -77,10 +84,11 @@ export function validerProfil(formulaire: FormData): ResultatValidation {
     estBadge: formulaire.get("estBadge") === "oui",
     repasMinimumMinutes: lireTexte(formulaire.get("repasMinimumMinutes")),
     repasMaximumMinutes: lireTexte(formulaire.get("repasMaximumMinutes")),
+    couleurFond: lireTexte(formulaire.get("couleurFond")),
   });
   if (!analyse.success) return { ok: false, erreur: "validation", erreursChamps: premieresErreurs(analyse.error) };
   if (analyse.data.type === "repos") {
-    return { ok: true, donnees: { ...analyse.data, estBadge: false, repasMinimumMinutes: null, repasMaximumMinutes: null, plages: [] } };
+    return { ok: true, donnees: { ...analyse.data, estBadge: false, repasMinimumMinutes: null, repasMaximumMinutes: null, couleurFond: null, plages: [] } };
   }
   const plages = lirePlages(formulaire);
   if (!plages.ok) return { ok: false, erreur: "validation", erreursChamps: { plages: plages.erreur } };

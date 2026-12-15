@@ -1,6 +1,8 @@
 import "server-only";
 
+import { z } from "zod";
 import { LIMITE_INFORMATIONS_EMPLOYE } from "@/lib/constantes";
+import { lireSituationEmploye } from "@/lib/donnees/cibles";
 import { listerDepartements } from "@/lib/donnees/departements";
 import { indexEnDoublon } from "@/lib/donnees/erreurs";
 import type { ChangementPhoto } from "@/lib/donnees/photos-employes";
@@ -35,6 +37,12 @@ function lireInformations(formulaire: FormData): Information[] {
   const libelles = formulaire.getAll("informationLibelle").map(lireTexte);
   const valeurs = formulaire.getAll("informationValeur").map(lireTexte);
   return libelles.map((libelle, index) => ({ libelle, valeur: valeurs[index] ?? "" }));
+}
+
+/** Vrai si l'employé modifié est déjà rattaché à cette unité. */
+async function estDejaDans(employeId: unknown, departementId: string): Promise<boolean> {
+  const id = z.uuid().safeParse(employeId);
+  return id.success && (await lireSituationEmploye(id.data))?.departements[0] === departementId;
 }
 
 type Preparation =
@@ -79,7 +87,9 @@ export async function preparerEmploye(formulaire: FormData): Promise<Preparation
     if (siteId && !sites.some((site) => site.valeur === siteId)) {
       erreursChamps.siteId = TEXTES_SITES.champ.introuvable;
     }
-    if (!departements.some((departement) => departement.id === departementId)) {
+    const unite = departements.find((departement) => departement.id === departementId);
+    // Une unité désactivée n'est acceptée que si l'employé y est déjà.
+    if (!unite || (!unite.estActif && !(await estDejaDans(formulaire.get("id"), departementId)))) {
       erreursChamps.departementId = erreurs.departementIntrouvable;
     }
     if (posteId && !postes.some((poste) => poste.id === posteId)) {

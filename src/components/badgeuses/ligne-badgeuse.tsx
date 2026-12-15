@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { BadgeuseConnue } from "@/types";
 
 const { connues: textes, liste, statuts } = TEXTES_APPAREILS;
-const CELLULE = "whitespace-nowrap px-2.5 py-2";
+const CELLULE = "whitespace-nowrap px-2 py-2";
 
 export const quand = (iso: string) => textes.quand(formaterDate(new Date(iso)), formaterHeure(new Date(iso)));
 
@@ -26,16 +26,23 @@ export function LigneBadgeuse({
   onModifier: () => void;
   onSupprimer: () => void;
 }) {
-  const nom = badgeuse.modele ?? liste.sansNom;
+  const modele = badgeuse.modele ?? liste.sansNom;
+  const nom = badgeuse.libelle ?? modele;
   const nomComplet = `${nom} (${badgeuse.numeroSerie})`;
   return (
     <tr className={cn("transition-colors duration-150", estChoisie ? "bg-ciel" : "hover:bg-fond")}>
       <td className="ps-2">{caseACocher(nomComplet)}</td>
       <th scope="row" className={cn(CELLULE, "text-start font-semibold text-marine")}>
-        {nom}
+        <span className="flex items-center gap-2">
+          {badgeuse.code && <span className="rounded bg-canevas px-1.5 py-0.5 font-mono text-sm">{badgeuse.code}</span>}
+          {nom}
+        </span>
         <span className="block font-mono text-sm font-normal tabular-nums text-texte">{badgeuse.numeroSerie}</span>
-        {badgeuse.version && <span className="block text-sm font-normal text-texte-secondaire">{badgeuse.version}</span>}
+        {(badgeuse.libelle || badgeuse.version) && (
+          <span className="block text-sm font-normal text-texte-secondaire">{[badgeuse.libelle && modele, badgeuse.version].filter(Boolean).join(" · ")}</span>
+        )}
       </th>
+      <td className={cn(CELLULE, badgeuse.zone ? "text-texte" : "text-texte-secondaire")}>{badgeuse.zone ?? textes.fiche.aucuneZone}</td>
       <td className={CELLULE}>
         <span className="block font-mono tabular-nums text-texte">{badgeuse.adresse}</span>
         <ChangementAdresse changement={badgeuse.changementAdresse} />
@@ -61,7 +68,7 @@ export function LigneBadgeuse({
       {/* Toujours visible sur ordinateur, même si le tableau défile. */}
       <td className={cn(CELLULE, "md:sticky md:end-0 md:shadow-[-1px_0_0_var(--color-bordure)]", estChoisie ? "bg-ciel" : "bg-surface")}>
         <span className="flex justify-end gap-1">
-          <BoutonIcone libelle={textes.adresse.modifier(nomComplet)} Icone={Pencil} onClick={onModifier} />
+          <BoutonIcone libelle={textes.fiche.modifier(nomComplet)} Icone={Pencil} onClick={onModifier} />
           <BoutonIcone libelle={textes.supprimerUne(nomComplet)} Icone={Trash2} onClick={onSupprimer} estDanger />
         </span>
       </td>
@@ -69,7 +76,7 @@ export function LigneBadgeuse({
   );
 }
 
-function EtatBadgeuse({ badgeuse }: { badgeuse: BadgeuseConnue }) {
+export function EtatBadgeuse({ badgeuse }: { badgeuse: BadgeuseConnue }) {
   if (!badgeuse.estAutorisee) {
     return (
       <Pastille ton="attention" Icone={ShieldAlert}>
