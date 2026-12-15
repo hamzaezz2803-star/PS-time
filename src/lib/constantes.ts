@@ -519,6 +519,11 @@ export const INTERVALLE_SYNCHRO_POINTAGES_MIN_S = 5;
 export const INTERVALLE_SYNCHRO_POINTAGES_MAX_S = 3600;
 /** Base injoignable : le service n'attend pas plus pour une connexion, puis écrit le fichier quand même. */
 export const DELAI_CONNEXION_BASE_SERVICE_S = 5;
+/**
+ * Attente maximale d'une connexion libre du pool : au-delà, la requête échoue (message d'erreur, la badgeuse
+ * renvoie son passage) au lieu d'attendre sans fin si toutes les connexions sont prises.
+ */
+export const ATTENTE_CONNEXION_POOL_MS = 15_000;
 /** Le service cherche les badgeuses sur le réseau au démarrage, puis à cet intervalle (nouvelle badgeuse, adresse changée). */
 export const PERIODE_RECHERCHE_BADGEUSES_MS = 10 * 60_000;
 /** Au-delà de cet écart, l'heure de la badgeuse est signalée comme à régler. */

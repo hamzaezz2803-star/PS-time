@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { jourDansFuseau, jourEtMinuteLocaux, jourPrecedent, jourSuivant } from "./dates.ts";
+import { formateurDates, jourDansFuseau, jourEtMinuteLocaux, jourPrecedent, jourSuivant } from "./dates.ts";
 
 describe("jourDansFuseau", () => {
   it("donne le jour local, même près de minuit UTC", () => {
@@ -27,5 +27,19 @@ describe("jourSuivant", () => {
   it("passe au lendemain, fin de mois et d'année comprises", () => {
     assert.equal(jourSuivant("2026-12-31"), "2027-01-01");
     assert.equal(jourSuivant("2026-02-28"), "2026-03-01");
+  });
+});
+
+describe("formateurDates", () => {
+  const options: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+
+  it("garde un seul formateur par langue, fuseau et jeu d'options", () => {
+    assert.equal(formateurDates("en-GB", "Africa/Casablanca", options), formateurDates("en-GB", "Africa/Casablanca", options));
+  });
+
+  it("sépare les fuseaux", () => {
+    const instant = new Date("2026-06-15T12:00:00Z");
+    assert.equal(formateurDates("en-GB", "UTC", options).format(instant), "12:00");
+    assert.equal(formateurDates("en-GB", "Asia/Tokyo", options).format(instant), "21:00");
   });
 });

@@ -4,17 +4,19 @@ import { formateurDates } from "./dates.ts";
 
 const MILLISECONDES_PAR_MINUTE = 60_000;
 
+const OPTIONS_INSTANT: Intl.DateTimeFormatOptions = {
+  hourCycle: "h23",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+};
+
 /** Décalage (en minutes) d'un fuseau par rapport à UTC à un instant donné (ex. +60 à Casablanca). */
 function decalageMinutes(instant: number, fuseau: string): number {
-  const parties = formateurDates("en-US", fuseau, {
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(new Date(instant));
+  const parties = formateurDates("en-US", fuseau, OPTIONS_INSTANT).formatToParts(new Date(instant));
   const valeur = (type: string) => Number(parties.find((partie) => partie.type === type)?.value);
   const commeUtc = Date.UTC(valeur("year"), valeur("month") - 1, valeur("day"), valeur("hour"), valeur("minute"), valeur("second"));
   return Math.round((commeUtc - Math.floor(instant / 1000) * 1000) / MILLISECONDES_PAR_MINUTE);
