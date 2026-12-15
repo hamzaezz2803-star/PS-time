@@ -11,7 +11,6 @@ import { NavigationDetail, ZoneDetail, type SelectionDetail } from "@/components
 import { Chargement } from "@/components/ui/chargement";
 import { EnTetePage } from "@/components/ui/en-tete-page";
 import { MessageErreur } from "@/components/ui/message-erreur";
-import { formaterJour } from "@/lib/formats";
 import { aujourdhuiLocal } from "@/lib/donnees/compteurs-calcul";
 import { chargerDetailJour } from "@/lib/donnees/detail-jour";
 import { listerEvenementsSaisissables } from "@/lib/donnees/absences";
