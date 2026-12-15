@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq, gte, ilike, lt, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, lt, or, sql, type SQL } from "drizzle-orm";
 import {
   CONSERVATION_HISTORIQUE_JOURS,
   FUSEAU_HORAIRE,
@@ -110,14 +110,29 @@ export async function chargerHistorique(recherche: RechercheHistorique): Promise
   return { entrees, total, page, pages, resume: compterParAction(parAction) };
 }
 
-/** Auteurs présents dans l'historique (liste du filtre), comptes supprimés compris tant qu'ils ont un identifiant. */
+/**
+ * Auteurs présents dans l'historique (liste du filtre), comptes supprimés compris tant qu'ils ont un
+ * identifiant ; un compte renommé n'apparaît qu'une fois, sous son dernier nom. Chaque compte est
+ * trouvé en sautant dans l'index (auteur, date) au lieu de relire toute la table (plusieurs centaines
+ * de milliers de lignes) : voir docs/audit-performances-base.md.
+ */
 export async function listerAuteursHistorique(): Promise<{ id: string; nom: string; identifiant: string | null }[]> {
-  const lignes = await obtenirBase()
-    .selectDistinct({ id: historique.auteurId, nom: historique.auteurNom, identifiant: historique.auteurIdentifiant })
-    .from(historique)
-    .orderBy(historique.auteurNom);
-  // Un compte renommé apparaît sous plusieurs noms : un seul choix par compte.
-  const parCompte = new Map<string, { id: string; nom: string; identifiant: string | null }>();
-  for (const ligne of lignes) if (ligne.id && !parCompte.has(ligne.id)) parCompte.set(ligne.id, { id: ligne.id, nom: ligne.nom, identifiant: ligne.identifiant });
-  return [...parCompte.values()];
+  const resultat = await obtenirBase().execute(sql`
+    WITH RECURSIVE auteurs AS (
+      (SELECT ${historique.auteurId} AS id FROM ${historique} WHERE ${historique.auteurId} IS NOT NULL ORDER BY ${historique.auteurId} LIMIT 1)
+      UNION ALL
+      SELECT (SELECT h.auteur_id FROM ${historique} h WHERE h.auteur_id > auteurs.id ORDER BY h.auteur_id LIMIT 1)
+      FROM auteurs WHERE auteurs.id IS NOT NULL
+    )
+    SELECT auteurs.id, dernier.auteur_nom AS nom, dernier.auteur_identifiant AS identifiant
+    FROM auteurs
+    CROSS JOIN LATERAL (
+      SELECT h.auteur_nom, h.auteur_identifiant FROM ${historique} h WHERE h.auteur_id = auteurs.id ORDER BY h.cree_le DESC LIMIT 1
+    ) dernier
+    ORDER BY dernier.auteur_nom`);
+  return resultat.rows.flatMap((ligne) =>
+    typeof ligne.id === "string" && typeof ligne.nom === "string"
+      ? [{ id: ligne.id, nom: ligne.nom, identifiant: typeof ligne.identifiant === "string" ? ligne.identifiant : null }]
+      : [],
+  );
 }
