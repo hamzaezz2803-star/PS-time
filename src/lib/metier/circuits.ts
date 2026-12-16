@@ -3,7 +3,7 @@
  * Fonctions pures, testées dans circuits.test.ts.
  */
 import type { SIGNATAIRES_ETAPE } from "../constantes.ts";
-import type { Signataires } from "./hierarchie.ts";
+import { niveauDuSignataire, type Signataires } from "./hierarchie.ts";
 
 export type TypeSignataire = (typeof SIGNATAIRES_ETAPE)[number];
 export type EtapeCircuit = { signataire: TypeSignataire; compteId: string | null; estObligatoire: boolean };
@@ -34,24 +34,33 @@ export function circuitApplicable<C extends Cible>(
   return undefined;
 }
 
-/** Qui signe une étape : un compte, la RH, ou personne (étape facultative passée). */
-export type EtapeResolue = { signataire: TypeSignataire; par: "compte"; compteId: string } | { signataire: TypeSignataire; par: "rh" | "passee" };
+/**
+ * Qui signe une étape : un compte, les super administrateurs (« admin » : étape obligatoire sans
+ * titulaire actif, 16/12/2026, la RH n'existe plus), ou personne (étape facultative passée).
+ */
+export type EtapeResolue = { signataire: TypeSignataire; par: "compte"; compteId: string } | { signataire: TypeSignataire; par: "admin" | "passee" };
 
-/** Qui signe cette étape. Sans titulaire actif, une étape facultative est passée et une étape obligatoire revient à la RH. */
-export function resoudreEtape({ signataire, compteId, estObligatoire }: EtapeCircuit, signataires: Signataires, comptesActifs: ReadonlySet<string>): EtapeResolue {
-  if (signataire === "rh") return { signataire, par: "rh" };
-  const titulaire = signataire === "compte" ? compteId : signataires[signataire];
-  if (titulaire && comptesActifs.has(titulaire)) return { signataire, par: "compte", compteId: titulaire };
-  return { signataire, par: estObligatoire ? "rh" : "passee" };
+/** Titulaire d'une étape : le compte précis, ou le N+k de l'employé. */
+function titulaireDe({ signataire, compteId }: Pick<EtapeCircuit, "signataire" | "compteId">, signataires: Signataires): string | null {
+  const niveau = niveauDuSignataire(signataire);
+  return niveau === null ? compteId : (signataires[niveau - 1] ?? null);
 }
 
-/** Étapes d'un circuit pour un employé ; si toutes sont passées, la RH décide. */
+/** Qui signe cette étape. Sans titulaire actif, une étape facultative est passée et une étape obligatoire revient aux super administrateurs. */
+export function resoudreEtape(etape: EtapeCircuit, signataires: Signataires, comptesActifs: ReadonlySet<string>): EtapeResolue {
+  const titulaire = titulaireDe(etape, signataires);
+  if (titulaire && comptesActifs.has(titulaire)) return { signataire: etape.signataire, par: "compte", compteId: titulaire };
+  return { signataire: etape.signataire, par: etape.estObligatoire ? "admin" : "passee" };
+}
+
+/** Étapes d'un circuit pour un employé ; si toutes sont passées, la dernière revient aux super administrateurs. */
 export function resoudreEtapes(etapes: readonly EtapeCircuit[], signataires: Signataires, comptesActifs: ReadonlySet<string>): EtapeResolue[] {
   const resolues = etapes.map((etape) => resoudreEtape(etape, signataires, comptesActifs));
-  return resolues.every(({ par }) => par === "passee") ? [...resolues, { signataire: "rh", par: "rh" }] : resolues;
+  if (resolues.length === 0 || !resolues.every(({ par }) => par === "passee")) return resolues;
+  return [...resolues.slice(0, -1), { signataire: resolues[resolues.length - 1].signataire, par: "admin" }];
 }
 
-/** Même signataire deux fois dans le circuit (N+1, N+2, RH, ou le même compte). */
+/** Même signataire deux fois dans le circuit (même niveau, ou le même compte). */
 export function aUnSignataireEnDouble(etapes: readonly Pick<EtapeCircuit, "signataire" | "compteId">[]): boolean {
   return new Set(etapes.map(({ signataire, compteId }) => `${signataire}:${compteId ?? ""}`)).size < etapes.length;
 }

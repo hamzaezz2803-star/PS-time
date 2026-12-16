@@ -1,5 +1,6 @@
 /** Textes de la gestion des utilisateurs (réservée au super administrateur). */
 export const TEXTES_UTILISATEURS = {
+  niveauxSignature: { legende: "Niveaux de signature", niveau: (niveau: number) => `N+${niveau}`, colonne: "Signature" },
   titrePage: "Utilisateurs",
   chargement: "Chargement des utilisateurs...",
   titre: "Comptes",
@@ -94,7 +95,6 @@ export const TEXTES_UTILISATEURS = {
     evenements: { libelle: "Événements", detail: "Motifs d'absence et de présence" },
     absences: { libelle: "Saisie des événements", detail: "Congés, maladies, formations des employés" },
     demandes_conges: { libelle: "Demandes de congé", detail: "Saisie et suivi des demandes" },
-    validation_rh: { libelle: "Validation RH", detail: "Signe les étapes RH et celles sans responsable" },
     circuits_validation: { libelle: "Circuits de validation", detail: "Qui signe les demandes, et dans quel ordre" },
     droits_conges: { libelle: "Droits aux congés", detail: "Jours acquis, pris et soldes" },
     compteurs: { libelle: "Gestion des compteurs", detail: "Formules et versions" },

@@ -9,6 +9,7 @@ import {
   LONGUEUR_MIN_MOT_DE_PASSE,
 } from "@/lib/constantes";
 import { nettoyerPages } from "@/lib/metier/droits";
+import { lireNiveaux } from "@/lib/metier/hierarchie";
 import { TEXTES_UTILISATEURS } from "@/lib/textes/utilisateurs";
 import type { Resultat } from "@/types";
 import { lireTexte, nomObligatoire, premieresErreurs } from "./commun";
@@ -25,6 +26,8 @@ const champsCommuns = {
   nom: nomObligatoire(LONGUEUR_MAX_NOM_UTILISATEUR, erreurs.nomVide, erreurs.nomTropLong),
   // Cases cochées « pages » : seules les valeurs connues sont gardées.
   pages: z.array(z.string()).transform(nettoyerPages),
+  // Cases « niveaux de signature » : seuls N+1 à N+10 sont gardés.
+  niveauxSignature: z.array(z.string()).transform((valeurs) => [...lireNiveaux(valeurs.join(","))]),
   confirmation: z.string(),
 };
 
@@ -66,6 +69,7 @@ function lireCommuns(formulaire: FormData) {
   return {
     nom: lireTexte(formulaire.get("nom")),
     pages: formulaire.getAll("pages").map(lireTexte),
+    niveauxSignature: formulaire.getAll("niveauxSignature").map(lireTexte),
     motDePasse: lireTexte(formulaire.get("motDePasse")),
     confirmation: lireTexte(formulaire.get("confirmation")),
   };

@@ -91,6 +91,8 @@ export type UtilisateurListe = {
   doitChangerMotDePasse: boolean;
   modifieLe: Date;
   pages: Page[];
+  /** Niveaux de signature cochés (N+1 à N+10). */
+  niveauxSignature: number[];
   /** A utilisé l'application dans les dernières minutes (`EN_LIGNE_MINUTES`). */
   estEnLigne: boolean;
   /** Dernière connexion, dernière action et actions récentes (historique). */
@@ -121,7 +123,7 @@ export type Departement = {
 };
 
 /** Compte qui peut être responsable d'une unité : administrateur ou super administrateur, jamais un employé. */
-export type ResponsablePossible = { id: string; nom: string; identifiant: string; estActif: boolean };
+export type ResponsablePossible = { id: string; nom: string; identifiant: string; estActif: boolean; niveauxSignature: string };
 
 /** Circuit de signature : unité et événement concernés (null : tous), et étapes dans l'ordre. */
 export type CircuitValidation = {
@@ -265,7 +267,7 @@ export type ProfilHoraire = {
   couleurFond?: string | null;
   /** Texte du code choisi dans Apparence, ou null : le plus lisible sur le fond. */
   couleurTexte?: string | null;
-  plages: { debut: number; fin: number; type: "interdite" | "neutralisee" | "variable" | "extremite" | "fixe" | "repas" | "retard_tolere" }[];
+  plages: { debut: number; fin: number; type: "interdite" | "neutralisee" | "variable" | "extremite" | "fixe" | "repas" | "retard_tolere"; heureValidee?: number | null }[];
 };
 
 export type Rotation = {

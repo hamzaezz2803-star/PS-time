@@ -60,6 +60,8 @@ type ResultatValidation = Resultat<DonneesProfil> & { erreursChamps?: Record<str
 function lirePlages(formulaire: FormData): { ok: true; plages: Plage[] } | { ok: false; erreur: string } {
   const fins = formulaire.getAll("plageFin").map(lireTexte);
   const types = formulaire.getAll("plageType").map(lireTexte);
+  // Une valeur par ligne (vide hors extrémité) : heure validée, à l'horloge envoyée comme la fin.
+  const validees = formulaire.getAll("plageValidee").map(lireTexte);
   if (fins.length > PLAGES_PAR_PROFIL_MAX) return { ok: false, erreur: erreurs.tropDePlages(PLAGES_PAR_PROFIL_MAX) };
   const plages: Plage[] = [];
   let debut = 0;
@@ -68,7 +70,10 @@ function lirePlages(formulaire: FormData): { ok: true; plages: Plage[] } | { ok:
     const type = TYPES_PLAGE.find((valeur) => valeur === types[rang]);
     if (fin === null) return { ok: false, erreur: erreurs.heureInvalide };
     if (!type) return { ok: false, erreur: erreurs.typePlageInvalide };
-    plages.push({ debut, fin, type });
+    const saisieValidee = type === "extremite" ? (validees[rang] ?? "").trim() : "";
+    const heureValidee = saisieValidee === "" ? null : heureDePlage(saisieValidee);
+    if (saisieValidee !== "" && heureValidee === null) return { ok: false, erreur: erreurs.heureValideeInvalide };
+    plages.push({ debut, fin, type, heureValidee });
     debut = fin;
   }
   const probleme = verifierPlages(plages);

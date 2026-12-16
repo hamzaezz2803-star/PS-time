@@ -30,6 +30,8 @@ export const TEXTES_DEMANDES = {
   pour: (nom: string) => `(remplace ${nom})`,
   titreListe: "Demandes",
   titreListeValidation: "Demandes à signer",
+  // Carte du tableau de bord, à côté des anomalies à corriger.
+  tableauDeBord: { titre: "Demandes de congé à valider", toutVoir: "Tout voir", echec: "Les demandes à valider n'ont pas pu être chargées." },
   total: (nombre: number) => `${nombre} demande${nombre > 1 ? "s" : ""}`,
   aucuneDemande: "Aucune demande de congé.",
   pagination: "Pagination des demandes",

@@ -40,7 +40,7 @@ export const MODULES = ["personnel", "planning", "presence", "etats"] as const;
 export const PAGES_PAR_MODULE = {
   personnel: ["sites", "departements", "postes", "personnes"],
   planning: ["planning", "consultation_evenements", "profils_horaires", "rotations", "horaire_dynamique", "groupes", "affectations"],
-  presence: ["pointages_manuels", "evenements", "absences", "demandes_conges", "validation_rh", "circuits_validation", "droits_conges", "compteurs", "detail_jour"],
+  presence: ["pointages_manuels", "evenements", "absences", "demandes_conges", "circuits_validation", "droits_conges", "compteurs", "detail_jour"],
   etats: ["etat_presences", "etat_evenements", "etat_conges", "etat_pointages", "rapport_presences"],
 } as const;
 export const PAGES = [...PAGES_PAR_MODULE.personnel, ...PAGES_PAR_MODULE.planning, ...PAGES_PAR_MODULE.presence, ...PAGES_PAR_MODULE.etats] as const;
@@ -124,9 +124,11 @@ export const LONGUEUR_MAX_NOM_DEPARTEMENT = 100;
 export const LONGUEUR_MAX_CODE_UNITE = 20;
 /** Types de niveaux (Organisme, Direction, Département, Service...). */
 export const CHEMIN_CIRCUITS = "/administration/circuits";
-/** Signataire d'une étape : N+1, N+2, RH ou un compte précis (même liste que la base). */
-export const SIGNATAIRES_ETAPE = ["n1", "n2", "rh", "compte"] as const;
-export const ETAPES_CIRCUIT_MAX = 6;
+/** Niveaux de signature cochés sur un compte : N+1 à N+10 (16/12/2026, demande du responsable). */
+export const NIVEAUX_SIGNATURE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+/** Signataire d'une étape : N+1 à N+10 ou un compte précis (même liste que la base). */
+export const SIGNATAIRES_ETAPE = ["n1", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9", "n10", "compte"] as const;
+export const ETAPES_CIRCUIT_MAX = 10;
 export const LIMITE_CIRCUITS = 500;
 export const NIVEAUX_MAX = 10;
 export const LONGUEUR_MAX_LIBELLE_NIVEAU = 50;

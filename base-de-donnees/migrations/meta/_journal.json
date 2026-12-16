@@ -309,6 +309,13 @@
       "when": 1797332311790,
       "tag": "0043_index_pointages_manuels",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797418156580,
+      "tag": "0044_plages_heure_validee",
+      "breakpoints": true
     }
   ]
 }

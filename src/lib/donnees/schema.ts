@@ -73,6 +73,8 @@ export const utilisateurs = pgTable(
     employeId: uuid("employe_id").references((): AnyPgColumn => employes.id, { onDelete: "cascade" }),
     // Dernière ouverture des notifications : les plus récentes sont « non lues ».
     notificationsLuesLe: date("notifications_lues_le"),
+    // Niveaux de signature cochés (N+1 à N+10), croissants et séparés par des virgules : « 1,2 » ; vide = aucun.
+    niveauxSignature: varchar("niveaux_signature", { length: 30 }).notNull().default(""),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
@@ -91,6 +93,7 @@ export const utilisateurs = pgTable(
     ),
     check("utilisateurs_nom_non_vide", sql`char_length(trim(${table.nom})) > 0`),
     check("utilisateurs_telephone", sql`${table.telephone} IS NULL OR ${table.telephone} ~ '^[+][1-9][0-9]{7,14}$'`),
+    check("utilisateurs_niveaux_signature", sql`${table.niveauxSignature} ~ '^((10|[1-9])(,(10|[1-9]))*)?$' AND (${table.employeId} IS NULL OR ${table.niveauxSignature} = '')`),
   ],
 );
 
@@ -689,6 +692,8 @@ export const plagesProfils = pgTable(
     debutMinutes: int("debut_minutes").notNull(),
     finMinutes: int("fin_minutes").notNull(),
     type: varchar("type", { length: 15 }).notNull(),
+    // Extrémité : heure retenue pour un pointage fait dans la plage (vide = borne de la fixe voisine).
+    heureValideeMinutes: int("heure_validee_minutes"),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
@@ -698,6 +703,10 @@ export const plagesProfils = pgTable(
     check(
       "plages_profils_type_valide",
       sql`${table.type} IN ('interdite', 'neutralisee', 'variable', 'extremite', 'fixe', 'repas', 'retard_tolere')`,
+    ),
+    check(
+      "plages_profils_heure_validee",
+      sql`${table.heureValideeMinutes} IS NULL OR (${table.type} = 'extremite' AND ${table.heureValideeMinutes} BETWEEN 0 AND 2880)`,
     ),
   ],
 );

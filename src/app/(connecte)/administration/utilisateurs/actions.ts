@@ -28,12 +28,12 @@ export async function creerUtilisateur(_etat: EtatFormulaire, formulaire: FormDa
 
   const validation = validerCreationUtilisateur(formulaire);
   if (!validation.ok) return { erreursChamps: validation.erreursChamps };
-  const { identifiant, nom, motDePasse, pages } = validation.donnees;
+  const { identifiant, nom, motDePasse, pages, niveauxSignature } = validation.donnees;
 
   try {
-    const id = await creerAdministrateur({ identifiant, nom, motDePasse, pages });
+    const id = await creerAdministrateur({ identifiant, nom, motDePasse, pages, niveauxSignature });
     // Journal d'audit : création d'un compte et droits accordés (jamais le mot de passe).
-    console.info("Compte administrateur créé", { par: auteur.identifiant, identifiant, pages });
+    console.info("Compte administrateur créé", { par: auteur.identifiant, identifiant, pages, niveauxSignature });
     await notifier("utilisateur", "creation", identifiant, CHEMIN_UTILISATEURS);
     refresh();
     return { succes: { message: textes.cree, idSelectionne: id } };
@@ -54,11 +54,11 @@ export async function modifierCompte(_etat: EtatFormulaire, formulaire: FormData
     if (validation.erreursChamps?.id) return { message: textes.introuvable };
     return { erreursChamps: validation.erreursChamps };
   }
-  const { id, nom, estActif, pages, motDePasse } = validation.donnees;
+  const { id, nom, estActif, pages, niveauxSignature, motDePasse } = validation.donnees;
   if (id === auteur.id && !estActif) return { erreursChamps: { estActif: textes.erreurs.pasSoiMeme } };
 
   try {
-    if (!(await modifierUtilisateur(id, { nom, estActif, pages, motDePasse }))) {
+    if (!(await modifierUtilisateur(id, { nom, estActif, pages, niveauxSignature, motDePasse }))) {
       refresh();
       return { message: textes.introuvable };
     }
@@ -66,7 +66,7 @@ export async function modifierCompte(_etat: EtatFormulaire, formulaire: FormData
     journaliserEchec("de la modification", erreur);
     return { message: textes.echec };
   }
-  console.info("Compte modifié", { par: auteur.identifiant, compte: id, estActif, pages, nouveauMotDePasse: motDePasse !== null });
+  console.info("Compte modifié", { par: auteur.identifiant, compte: id, estActif, pages, niveauxSignature, nouveauMotDePasse: motDePasse !== null });
   const cible = (await listerUtilisateurs()).find((utilisateur) => utilisateur.id === id);
   await notifier("utilisateur", "modification", cible?.identifiant ?? null, CHEMIN_UTILISATEURS);
   refresh();

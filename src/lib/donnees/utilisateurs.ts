@@ -4,6 +4,7 @@ import { hashPassword } from "better-auth/crypto";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { DOMAINE_EMAIL_INTERNE, LIMITE_UTILISATEURS, SUIVI_JOURS_DEFAUT } from "@/lib/constantes";
 import { nettoyerPages, type Page } from "@/lib/metier/droits";
+import { ecrireNiveaux, lireNiveaux } from "@/lib/metier/hierarchie";
 import { estEnLigne } from "@/lib/metier/en-ligne";
 import type { ResponsablePossible, UtilisateurListe } from "@/types";
 import { lireDernieresActivites } from "./activite-sessions";
@@ -39,7 +40,7 @@ export async function lireIdentite(utilisateurId: string): Promise<{ nom: string
 /** Comptes d'Administration > Utilisateurs, super administrateurs compris : les seuls responsables possibles d'une unité. */
 export async function listerResponsablesPossibles(): Promise<ResponsablePossible[]> {
   return obtenirBase()
-    .select({ id: utilisateurs.id, nom: utilisateurs.nom, identifiant: utilisateurs.identifiant, estActif: utilisateurs.estActif })
+    .select({ id: utilisateurs.id, nom: utilisateurs.nom, identifiant: utilisateurs.identifiant, estActif: utilisateurs.estActif, niveauxSignature: utilisateurs.niveauxSignature })
     .from(utilisateurs)
     .where(isNull(utilisateurs.employeId))
     .orderBy(asc(utilisateurs.nom))
@@ -79,6 +80,7 @@ export async function listerUtilisateurs(): Promise<UtilisateurListe[]> {
         estActif: utilisateurs.estActif,
         doitChangerMotDePasse: utilisateurs.doitChangerMotDePasse,
         modifieLe: utilisateurs.modifieLe,
+        niveauxSignature: utilisateurs.niveauxSignature,
       })
       .from(utilisateurs)
       .where(isNull(utilisateurs.employeId))
@@ -94,6 +96,7 @@ export async function listerUtilisateurs(): Promise<UtilisateurListe[]> {
       ...ligne,
       // `nom` sert aux titres des fenêtres de la liste : l'identifiant, unique et toujours connu.
       nom: ligne.identifiant,
+      niveauxSignature: [...lireNiveaux(ligne.niveauxSignature)],
       pages: nettoyerPages(autorisations.filter((a) => a.utilisateurId === ligne.id).map((a) => a.page)),
       activite: activites.get(ligne.id) ?? ACTIVITE_VIDE,
       estEnLigne: estEnLigne(dernieresActivites.get(ligne.id) ?? null, maintenant),
@@ -116,6 +119,8 @@ export type NouvelUtilisateur = {
   /** Vrai : le mot de passe est provisoire et devra être changé à la première connexion. */
   doitChangerMotDePasse: boolean;
   pages: Page[];
+  /** Niveaux de signature (N+1 à N+10) ; jamais pour un compte d'employé. */
+  niveauxSignature?: number[];
   /** Compte d'un employé (pointage à distance) : aucune page. */
   employeId?: string;
 };
@@ -132,6 +137,7 @@ export async function insererUtilisateur(transaction: Transaction, nouveau: Nouv
     estSuperAdmin: nouveau.estSuperAdmin,
     doitChangerMotDePasse: nouveau.doitChangerMotDePasse,
     employeId: nouveau.employeId ?? null,
+    niveauxSignature: nouveau.employeId ? "" : ecrireNiveaux(nouveau.niveauxSignature ?? []),
   });
   await transaction.insert(comptes).values({
     id: crypto.randomUUID(),
@@ -155,6 +161,7 @@ export type ModificationUtilisateur = {
   nom: string;
   estActif: boolean;
   pages: Page[];
+  niveauxSignature: number[];
   /** Nouveau mot de passe provisoire, ou null pour garder l'actuel. */
   motDePasse: string | null;
 };
@@ -178,7 +185,7 @@ export async function modifierUtilisateur(id: string, modification: Modification
     const { motDePasse } = modification;
     await transaction
       .update(utilisateurs)
-      .set({ nom: modification.nom, estActif: modification.estActif, ...(motDePasse ? { doitChangerMotDePasse: true } : {}) })
+      .set({ nom: modification.nom, estActif: modification.estActif, niveauxSignature: ecrireNiveaux(modification.niveauxSignature), ...(motDePasse ? { doitChangerMotDePasse: true } : {}) })
       .where(eq(utilisateurs.id, id));
     if (motDePasse) {
       await transaction

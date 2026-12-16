@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { AUCUN_SIGNATAIRE } from "./hierarchie.ts";
 import { aUnSignataireEnDouble, circuitApplicable, deplacerElement, resoudreEtapes, type EtapeCircuit } from "./circuits.ts";
 
 const UNITES = [
@@ -38,30 +39,32 @@ describe("circuitApplicable", () => {
 });
 
 const ACTIFS = new Set(["amina", "khalid"]);
+/** N+1, N+2... donnés dans l'ordre, les autres niveaux vides. */
+const sig = (...comptes: (string | null)[]) => AUCUN_SIGNATAIRE.map((vide, rang) => comptes[rang] ?? vide);
 const etape = (signataire: EtapeCircuit["signataire"], estObligatoire = true, compteId: string | null = null): EtapeCircuit => ({ signataire, compteId, estObligatoire });
 
 describe("resoudreEtapes", () => {
   it("donne le signataire de chaque étape dans l'ordre", () => {
-    assert.deepEqual(resoudreEtapes([etape("n1"), etape("n2"), etape("rh")], { n1: "amina", n2: "khalid" }, ACTIFS), [
+    assert.deepEqual(resoudreEtapes([etape("n1"), etape("n2"), etape("n3")], sig("amina", "khalid"), ACTIFS), [
       { signataire: "n1", par: "compte", compteId: "amina" },
       { signataire: "n2", par: "compte", compteId: "khalid" },
-      { signataire: "rh", par: "rh" },
+      { signataire: "n3", par: "admin" },
     ]);
   });
-  it("confie à la RH une étape obligatoire sans titulaire et passe une étape facultative", () => {
-    assert.deepEqual(resoudreEtapes([etape("n1"), etape("n2", false), etape("rh")], { n1: null, n2: null }, ACTIFS).map(({ par }) => par), ["rh", "passee", "rh"]);
+  it("confie aux super administrateurs une étape obligatoire sans titulaire et passe une étape facultative", () => {
+    assert.deepEqual(resoudreEtapes([etape("n1"), etape("n2", false), etape("n10")], AUCUN_SIGNATAIRE, ACTIFS).map(({ par }) => par), ["admin", "passee", "admin"]);
   });
   it("ignore un compte désactivé ou supprimé", () => {
-    assert.deepEqual(resoudreEtapes([etape("compte", true, "parti"), etape("compte", false), etape("compte", true, "amina")], { n1: null, n2: null }, ACTIFS).map(({ par }) => par), ["rh", "passee", "compte"]);
+    assert.deepEqual(resoudreEtapes([etape("compte", true, "parti"), etape("compte", false), etape("compte", true, "amina")], AUCUN_SIGNATAIRE, ACTIFS).map(({ par }) => par), ["admin", "passee", "compte"]);
   });
-  it("laisse la RH décider quand toutes les étapes sont passées", () => {
-    assert.deepEqual(resoudreEtapes([etape("n1", false)], { n1: null, n2: null }, ACTIFS), [{ signataire: "n1", par: "passee" }, { signataire: "rh", par: "rh" }]);
+  it("laisse un super administrateur décider quand toutes les étapes sont passées", () => {
+    assert.deepEqual(resoudreEtapes([etape("n1", false), etape("n2", false)], AUCUN_SIGNATAIRE, ACTIFS), [{ signataire: "n1", par: "passee" }, { signataire: "n2", par: "admin" }]);
   });
 });
 
 describe("étapes saisies", () => {
   it("repère un signataire en double", () => {
-    assert.equal(aUnSignataireEnDouble([etape("n1"), etape("rh"), etape("compte", true, "amina"), etape("compte", true, "khalid")]), false);
+    assert.equal(aUnSignataireEnDouble([etape("n1"), etape("n3"), etape("compte", true, "amina"), etape("compte", true, "khalid")]), false);
     assert.equal(aUnSignataireEnDouble([etape("n1"), etape("n1", false)]), true);
     assert.equal(aUnSignataireEnDouble([etape("compte", true, "amina"), etape("compte", false, "amina")]), true);
   });

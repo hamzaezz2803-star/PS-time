@@ -18,6 +18,7 @@ import { nettoyerPages } from "@/lib/metier/droits";
 import { lireTexte } from "@/lib/validation/commun";
 import { TEXTES_UTILISATEURS } from "@/lib/textes/utilisateurs";
 import type { UtilisateurListe } from "@/types";
+import { ChoixNiveauxSignature } from "./choix-niveaux-signature";
 import { ChoixPages } from "./choix-pages";
 
 const { champs } = TEXTES_UTILISATEURS;
@@ -53,6 +54,7 @@ function ChampsMotDePasse({ libelle, erreurs }: { libelle: string; erreurs?: Par
 export function FormulaireUtilisateur({ element, onTermine, onAnnuler }: ProprietesFormulaireListe<UtilisateurListe>) {
   const [etat, action, enCours] = useFormulaireListe(element ? modifierCompte : creerUtilisateur, onTermine);
   const erreurs = etat.erreursChamps;
+  const niveaux = etat.saisie ? etat.saisie.getAll("niveauxSignature").map(Number) : (element?.niveauxSignature ?? []);
   const pages = etat.saisie ? nettoyerPages(etat.saisie.getAll("pages").map(lireTexte)) : (element?.pages ?? []);
 
   return (
@@ -94,6 +96,8 @@ export function FormulaireUtilisateur({ element, onTermine, onAnnuler }: Proprie
           libelle={element ? champs.nouveauMotDePasse : champs.motDePasse}
           erreurs={erreurs}
         />
+
+        <ChoixNiveauxSignature initiaux={niveaux} />
 
         {element?.estSuperAdmin ? (
           <p className="flex items-start gap-3 rounded-lg border border-primaire/20 bg-ciel p-4 text-base text-marine">

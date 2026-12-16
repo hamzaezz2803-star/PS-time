@@ -1,14 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { EtapeCircuit } from "./circuits.ts";
+import { AUCUN_SIGNATAIRE } from "./hierarchie.ts";
 import { comptesAPrevenir, premiereEtape, suiteDeLaDecision, suivreEtapes, type Contexte, type Validateur } from "./demandes-conges.ts";
 
 const etape = (signataire: EtapeCircuit["signataire"], estObligatoire = true, compteId: string | null = null): EtapeCircuit => ({ signataire, compteId, estObligatoire });
-const CIRCUIT = [etape("n1"), etape("n2"), etape("rh")];
-const contexte: Contexte = { signataires: { n1: "salma", n2: "omar" }, comptesActifs: new Set(["salma", "omar", "nadia"]) };
-const sansResponsable: Contexte = { ...contexte, signataires: { n1: null, n2: null } };
-const compte = (id: string, autres: Partial<Validateur> = {}): Validateur => ({ id, estSuperAdmin: false, estRh: false, remplaces: [], ...autres });
-const RH = compte("nadia", { estRh: true });
+/** N+1, N+2... donnés dans l'ordre, les autres niveaux vides. */
+const sig = (...comptes: (string | null)[]) => AUCUN_SIGNATAIRE.map((vide, rang) => comptes[rang] ?? vide);
+const CIRCUIT = [etape("n1"), etape("n2"), etape("n3")];
+const contexte: Contexte = { signataires: sig("salma", "omar", "nadia"), comptesActifs: new Set(["salma", "omar", "nadia"]) };
+const sansResponsable: Contexte = { ...contexte, signataires: AUCUN_SIGNATAIRE };
+const compte = (id: string, autres: Partial<Validateur> = {}): Validateur => ({ id, estSuperAdmin: false, remplaces: [], ...autres });
+// Nadia est le N+3 ; ADMIN, un super administrateur.
+const RH = compte("nadia");
+const ADMIN = compte("chef", { estSuperAdmin: true });
 const attente = (niveau: number) => ({ statut: "en_attente" as const, niveau });
 
 describe("comptes à prévenir", () => {
@@ -19,14 +24,14 @@ describe("comptes à prévenir", () => {
     assert.deepEqual(comptesAPrevenir({ signataire: "n2", par: "compte", compteId: "omar" }, ["nadia"], remplacements), ["omar"]);
   });
 
-  it("prévient la RH et ses remplaçants, une seule fois chacun, y compris sans titulaire", () => {
-    assert.deepEqual(comptesAPrevenir({ signataire: "rh", par: "rh" }, ["nadia", "salma"], remplacements), ["nadia", "salma", "omar"]);
+  it("prévient les super administrateurs et leurs remplaçants, une seule fois chacun, y compris sans titulaire", () => {
+    assert.deepEqual(comptesAPrevenir({ signataire: "n3", par: "admin" }, ["nadia", "salma"], remplacements), ["nadia", "salma", "omar"]);
     assert.deepEqual(comptesAPrevenir({ signataire: "n1", par: "passee" }, ["nadia"], []), ["nadia"]);
   });
 });
 
 describe("suite d'une décision", () => {
-  it("passe du N+1 au N+2, puis à la RH, puis devient validée", () => {
+  it("passe du N+1 au N+2, puis au N+3, puis devient validée", () => {
     assert.deepEqual(suiteDeLaDecision(attente(1), CIRCUIT, "validee", contexte, compte("salma")), { ok: true, statut: "en_attente", niveau: 2, estFinale: false, pour: null });
     assert.deepEqual(suiteDeLaDecision(attente(2), CIRCUIT, "validee", contexte, compte("omar")), { ok: true, statut: "en_attente", niveau: 3, estFinale: false, pour: null });
     assert.deepEqual(suiteDeLaDecision(attente(3), CIRCUIT, "validee", contexte, RH), { ok: true, statut: "validee", niveau: 3, estFinale: true, pour: null });
@@ -48,24 +53,25 @@ describe("suite d'une décision", () => {
   });
 
   it("laisse le super administrateur signer toute étape", () => {
-    assert.equal(suiteDeLaDecision(attente(1), CIRCUIT, "validee", contexte, compte("chef", { estSuperAdmin: true, estRh: true })).ok, true);
+    assert.equal(suiteDeLaDecision(attente(1), CIRCUIT, "validee", contexte, ADMIN).ok, true);
   });
 
-  it("passe les étapes facultatives sans titulaire et donne les obligatoires à la RH", () => {
+  it("passe les étapes facultatives sans titulaire et donne les obligatoires aux super administrateurs", () => {
     const circuit = [etape("n1"), etape("n2", false), etape("compte", true, "parti")];
-    const sansN2: Contexte = { ...contexte, signataires: { n1: "salma", n2: null } };
+    const sansN2: Contexte = { ...contexte, signataires: sig("salma") };
     assert.deepEqual(suiteDeLaDecision(attente(1), circuit, "validee", sansN2, compte("salma")), { ok: true, statut: "en_attente", niveau: 3, estFinale: false, pour: null });
-    assert.equal(suiteDeLaDecision(attente(3), circuit, "validee", sansN2, RH).ok, true);
+    assert.equal(suiteDeLaDecision(attente(3), circuit, "validee", sansN2, RH).ok, false);
+    assert.equal(suiteDeLaDecision(attente(3), circuit, "validee", sansN2, ADMIN).ok, true);
   });
 
   it("valide la demande si toutes les étapes restantes sont passées", () => {
-    const suite = suiteDeLaDecision(attente(1), [etape("n1"), etape("n2", false)], "validee", { ...contexte, signataires: { n1: "salma", n2: null } }, compte("salma"));
+    const suite = suiteDeLaDecision(attente(1), [etape("n1"), etape("n2", false)], "validee", { ...contexte, signataires: sig("salma") }, compte("salma"));
     assert.equal(suite.ok && suite.estFinale, true);
   });
 });
 
 describe("remplaçant", () => {
-  const karim = compte("karim", { remplaces: [{ id: "salma", nom: "Salma", estRh: false }] });
+  const karim = compte("karim", { remplaces: [{ id: "salma", nom: "Salma", estSuperAdmin: false }] });
 
   it("signe pour la personne remplacée, qui peut toujours signer elle-même", () => {
     const suite = suiteDeLaDecision(attente(1), CIRCUIT, "validee", contexte, karim);
@@ -78,8 +84,8 @@ describe("remplaçant", () => {
     assert.equal(suiteDeLaDecision(attente(3), CIRCUIT, "validee", contexte, karim).ok, false);
   });
 
-  it("signe pour la RH s'il remplace quelqu'un de la RH", () => {
-    const suite = suiteDeLaDecision(attente(3), CIRCUIT, "validee", contexte, compte("karim", { remplaces: [{ id: "nadia", nom: "Nadia", estRh: true }] }));
+  it("signe pour un super administrateur qu'il remplace, une étape sans titulaire", () => {
+    const suite = suiteDeLaDecision(attente(3), CIRCUIT, "validee", sansResponsable, compte("karim", { remplaces: [{ id: "chef", nom: "Nadia", estSuperAdmin: true }] }));
     assert.equal(suite.ok && suite.pour, "Nadia");
   });
 });
@@ -87,13 +93,13 @@ describe("remplaçant", () => {
 describe("première étape d'une demande", () => {
   it("est la première qui a un signataire", () => {
     assert.equal(premiereEtape(CIRCUIT, contexte), 1);
-    assert.equal(premiereEtape([etape("n1", false), etape("rh")], sansResponsable), 2);
+    assert.equal(premiereEtape([etape("n1", false), etape("n3")], sansResponsable), 2);
   });
 
-  it("reste la dernière, signée par la RH, si toutes seraient passées", () => {
+  it("reste la dernière, signée par un super administrateur, si toutes seraient passées", () => {
     const circuit = [etape("n1", false), etape("n2", false)];
     assert.equal(premiereEtape(circuit, sansResponsable), 2);
-    assert.deepEqual(suiteDeLaDecision(attente(2), circuit, "validee", sansResponsable, RH), { ok: true, statut: "validee", niveau: 2, estFinale: true, pour: null });
+    assert.deepEqual(suiteDeLaDecision(attente(2), circuit, "validee", sansResponsable, ADMIN), { ok: true, statut: "validee", niveau: 2, estFinale: true, pour: null });
     assert.equal(suiteDeLaDecision(attente(2), circuit, "validee", sansResponsable, compte("salma")).ok, false);
   });
 });
@@ -105,20 +111,20 @@ describe("suivi d'une demande", () => {
     assert.deepEqual(suivreEtapes(attente(2), CIRCUIT, [accord], contexte), [
       { ordre: 1, signataire: "n1", etat: "accordee", decision: accord },
       { ordre: 2, signataire: "n2", etat: "en_cours", compteId: "omar" },
-      { ordre: 3, signataire: "rh", etat: "a_venir", compteId: null },
+      { ordre: 3, signataire: "n3", etat: "a_venir", compteId: "nadia" },
     ]);
   });
 
   it("ne montre rien après un refus et marque les étapes passées", () => {
     const refus = { niveau: 2, estAccord: false, nom: "RH", pour: null, motif: "Effectif" };
     assert.deepEqual(
-      suivreEtapes({ statut: "refusee", niveau: 2 }, [etape("n1", false), etape("rh"), etape("n2")], [refus], sansResponsable).map(({ etat }) => etat),
+      suivreEtapes({ statut: "refusee", niveau: 2 }, [etape("n1", false), etape("n3"), etape("n2")], [refus], sansResponsable).map(({ etat }) => etat),
       ["passee", "refusee"],
     );
   });
 
   it("suit le responsable actuel de l'unité", () => {
-    const [premiere] = suivreEtapes(attente(1), CIRCUIT, [], { ...contexte, signataires: { n1: "nadia", n2: "omar" } });
+    const [premiere] = suivreEtapes(attente(1), CIRCUIT, [], { ...contexte, signataires: sig("nadia", "omar") });
     assert.equal(premiere.etat === "en_cours" && premiere.compteId, "nadia");
   });
 });

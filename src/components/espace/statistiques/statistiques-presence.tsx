@@ -21,6 +21,7 @@ export function StatistiquesPresence({
   periode,
   derniers,
   anomalies,
+  demandes,
 }: {
   donnees: DonneesStatistiques;
   periode: number;
@@ -28,6 +29,8 @@ export function StatistiquesPresence({
   derniers?: ReactNode;
   /** Anomalies à corriger de la période, déjà mises en forme. */
   anomalies?: ReactNode;
+  /** Demandes de congé à valider par ce compte (null : il ne signe pas de demandes). */
+  demandes?: ReactNode;
 }) {
   const { employes, jours, maintenant } = donnees;
   const bilans = jours.map((jour) => bilanDuJour(employes, jour, maintenant));
@@ -49,7 +52,13 @@ export function StatistiquesPresence({
 
       <ChiffresCles bilans={bilans} aujourdhui={aujourdhui} cumul={cumul} periode={periode} etiquettes={jours.map(formaterJourCourt)} etiquettesLongues={jours.map(formaterJour)} aCote={derniers} />
 
-      {anomalies && <div className={CARTE}>{anomalies}</div>}
+      {/* Anomalies et demandes à valider côte à côte sur grand écran : ce qui attend une action. */}
+      {(anomalies || demandes) && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {anomalies && <div className={cn(CARTE, demandes ? "lg:col-span-2" : "lg:col-span-3")}>{anomalies}</div>}
+          {demandes && <div className={cn(CARTE, !anomalies && "lg:col-span-3")}>{demandes}</div>}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <div className={cn(CARTE, "lg:col-span-2")}>

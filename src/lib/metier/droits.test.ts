@@ -39,7 +39,7 @@ describe("nettoyerPages", () => {
 
 describe("pages proposées dans le choix des droits", () => {
   it("propose la saisie et la consultation des événements, dans l'ordre du menu", () => {
-    assert.deepEqual(pagesProposees("presence"), ["pointages_manuels", "evenements", "absences", "demandes_conges", "validation_rh", "circuits_validation", "droits_conges", "compteurs", "detail_jour"]);
+    assert.deepEqual(pagesProposees("presence"), ["pointages_manuels", "evenements", "absences", "demandes_conges", "circuits_validation", "droits_conges", "compteurs", "detail_jour"]);
     assert.equal(pagesProposees("planning")[1], "consultation_evenements");
     assert.equal(PAGES_PROPOSEES.length, 25);
     assert.deepEqual(pagesProposees("etats"), ["etat_presences", "etat_evenements", "etat_conges", "etat_pointages", "rapport_presences"]);

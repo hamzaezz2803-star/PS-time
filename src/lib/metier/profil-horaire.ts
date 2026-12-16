@@ -10,8 +10,12 @@ import { FIN_PROFIL_MAX_MINUTES, MINUTES_PAR_JOUR } from "./programme.ts";
 export const TYPES_PLAGE = ["interdite", "neutralisee", "variable", "extremite", "fixe", "repas", "retard_tolere"] as const;
 export type TypePlage = (typeof TYPES_PLAGE)[number];
 
-/** Une plage : de `debut` à `fin` (minutes depuis minuit, fin exclue, 1440 = 24:00). */
-export type Plage = { debut: number; fin: number; type: TypePlage };
+/**
+ * Une plage : de `debut` à `fin` (minutes depuis minuit, fin exclue, 1440 = 24:00).
+ * `heureValidee` : extrémité seulement, heure retenue pour tout pointage fait dans la plage
+ * (vide = la borne de la plage fixe voisine).
+ */
+export type Plage = { debut: number; fin: number; type: TypePlage; heureValidee?: number | null };
 
 /** Modèle prêt à l'emploi proposé dans le formulaire (le schéma du responsable). */
 export const PLAGES_JOURNEE_TYPE: Plage[] = [
@@ -144,12 +148,14 @@ function derniereFinFixe(plages: Plage[], minute: number): number | null {
  * Point validé (heure retenue) : dans une plage fixe ou variable, l'heure réelle (11/12/2026,
  * demande du responsable) ; ailleurs (extrémité, repas, retard toléré, neutralisée), la borne de la
  * plage fixe voisine. Arrivée à 07:30 (extrémité) → 08:00 ; retour de repas à 13:30 → 14:00 ;
- * départ à 19:00 → 18:00. Null dans une plage interdite ou sans plage fixe voisine.
+ * départ à 19:00 → 18:00. Une extrémité avec une heure validée la retient (16/12/2026, demande
+ * du responsable). Null dans une plage interdite ou sans plage fixe voisine.
  */
 export function pointValide(plages: Plage[], minute: number, sens: Sens): number | null {
   const plage = plageDuPointage(plages, minute, sens);
   if (!plage || plage.type === "interdite") return null;
   if (plage.type === "fixe" || plage.type === "variable") return minute;
+  if (plage.type === "extremite" && plage.heureValidee != null) return plage.heureValidee;
   const proche = sens === "arrivee" ? prochainDebutFixe(plages, minute) : derniereFinFixe(plages, minute);
   return proche ?? (sens === "arrivee" ? derniereFinFixe(plages, minute) : prochainDebutFixe(plages, minute));
 }

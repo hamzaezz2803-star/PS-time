@@ -23,12 +23,15 @@ const OPTIONS_FENETRE: OptionCarte<Fenetre>[] = [
   { valeur: "nuit", libelle: fenetres.nuit, Icone: Moon },
 ];
 
-/** Une ligne saisie : fin de la plage à l'horloge (HH:MM) et type ; le début est la fin précédente. */
-export type LignePlage = { fin: string; type: TypePlage };
+/** Une ligne saisie : fin de la plage à l'horloge (HH:MM), type et heure validée (extrémité) ; le début est la fin précédente. */
+export type LignePlage = { fin: string; type: TypePlage; validee: string };
 export type SaisiePlages = { fenetre: Fenetre; lignes: LignePlage[] };
 
+/** Minute à l'horloge : de midi à midi, une heure du lendemain s'écrit sans les 24 h. */
+const aLHorloge = (minute: number, fenetre: Fenetre) => minutesVersHeure(fenetre === "nuit" && minute >= MINUTES_PAR_JOUR ? minute - MINUTES_PAR_JOUR : minute);
+
 const versLignes = (plages: readonly Plage[], fenetre: Fenetre): LignePlage[] =>
-  plagesDansFenetre(plages, fenetre).map(({ fin, type }) => ({ fin: minutesVersHeure(fenetre === "nuit" && fin >= MINUTES_PAR_JOUR ? fin - MINUTES_PAR_JOUR : fin), type }));
+  plagesDansFenetre(plages, fenetre).map(({ fin, type, heureValidee }) => ({ fin: aLHorloge(fin, fenetre), type, validee: heureValidee == null ? "" : aLHorloge(heureValidee, fenetre) }));
 
 export function versSaisie(plages: readonly Plage[]): SaisiePlages {
   const fenetre = fenetreDesPlages(plages);
@@ -74,7 +77,7 @@ export function EditeurPlages({ initiales, erreur }: { initiales: SaisiePlages; 
 
   const changerLignes = (modifier: (actuelles: LignePlage[]) => LignePlage[]) => setSaisie((actuelle) => ({ ...actuelle, lignes: modifier(actuelle.lignes) }));
   const changer = (rang: number, modification: Partial<LignePlage>) => changerLignes((actuelles) => actuelles.map((ligne, i) => (i === rang ? { ...ligne, ...modification } : ligne)));
-  const ajouter = () => changerLignes((actuelles) => [...actuelles, { fin: fenetre === "nuit" ? "12:00" : "24:00", type: "interdite" }]);
+  const ajouter = () => changerLignes((actuelles) => [...actuelles, { fin: fenetre === "nuit" ? "12:00" : "24:00", type: "interdite", validee: "" }]);
 
   return (
     <fieldset className="flex flex-col gap-3">
@@ -95,11 +98,14 @@ export function EditeurPlages({ initiales, erreur }: { initiales: SaisiePlages; 
         <>
           <input type="hidden" name="plageFin" value={minutesVersHeure(BORNES_FENETRE.nuit.debut)} />
           <input type="hidden" name="plageType" value="neutralisee" />
+          <input type="hidden" name="plageValidee" value="" />
         </>
       )}
       <ol className="flex flex-col gap-2">
         {lignes.map((ligne, rang) => {
           const minute = minuteSaisie(ligne.fin, fenetre);
+          const minuteValidee = minuteSaisie(ligne.validee, fenetre);
+          const estExtremite = ligne.type === "extremite";
           return (
             <li key={rang} className="flex flex-wrap items-center gap-2 rounded-lg border border-bordure bg-surface p-2 sm:flex-nowrap">
               <span className={cn("h-9 w-1.5 shrink-0 rounded-full", COULEURS_PLAGE[ligne.type])} aria-hidden="true" />
@@ -120,6 +126,20 @@ export function EditeurPlages({ initiales, erreur }: { initiales: SaisiePlages; 
                   <option key={type} value={type}>{typesPlage[type].libelle}</option>
                 ))}
               </select>
+              <input type="hidden" name="plageValidee" value={!estExtremite ? "" : minuteValidee === null ? ligne.validee : minutesVersHeure(minuteValidee)} />
+              {estExtremite && (
+                <label className="flex items-center gap-2 text-sm text-texte-secondaire">
+                  <span className="whitespace-nowrap">{champs.heureValidee}</span>
+                  <input
+                    aria-label={champs.heureValideeLigne(rang + 1)}
+                    value={ligne.validee}
+                    onChange={(evenement) => changer(rang, { validee: evenement.target.value })}
+                    inputMode="numeric"
+                    maxLength={5}
+                    className={cn(CHAMP, "w-24 tabular-nums")}
+                  />
+                </label>
+              )}
               <BoutonIcone libelle={champs.retirerPlage(rang + 1)} Icone={Trash2} onClick={() => changerLignes((actuelles) => actuelles.filter((_, i) => i !== rang))} estDanger />
             </li>
           );

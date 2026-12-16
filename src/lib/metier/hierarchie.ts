@@ -1,27 +1,55 @@
 /**
- * Signataires d'un employé d'après l'arbre des unités : N+1 = responsable de son unité, N+2 =
- * premier responsable différent en remontant les unités parentes. Un responsable désactivé ne
- * compte pas. Calculé à l'affichage, jamais stocké. Fonctions pures, testées dans hierarchie.test.ts.
+ * Signataires d'un employé d'après l'arbre des unités et les niveaux de signature cochés sur les
+ * comptes (16/12/2026, demande du responsable) : N+k = premier responsable, en remontant depuis
+ * l'unité de l'employé, dont le compte a le niveau k et n'est pas déjà signataire d'un niveau plus
+ * bas (jamais deux signatures de la même personne). Un responsable désactivé ne compte pas.
+ * Calculé à l'affichage, jamais stocké. Fonctions pures, testées dans hierarchie.test.ts.
  */
+import { NIVEAUX_SIGNATURE } from "../constantes.ts";
 
 export type UniteResponsable = { id: string; parentId: string | null; responsableId: string | null };
-export type Signataires = { n1: string | null; n2: string | null };
+/** Compte du N+1 (rang 0) au N+10 (rang 9), null quand personne n'a ce niveau en remontant. */
+export type Signataires = readonly (string | null)[];
+/** Niveaux de signature cochés, par compte. */
+export type NiveauxParCompte = ReadonlyMap<string, ReadonlySet<number>>;
 
-/** Identifiants des comptes N+1 et N+2 d'un employé de cette unité (null : sans responsable). */
-export function signatairesDeLUnite(unites: readonly UniteResponsable[], uniteId: string, comptesActifs: ReadonlySet<string>): Signataires {
+export const AUCUN_SIGNATAIRE: Signataires = NIVEAUX_SIGNATURE.map(() => null);
+
+/** Responsables actifs de l'unité puis de ses parentes, dans l'ordre (une boucle dans les données est coupée). */
+function responsablesEnRemontant(unites: readonly UniteResponsable[], uniteId: string, comptesActifs: ReadonlySet<string>): string[] {
   const parId = new Map(unites.map((unite) => [unite.id, unite]));
-  const responsableActif = (unite: UniteResponsable) => (unite.responsableId && comptesActifs.has(unite.responsableId) ? unite.responsableId : null);
-  const depart = parId.get(uniteId);
-  if (!depart) return { n1: null, n2: null };
-  const n1 = responsableActif(depart);
-  // Unités déjà vues : une boucle dans les données ne bloque jamais la page.
-  const vues = new Set([uniteId]);
-  let unite = depart.parentId ? parId.get(depart.parentId) : undefined;
-  while (unite && !vues.has(unite.id)) {
-    const responsable = responsableActif(unite);
-    if (responsable && responsable !== n1) return { n1, n2: responsable };
+  const vues = new Set<string>();
+  const responsables: string[] = [];
+  for (let unite = parId.get(uniteId); unite && !vues.has(unite.id); unite = unite.parentId ? parId.get(unite.parentId) : undefined) {
     vues.add(unite.id);
-    unite = unite.parentId ? parId.get(unite.parentId) : undefined;
+    if (unite.responsableId && comptesActifs.has(unite.responsableId)) responsables.push(unite.responsableId);
   }
-  return { n1, n2: null };
+  return responsables;
+}
+
+/** N+1 à N+10 d'un employé de cette unité. */
+export function signatairesDeLUnite(unites: readonly UniteResponsable[], uniteId: string, comptesActifs: ReadonlySet<string>, niveaux: NiveauxParCompte): Signataires {
+  const responsables = responsablesEnRemontant(unites, uniteId, comptesActifs);
+  const dejaPris = new Set<string>();
+  return NIVEAUX_SIGNATURE.map((niveau) => {
+    const titulaire = responsables.find((compte) => !dejaPris.has(compte) && niveaux.get(compte)?.has(niveau)) ?? null;
+    if (titulaire) dejaPris.add(titulaire);
+    return titulaire;
+  });
+}
+
+/** Rang du niveau d'un signataire « n3 » (3), ou null pour un compte précis. */
+export function niveauDuSignataire(signataire: string): number | null {
+  const correspondance = /^n(\d+)$/.exec(signataire);
+  return correspondance ? Number(correspondance[1]) : null;
+}
+
+/** Niveaux lus dans la colonne « 1,2,10 » (valeurs hors de N+1 à N+10 ignorées). */
+export function lireNiveaux(texte: string): Set<number> {
+  return new Set(texte.split(",").map(Number).filter((niveau) => (NIVEAUX_SIGNATURE as readonly number[]).includes(niveau)));
+}
+
+/** Niveaux écrits pour la base : croissants, sans doublon, séparés par des virgules. */
+export function ecrireNiveaux(niveaux: Iterable<number>): string {
+  return [...new Set(niveaux)].filter((niveau) => (NIVEAUX_SIGNATURE as readonly number[]).includes(niveau)).sort((a, b) => a - b).join(",");
 }

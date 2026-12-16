@@ -1,6 +1,7 @@
 import "server-only";
 
-import { and, asc, eq, inArray, isNull, notInArray, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, or, type SQL } from "drizzle-orm";
+import { NIVEAUX_SIGNATURE } from "@/lib/constantes";
 import { resoudreEtape, type EtapeCircuit, type TypeSignataire } from "@/lib/metier/circuits";
 import { comptesAPrevenir, droitDeSigner, suiteDeLaDecision, type Validateur } from "@/lib/metier/demandes-conges";
 import type { DonneesDecision } from "@/lib/validation/demande-conge";
@@ -9,23 +10,24 @@ import { enregistrerAbsencesDans } from "./absences";
 import { obtenirBase } from "./base";
 import { completerDemandes, requeteDemandes } from "./demandes-conges";
 import { demandesConges, employes, etapesDemandes, evenements, validationsDemandes } from "./schema";
-import { contexteDeLUnite, lireOrganisation, listerComptesRh, listerRemplacementsDuJour, type Organisation } from "./signataires";
+import { contexteDeLUnite, lireOrganisation, listerRemplacementsDuJour, listerSuperAdmins, type Organisation } from "./signataires";
 
-/** Étapes en cours que ce compte peut signer (même règle que `droitDeSigner`, traduite en filtre). */
+/**
+ * Étapes en cours que ce compte peut signer (même règle que `droitDeSigner`, traduite en filtre) :
+ * pour chaque niveau N+k, les unités dont il est (ou remplace) le N+k, et les étapes qui le nomment.
+ * Un super administrateur, ou son remplaçant, signe tout.
+ */
 function etapesSignables(validateur: Validateur, organisation: Organisation): SQL | undefined {
-  if (validateur.estSuperAdmin) return undefined;
-  const { unites, comptesActifs } = organisation;
-  const signe = (etape: EtapeCircuit, uniteId?: string) =>
-    droitDeSigner(resoudreEtape(etape, uniteId ? contexteDeLUnite(organisation, uniteId).signataires : { n1: null, n2: null }, comptesActifs), validateur) !== null;
-  const unitesSignees = (signataire: "n1" | "n2") => unites.filter(({ id }) => signe({ signataire, compteId: null, estObligatoire: true }, id)).map(({ id }) => id);
-  const signeRh = signe({ signataire: "rh", compteId: null, estObligatoire: true });
+  if (validateur.estSuperAdmin || validateur.remplaces.some(({ estSuperAdmin }) => estSuperAdmin)) return undefined;
+  const signe = (etape: EtapeCircuit, uniteId: string) => droitDeSigner(resoudreEtape(etape, contexteDeLUnite(organisation, uniteId).signataires, organisation.comptesActifs), validateur) !== null;
   const comptesSignes = [validateur.id, ...validateur.remplaces.map(({ id }) => id)];
   return or(
-    and(eq(etapesDemandes.signataire, "n1"), inArray(employes.departementId, unitesSignees("n1"))),
-    and(eq(etapesDemandes.signataire, "n2"), inArray(employes.departementId, unitesSignees("n2"))),
+    ...NIVEAUX_SIGNATURE.map((niveau) => {
+      const signataire = `n${niveau}` as TypeSignataire;
+      const unites = organisation.unites.filter(({ id }) => signe({ signataire, compteId: null, estObligatoire: true }, id)).map(({ id }) => id);
+      return unites.length > 0 ? and(eq(etapesDemandes.signataire, signataire), inArray(employes.departementId, unites)) : undefined;
+    }),
     and(eq(etapesDemandes.signataire, "compte"), inArray(etapesDemandes.compteId, comptesSignes)),
-    // Compte supprimé ou désactivé : l'étape revient à la RH.
-    signeRh ? or(eq(etapesDemandes.signataire, "rh"), and(eq(etapesDemandes.signataire, "compte"), or(isNull(etapesDemandes.compteId), notInArray(etapesDemandes.compteId, [...comptesActifs])))) : undefined,
   );
 }
 
@@ -106,6 +108,6 @@ export async function lireAttenteDeSignature(demandeId: string): Promise<string[
   if (!demande) return [];
   const { departementId, signataire, ...etape } = demande;
   const { signataires, comptesActifs } = contexteDeLUnite(organisation, departementId);
-  const [comptesRh, remplacementsDuJour] = await Promise.all([listerComptesRh(), listerRemplacementsDuJour()]);
-  return comptesAPrevenir(resoudreEtape({ ...etape, signataire: signataire as TypeSignataire }, signataires, comptesActifs), comptesRh, remplacementsDuJour);
+  const [superAdmins, remplacementsDuJour] = await Promise.all([listerSuperAdmins(), listerRemplacementsDuJour()]);
+  return comptesAPrevenir(resoudreEtape({ ...etape, signataire: signataire as TypeSignataire }, signataires, comptesActifs), superAdmins, remplacementsDuJour);
 }

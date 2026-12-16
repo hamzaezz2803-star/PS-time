@@ -25,9 +25,11 @@ function plagesInitiales(saisie: FormData | undefined, profil: ProfilHoraire | u
   if (!saisie) return versSaisie(profil && profil.plages.length > 0 ? profil.plages : PLAGES_JOURNEE_TYPE);
   const fenetre = lireTexte(saisie.get("fenetre")) === "nuit" ? "nuit" : "jour";
   const types = saisie.getAll("plageType").map(lireTexte);
+  const validees = saisie.getAll("plageValidee").map(lireTexte);
   const lignes = saisie.getAll("plageFin").map((fin, rang) => ({
     fin: heureALHorloge(lireTexte(fin), fenetre),
     type: TYPES_PLAGE.find((type) => type === types[rang]) ?? ("interdite" as TypePlage),
+    validee: validees[rang] ? heureALHorloge(validees[rang], fenetre) : "",
   }));
   // De midi à midi, la première plage est la matinée libre, ajoutée à l'envoi.
   return { fenetre, lignes: fenetre === "nuit" ? lignes.slice(1) : lignes };

@@ -62,7 +62,7 @@ export const obtenirUtilisateurConnecte = cache(async (): Promise<UtilisateurCon
     employeId,
     pages: pagesAccessibles(droits),
     modules: modulesAccessibles(droits),
-    signeDesDemandes: peutAcceder(droits, "validation_rh") || (!employeId && (await estSignataire(user.id))),
+    signeDesDemandes: droits.estSuperAdmin || (!employeId && (await estSignataire(user.id))),
   };
 });
 

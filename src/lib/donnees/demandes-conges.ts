@@ -14,8 +14,8 @@ import { employesAuSoldeInsuffisant } from "./droits-conges-soldes";
 import { demandesConges, employes, etapesDemandes, evenements, evenementsEmployes, utilisateurs, validationsDemandes } from "./schema";
 import { contexteDeLUnite, lireOrganisation, type Organisation } from "./signataires";
 
-/** Sans aucun circuit (ce qui n'arrive pas : celui par défaut ne se supprime pas), la RH signe seule. */
-const CIRCUIT_DE_SECOURS: EtapeCircuit[] = [{ signataire: "rh", compteId: null, estObligatoire: true }];
+/** Sans aucun circuit (ce qui n'arrive pas : celui par défaut ne se supprime pas), le N+1, sinon un super administrateur. */
+const CIRCUIT_DE_SECOURS: EtapeCircuit[] = [{ signataire: "n1", compteId: null, estObligatoire: true }];
 
 const COLONNES_DEMANDE = {
   id: demandesConges.id,

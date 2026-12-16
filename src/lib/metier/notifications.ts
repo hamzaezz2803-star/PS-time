@@ -76,7 +76,7 @@ const PAGE_DE_L_OBJET: Record<ObjetNotification, Page | null> = {
   absence: "absences",
   demande_conge: "demandes_conges",
   circuit: "circuits_validation",
-  remplacement: "validation_rh",
+  remplacement: "circuits_validation",
   demande_a_signer: null,
   reponse_demande: null,
   remplacement_recu: null,

@@ -33,6 +33,8 @@ export const TEXTES_PROFILS = {
     ajouterPlage: "Ajouter une plage",
     retirerPlage: (numero: number) => `Retirer la plage ${numero}`,
     lendemain: "+1",
+    heureValidee: "Validée à",
+    heureValideeLigne: (numero: number) => `Heure validée de la plage ${numero}`,
     theorique: "Temps théorique",
     repas: "Pause repas",
     repasMinimum: "Minimum (minutes)",
@@ -67,6 +69,7 @@ export const TEXTES_PROFILS = {
     typeInvalide: "Choisissez Travail ou Repos.",
     heureInvalide: "Saisissez une heure au format HH:MM, de 00:00 à 48:00 (au-delà de 24:00 : le lendemain).",
     typePlageInvalide: "Choisissez le type de chaque plage.",
+    heureValideeInvalide: "Saisissez l'heure validée d'une extrémité au format HH:MM, ou laissez-la vide.",
     tropDePlages: (maximum: number) => `${maximum} plages au maximum.`,
     plages: {
       vide: "Ajoutez au moins une plage.",

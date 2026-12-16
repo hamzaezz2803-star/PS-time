@@ -30,14 +30,14 @@ export async function listerProfils(): Promise<ProfilHoraire[]> {
       .orderBy(asc(profilsHoraires.code))
       .limit(LIMITE_LISTE_PROGRAMME),
     base
-      .select({ profilId: plagesProfils.profilId, debut: plagesProfils.debutMinutes, fin: plagesProfils.finMinutes, type: plagesProfils.type })
+      .select({ profilId: plagesProfils.profilId, debut: plagesProfils.debutMinutes, fin: plagesProfils.finMinutes, type: plagesProfils.type, heureValidee: plagesProfils.heureValideeMinutes })
       .from(plagesProfils)
       .orderBy(asc(plagesProfils.debutMinutes)),
   ]);
   return lignes.map((profil) => ({
     ...profil,
     type: profil.type === "repos" ? "repos" : "travail",
-    plages: plages.flatMap(({ profilId, debut, fin, type }) => (profilId === profil.id && estTypePlage(type) ? [{ debut, fin, type }] : [])),
+    plages: plages.flatMap(({ profilId, debut, fin, type, heureValidee }) => (profilId === profil.id && estTypePlage(type) ? [{ debut, fin, type, heureValidee }] : [])),
   }));
 }
 
@@ -69,7 +69,7 @@ export async function enregistrerProfil(id: string | null, donnees: DonneesProfi
     if (plages.length > 0) {
       await transaction
         .insert(plagesProfils)
-        .values(plages.map((plage) => ({ profilId: idProfil, debutMinutes: plage.debut, finMinutes: plage.fin, type: plage.type })));
+        .values(plages.map((plage) => ({ profilId: idProfil, debutMinutes: plage.debut, finMinutes: plage.fin, type: plage.type, heureValideeMinutes: plage.type === "extremite" ? (plage.heureValidee ?? null) : null })));
     }
     return idProfil;
   });

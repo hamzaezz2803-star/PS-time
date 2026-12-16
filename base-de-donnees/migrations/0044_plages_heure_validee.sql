@@ -1,0 +1,2 @@
+ALTER TABLE "plages_profils" ADD COLUMN "heure_validee_minutes" integer;--> statement-breakpoint
+ALTER TABLE "plages_profils" ADD CONSTRAINT "plages_profils_heure_validee" CHECK ("plages_profils"."heure_validee_minutes" IS NULL OR ("plages_profils"."type" = 'extremite' AND "plages_profils"."heure_validee_minutes" BETWEEN 0 AND 2880));

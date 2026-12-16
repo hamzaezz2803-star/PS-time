@@ -84,6 +84,13 @@ describe("theoriqueMinutes et dureeRepasMinutes", () => {
 });
 
 describe("pointValide", () => {
+  it("retient l'heure validée choisie pour une extrémité", () => {
+    const plages = PLAGES_JOURNEE_TYPE.map((plage) => (plage.type === "extremite" && plage.debut === h(7) ? { ...plage, heureValidee: h(7, 45) } : plage));
+    assert.equal(pointValide(plages, h(7, 10), "arrivee"), h(7, 45));
+    // L'autre extrémité, sans heure validée, garde la borne de la plage fixe voisine.
+    assert.equal(pointValide(plages, h(18, 30), "depart"), h(18));
+  });
+
   it("reprend l'exemple du schéma : réel 7:30, 12:00, 13:30, 19:00 → validé 8, 12, 14, 18", () => {
     assert.equal(pointValide(PLAGES_JOURNEE_TYPE, h(7, 30), "arrivee"), h(8));
     assert.equal(pointValide(PLAGES_JOURNEE_TYPE, h(12), "depart"), h(12));

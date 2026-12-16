@@ -13,15 +13,15 @@ export type DecisionValidation = (typeof DECISIONS_VALIDATION)[number];
 export type Contexte = { signataires: Signataires; comptesActifs: ReadonlySet<string> };
 
 /** Compte qui se prononce, avec ceux qu'il remplace aujourd'hui. */
-export type Validateur = { id: string; estSuperAdmin: boolean; estRh: boolean; remplaces: readonly { id: string; nom: string; estRh: boolean }[] };
+export type Validateur = { id: string; estSuperAdmin: boolean; remplaces: readonly { id: string; nom: string; estSuperAdmin: boolean }[] };
 
 /**
  * Ce compte peut-il signer l'étape en cours ? En son nom (`pour` : null), ou pour la personne qu'il
  * remplace (son nom). Un super administrateur peut signer toute étape. Sans titulaire actif, l'étape
- * en cours revient à la RH, même facultative : une demande n'est jamais bloquée.
+ * en cours revient aux super administrateurs, même facultative : une demande n'est jamais bloquée.
  */
 export function droitDeSigner(etape: EtapeResolue, validateur: Validateur): { pour: string | null } | null {
-  const estTitulaire = (compte: { id: string; estRh: boolean }) => (etape.par === "compte" ? compte.id === etape.compteId : compte.estRh);
+  const estTitulaire = (compte: { id: string; estSuperAdmin: boolean }) => (etape.par === "compte" ? compte.id === etape.compteId : compte.estSuperAdmin);
   if (estTitulaire(validateur)) return { pour: null };
   const remplace = validateur.remplaces.find(estTitulaire);
   if (remplace) return { pour: remplace.nom };
@@ -29,11 +29,11 @@ export function droitDeSigner(etape: EtapeResolue, validateur: Validateur): { po
 }
 
 /**
- * Comptes à prévenir qu'une étape les attend : le titulaire, ou la RH, et ceux qui les remplacent
- * aujourd'hui. Mêmes règles que `droitDeSigner`.
+ * Comptes à prévenir qu'une étape les attend : le titulaire, ou les super administrateurs, et ceux
+ * qui les remplacent aujourd'hui. Mêmes règles que `droitDeSigner`.
  */
-export function comptesAPrevenir(etape: EtapeResolue, comptesRh: readonly string[], remplacements: readonly { titulaireId: string; remplacantId: string }[]): string[] {
-  const titulaires = etape.par === "compte" ? [etape.compteId] : comptesRh;
+export function comptesAPrevenir(etape: EtapeResolue, superAdmins: readonly string[], remplacements: readonly { titulaireId: string; remplacantId: string }[]): string[] {
+  const titulaires = etape.par === "compte" ? [etape.compteId] : superAdmins;
   return [...new Set([...titulaires, ...remplacements.filter(({ titulaireId }) => titulaires.includes(titulaireId)).map(({ remplacantId }) => remplacantId)])];
 }
 
@@ -43,7 +43,7 @@ function prochaineEtape(etapes: readonly EtapeCircuit[], apres: number, { signat
   return rang === -1 ? null : rang + 1;
 }
 
-/** Étape attendue par une nouvelle demande. Si toutes seraient passées, la dernière reste : la RH la signe. */
+/** Étape attendue par une nouvelle demande. Si toutes seraient passées, la dernière reste : un super administrateur la signe. */
 export const premiereEtape = (etapes: readonly EtapeCircuit[], contexte: Contexte): number => prochaineEtape(etapes, 0, contexte) ?? etapes.length;
 
 type EtatDemande = { statut: StatutDemande; niveau: number };
@@ -70,7 +70,7 @@ export function suiteDeLaDecision(demande: EtatDemande, etapes: readonly EtapeCi
 
 export type DecisionPrise = { niveau: number; estAccord: boolean; nom: string; pour: string | null; motif: string | null };
 
-/** Une ligne du suivi. `compteId` : qui doit signer (null : la RH), pour une étape en cours ou à venir. */
+/** Une ligne du suivi. `compteId` : qui doit signer (null : un super administrateur), pour une étape en cours ou à venir. */
 export type EtapeSuivie = { ordre: number; signataire: TypeSignataire } & (
   | { etat: "accordee" | "refusee"; decision: DecisionPrise }
   | { etat: "passee" }
