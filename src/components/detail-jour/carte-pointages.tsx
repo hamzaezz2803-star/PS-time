@@ -13,7 +13,7 @@ import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 import { cn } from "@/lib/utils";
 import type { DetailJour } from "@/types";
 import { Carte } from "./cartes-jour";
-import { AjoutRapidePointage } from "./ajout-rapide-pointage";
+import { SaisieJournee } from "./saisie-journee";
 import { SuppressionPointageJour } from "./correction-pointages";
 import { CouplesPointages } from "./couples-pointages";
 import { ICONES_MOYEN, iconeOrigine } from "./moyen-pointage";
@@ -100,6 +100,12 @@ function LignePointage({ pointage, estCorrigible }: { pointage: PointageJour; es
   );
 }
 
+/** Service de nuit (profil qui finit le lendemain) : une heure saisie 12 h ou plus avant le début prévu est celle du lendemain. */
+function seuilLendemain(horaire: DetailJour["horaire"]): number | null {
+  if (!horaire || horaire.finPrevue <= MINUTES_PAR_JOUR) return null;
+  return Math.max(0, horaire.debutPrevu - MINUTES_PAR_JOUR / 2);
+}
+
 /** Horaire prévu, sur une ligne au-dessus des pointages. */
 function BandeHoraire({ horaire }: { horaire: DetailJour["horaire"] }) {
   if (!horaire) return <p className="mb-4 text-sm text-texte-secondaire">{textesHoraire.aucun}</p>;
@@ -148,7 +154,7 @@ export function CartePointages({
       <section aria-labelledby="titre-couples" className="mb-5 flex flex-col gap-3">
         <h3 id="titre-couples" className="text-sm font-semibold text-marine">{textes.couples}</h3>
         <CouplesPointages couples={couples} />
-        {correction && <AjoutRapidePointage {...correction} sequence={sequence} estNuit={(horaire?.finPrevue ?? 0) > MINUTES_PAR_JOUR} />}
+        {correction && <SaisieJournee {...correction} sequence={sequence} seuilLendemain={seuilLendemain(horaire)} />}
       </section>
       {pointages.length === 0 ? (
         <p className="text-base text-texte-secondaire">{textes.aucun}</p>

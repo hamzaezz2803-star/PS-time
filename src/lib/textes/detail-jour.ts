@@ -71,13 +71,16 @@ export const TEXTES_DETAIL_JOUR = {
     tempsTotal: (duree: string) => `Total : ${duree}`,
     tempsJour: (duree: string) => `Jour même : ${duree}`,
     tempsLendemain: (duree: string) => `Lendemain : ${duree}`,
-    // Ajout depuis le détail (page Pointage manuel requise) : Entrée ou Sortie décidée d'après le pointage précédent
-    ajoutTitre: "Ajouter un pointage",
-    heure: "Heure",
-    lendemain: "Le lendemain (service de nuit)",
-    remarque: "Remarque",
-    ajouterEtat: (etat: string) => `Ajouter : ${etat}`,
-    enregistrementEnCours: "Enregistrement...",
+    // Saisie de la journée en une fois (page Pointage manuel requise)
+    saisie: {
+      titre: "Saisir les pointages de la journée",
+      cases: ["Entrée", "Sortie pause", "Retour pause", "Sortie"],
+      lendemain: "+1",
+      lendemainAide: "le lendemain",
+      remarque: "Remarque",
+      enregistrer: (nombre: number) => (nombre <= 1 ? "Enregistrer" : `Enregistrer les ${nombre}`),
+      enCours: "Enregistrement...",
+    },
     supprimer: (heure: string) => `Supprimer le pointage manuel de ${heure}`,
     titreSuppression: "Supprimer ce pointage ?",
     confirmerSuppression: (heure: string) => `Supprimer le pointage manuel de ${heure} ?`,
