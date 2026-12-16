@@ -26,7 +26,7 @@ export type UtilisateurConnecte = {
   pages: Page[];
   /** Modules dont le compte a au moins une page (menu, tableau de bord). */
   modules: Module[];
-  /** Peut avoir des demandes de congé à signer (RH, responsable d'une unité, nommé dans un circuit, remplaçant). */
+  /** Peut avoir des demandes de congé à signer (super administrateur, niveau de signature, responsable d'une unité, nommé dans un circuit, remplaçant). */
   signeDesDemandes: boolean;
 };
 

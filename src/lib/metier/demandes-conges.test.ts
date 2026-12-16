@@ -12,7 +12,7 @@ const contexte: Contexte = { signataires: sig("salma", "omar", "nadia"), comptes
 const sansResponsable: Contexte = { ...contexte, signataires: AUCUN_SIGNATAIRE };
 const compte = (id: string, autres: Partial<Validateur> = {}): Validateur => ({ id, estSuperAdmin: false, remplaces: [], ...autres });
 // Nadia est le N+3 ; ADMIN, un super administrateur.
-const RH = compte("nadia");
+const N3 = compte("nadia");
 const ADMIN = compte("chef", { estSuperAdmin: true });
 const attente = (niveau: number) => ({ statut: "en_attente" as const, niveau });
 
@@ -34,7 +34,7 @@ describe("suite d'une décision", () => {
   it("passe du N+1 au N+2, puis au N+3, puis devient validée", () => {
     assert.deepEqual(suiteDeLaDecision(attente(1), CIRCUIT, "validee", contexte, compte("salma")), { ok: true, statut: "en_attente", niveau: 2, estFinale: false, pour: null });
     assert.deepEqual(suiteDeLaDecision(attente(2), CIRCUIT, "validee", contexte, compte("omar")), { ok: true, statut: "en_attente", niveau: 3, estFinale: false, pour: null });
-    assert.deepEqual(suiteDeLaDecision(attente(3), CIRCUIT, "validee", contexte, RH), { ok: true, statut: "validee", niveau: 3, estFinale: true, pour: null });
+    assert.deepEqual(suiteDeLaDecision(attente(3), CIRCUIT, "validee", contexte, N3), { ok: true, statut: "validee", niveau: 3, estFinale: true, pour: null });
   });
 
   it("s'arrête au refus", () => {
@@ -42,13 +42,13 @@ describe("suite d'une décision", () => {
   });
 
   it("refuse de signer avant ou à la place d'un autre", () => {
-    for (const [niveau, validateur] of [[1, compte("omar")], [1, RH], [2, compte("salma")], [3, compte("salma")]] as const) {
+    for (const [niveau, validateur] of [[1, compte("omar")], [1, N3], [2, compte("salma")], [3, compte("salma")]] as const) {
       assert.deepEqual(suiteDeLaDecision(attente(niveau), CIRCUIT, "validee", contexte, validateur), { ok: false, erreur: "etape_interdite" });
     }
   });
 
   it("refuse une demande déjà traitée", () => {
-    assert.deepEqual(suiteDeLaDecision({ statut: "validee", niveau: 3 }, CIRCUIT, "validee", contexte, RH), { ok: false, erreur: "deja_traitee" });
+    assert.deepEqual(suiteDeLaDecision({ statut: "validee", niveau: 3 }, CIRCUIT, "validee", contexte, N3), { ok: false, erreur: "deja_traitee" });
     assert.deepEqual(suiteDeLaDecision({ statut: "refusee", niveau: 1 }, CIRCUIT, "validee", contexte, compte("salma")), { ok: false, erreur: "deja_traitee" });
   });
 
@@ -60,7 +60,7 @@ describe("suite d'une décision", () => {
     const circuit = [etape("n1"), etape("n2", false), etape("compte", true, "parti")];
     const sansN2: Contexte = { ...contexte, signataires: sig("salma") };
     assert.deepEqual(suiteDeLaDecision(attente(1), circuit, "validee", sansN2, compte("salma")), { ok: true, statut: "en_attente", niveau: 3, estFinale: false, pour: null });
-    assert.equal(suiteDeLaDecision(attente(3), circuit, "validee", sansN2, RH).ok, false);
+    assert.equal(suiteDeLaDecision(attente(3), circuit, "validee", sansN2, N3).ok, false);
     assert.equal(suiteDeLaDecision(attente(3), circuit, "validee", sansN2, ADMIN).ok, true);
   });
 
@@ -116,7 +116,7 @@ describe("suivi d'une demande", () => {
   });
 
   it("ne montre rien après un refus et marque les étapes passées", () => {
-    const refus = { niveau: 2, estAccord: false, nom: "RH", pour: null, motif: "Effectif" };
+    const refus = { niveau: 2, estAccord: false, nom: "Nadia", pour: null, motif: "Effectif" };
     assert.deepEqual(
       suivreEtapes({ statut: "refusee", niveau: 2 }, [etape("n1", false), etape("n3"), etape("n2")], [refus], sansResponsable).map(({ etat }) => etat),
       ["passee", "refusee"],

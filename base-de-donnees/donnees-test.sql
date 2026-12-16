@@ -589,14 +589,15 @@ INSERT INTO employes (id, matricule, numero_badge, prenom, nom, departement_id, 
   ('00000000-0000-4000-8000-000000000326', 'T026', 'B1026', 'Meryem', 'Cherkaoui', '00000000-0000-4000-8000-000000000114', 'femme', 'cdi', '2024-01-08', '2024-01-08');
 
 -- 19. Comptes de démonstration et circuit de signature, pour comprendre les demandes de congé.
--- Identifiants : salma (N+1 du Service Réseau), omar (N+2, DOSI), nadia (RH), rim (N+1 du Service Applications) ;
+-- Identifiants : salma (N+1 du Service Réseau), omar (N+2, DOSI), nadia (N+3, responsable de OCP), rim (N+1 du Service Applications) ;
 -- employés : t001, t023, t024, t025. Mot de passe de tous, pour les essais seulement : Demonstration-2026
 -- Les comptes d'administration créés dans l'application ne sont jamais modifiés ni supprimés ; le compte d'un employé de test est recréé avec lui.
-INSERT INTO utilisateurs (id, identifiant, email, nom, doit_changer_mot_de_passe) VALUES
-  ('00000000-0000-4000-8000-00000000a001', 'salma', 'salma@utilisateurs.ps-time.invalid', 'Salma (chef Réseau)', false),
-  ('00000000-0000-4000-8000-00000000a002', 'omar', 'omar@utilisateurs.ps-time.invalid', 'Omar (directeur DOSI)', false),
-  ('00000000-0000-4000-8000-00000000a003', 'nadia', 'nadia@utilisateurs.ps-time.invalid', 'Nadia (RH)', false),
-  ('00000000-0000-4000-8000-00000000a004', 'rim', 'rim@utilisateurs.ps-time.invalid', 'Rim (chef Applications)', false);
+-- Niveaux de signature cochés : N+1 et N+2 pour les chefs, N+1 à N+3 pour Nadia.
+INSERT INTO utilisateurs (id, identifiant, email, nom, doit_changer_mot_de_passe, niveaux_signature) VALUES
+  ('00000000-0000-4000-8000-00000000a001', 'salma', 'salma@utilisateurs.ps-time.invalid', 'Salma (chef Réseau)', false, '1,2'),
+  ('00000000-0000-4000-8000-00000000a002', 'omar', 'omar@utilisateurs.ps-time.invalid', 'Omar (directeur DOSI)', false, '1,2'),
+  ('00000000-0000-4000-8000-00000000a003', 'nadia', 'nadia@utilisateurs.ps-time.invalid', 'Nadia (DRH, OCP)', false, '1,2,3'),
+  ('00000000-0000-4000-8000-00000000a004', 'rim', 'rim@utilisateurs.ps-time.invalid', 'Rim (chef Applications)', false, '1,2');
 UPDATE employes SET pointage_distance = true, appareils_distance = 'pc,tablette,telephone'
   WHERE id IN ('00000000-0000-4000-8000-000000000301', '00000000-0000-4000-8000-000000000323', '00000000-0000-4000-8000-000000000324', '00000000-0000-4000-8000-000000000325');
 INSERT INTO utilisateurs (id, identifiant, email, nom, doit_changer_mot_de_passe, employe_id) VALUES
@@ -607,18 +608,26 @@ INSERT INTO utilisateurs (id, identifiant, email, nom, doit_changer_mot_de_passe
 INSERT INTO comptes (id, utilisateur_id, fournisseur_id, compte_id, mot_de_passe)
 SELECT gen_random_uuid(), id, 'credential', id, 'fc0c9bc33bd439ff1b2eff2b18e26af4:2276c80171c235ff24a084fdd8039e19d485bcd5f4cdf629b15e90351aae875cb4d4b8ffce48cef5acdcd11d48c0cdfd0e1f11030b350852349d0ed302827c19'
 FROM utilisateurs WHERE id::text LIKE '00000000-0000-4000-8000-%';
--- Salma, Omar et Rim n'ont aucune page : être responsable suffit pour signer. Nadia a le droit « Validation RH ».
+-- Salma, Omar et Rim n'ont aucune page : un niveau de signature et une unité suffisent pour signer.
 INSERT INTO autorisations_pages (utilisateur_id, page) VALUES
-  ('00000000-0000-4000-8000-00000000a003', 'validation_rh'), ('00000000-0000-4000-8000-00000000a003', 'demandes_conges'), ('00000000-0000-4000-8000-00000000a003', 'droits_conges'), ('00000000-0000-4000-8000-00000000a003', 'planning');
+  ('00000000-0000-4000-8000-00000000a003', 'demandes_conges'), ('00000000-0000-4000-8000-00000000a003', 'droits_conges'), ('00000000-0000-4000-8000-00000000a003', 'planning');
 
--- Responsables des unités : le N+1 et le N+2 de chaque employé en découlent.
+-- Responsables des unités : le N+1, le N+2 et le N+3 de chaque employé en découlent (niveaux cochés ci-dessus).
+UPDATE departements SET responsable_id = '00000000-0000-4000-8000-00000000a003' WHERE id = '00000000-0000-4000-8000-000000000111';
 UPDATE departements SET responsable_id = '00000000-0000-4000-8000-00000000a002' WHERE id = '00000000-0000-4000-8000-000000000112';
 UPDATE departements SET responsable_id = '00000000-0000-4000-8000-00000000a001' WHERE id = '00000000-0000-4000-8000-000000000113';
 UPDATE departements SET responsable_id = '00000000-0000-4000-8000-00000000a004' WHERE id = '00000000-0000-4000-8000-000000000114';
 
--- Circuit court pour la maladie (toutes les unités) : la RH seule. Le circuit par défaut (N+1, N+2, RH) reste pour le reste.
-INSERT INTO circuits_validation (id, departement_id, evenement_id) VALUES ('00000000-0000-4000-8000-00000000ac01', NULL, '00000000-0000-4000-8000-000000001803');
-INSERT INTO etapes_circuits (circuit_id, ordre, signataire, est_obligatoire) VALUES ('00000000-0000-4000-8000-00000000ac01', 1, 'rh', true);
+-- OCP et ses unités : N+1, N+2, N+3 ; circuit court pour la maladie (toutes les unités) : le N+3 seul.
+-- Le circuit par défaut (N+1, N+2) reste pour les autres unités.
+INSERT INTO circuits_validation (id, departement_id, evenement_id) VALUES
+  ('00000000-0000-4000-8000-00000000ac01', NULL, '00000000-0000-4000-8000-000000001803'),
+  ('00000000-0000-4000-8000-00000000ac02', '00000000-0000-4000-8000-000000000111', NULL);
+INSERT INTO etapes_circuits (circuit_id, ordre, signataire, est_obligatoire) VALUES
+  ('00000000-0000-4000-8000-00000000ac01', 1, 'n3', true),
+  ('00000000-0000-4000-8000-00000000ac02', 1, 'n1', true),
+  ('00000000-0000-4000-8000-00000000ac02', 2, 'n2', true),
+  ('00000000-0000-4000-8000-00000000ac02', 3, 'n3', true);
 
 -- Rim est absente depuis hier et pour une semaine : Salma signe à sa place.
 INSERT INTO remplacements (id, titulaire_id, remplacant_id, date_debut, date_fin) VALUES ('00000000-0000-4000-8000-00000000ad01', '00000000-0000-4000-8000-00000000a004', '00000000-0000-4000-8000-00000000a001', (now() AT TIME ZONE 'UTC')::date - 1, (now() AT TIME ZONE 'UTC')::date + 7);
@@ -633,11 +642,11 @@ WHERE e.id IN ('00000000-0000-4000-8000-000000000323', '00000000-0000-4000-8000-
 -- Demandes à chaque moment du circuit :
 --   Reda : attend Salma (N+1).
 --   Ghita : signée par Rim, qui remplaçait Salma ; attend Omar (N+2).
---   Ilyas : signée par Rim puis Omar ; attend la RH.
+--   Ilyas : signée par Rim puis Omar ; attend Nadia (N+3).
 --   Reda : trois signatures, donc dans le planning.
 --   Reda : refusée par Omar, avec un motif.
---   Ilyas : maladie, circuit court, la RH seule.
---   Karim : son unité n'a pas de responsable, la RH signe à la place.
+--   Ilyas : maladie, circuit court, Nadia (N+3) seule.
+--   Karim : son unité n'a pas de responsable, un super administrateur signe à la place.
 --   Meryem : attend Rim, ou Salma qui la remplace cette semaine.
 INSERT INTO evenements_employes (id, employe_id, evenement_id, date_debut, date_fin, remarque, saisi_par) VALUES
   ('00000000-0000-4000-8000-00000000af04', '00000000-0000-4000-8000-000000000323', '00000000-0000-4000-8000-000000001801', (now() AT TIME ZONE 'UTC')::date + 45, (now() AT TIME ZONE 'UTC')::date + 46, 'Mariage d''un proche', '00000000-0000-4000-8000-00000000a003');
@@ -653,33 +662,32 @@ INSERT INTO demandes_conges (id, employe_id, evenement_id, date_debut, date_fin,
 INSERT INTO etapes_demandes (demande_id, ordre, signataire, est_obligatoire) VALUES
   ('00000000-0000-4000-8000-00000000ab01', 1, 'n1', true),
   ('00000000-0000-4000-8000-00000000ab01', 2, 'n2', true),
-  ('00000000-0000-4000-8000-00000000ab01', 3, 'rh', true),
+  ('00000000-0000-4000-8000-00000000ab01', 3, 'n3', true),
   ('00000000-0000-4000-8000-00000000ab02', 1, 'n1', true),
   ('00000000-0000-4000-8000-00000000ab02', 2, 'n2', true),
-  ('00000000-0000-4000-8000-00000000ab02', 3, 'rh', true),
+  ('00000000-0000-4000-8000-00000000ab02', 3, 'n3', true),
   ('00000000-0000-4000-8000-00000000ab03', 1, 'n1', true),
   ('00000000-0000-4000-8000-00000000ab03', 2, 'n2', true),
-  ('00000000-0000-4000-8000-00000000ab03', 3, 'rh', true),
+  ('00000000-0000-4000-8000-00000000ab03', 3, 'n3', true),
   ('00000000-0000-4000-8000-00000000ab04', 1, 'n1', true),
   ('00000000-0000-4000-8000-00000000ab04', 2, 'n2', true),
-  ('00000000-0000-4000-8000-00000000ab04', 3, 'rh', true),
+  ('00000000-0000-4000-8000-00000000ab04', 3, 'n3', true),
   ('00000000-0000-4000-8000-00000000ab05', 1, 'n1', true),
   ('00000000-0000-4000-8000-00000000ab05', 2, 'n2', true),
-  ('00000000-0000-4000-8000-00000000ab05', 3, 'rh', true),
-  ('00000000-0000-4000-8000-00000000ab06', 1, 'rh', true),
+  ('00000000-0000-4000-8000-00000000ab05', 3, 'n3', true),
+  ('00000000-0000-4000-8000-00000000ab06', 1, 'n3', true),
   ('00000000-0000-4000-8000-00000000ab07', 1, 'n1', true),
   ('00000000-0000-4000-8000-00000000ab07', 2, 'n2', true),
-  ('00000000-0000-4000-8000-00000000ab07', 3, 'rh', true),
   ('00000000-0000-4000-8000-00000000ab08', 1, 'n1', true),
   ('00000000-0000-4000-8000-00000000ab08', 2, 'n2', true),
-  ('00000000-0000-4000-8000-00000000ab08', 3, 'rh', true);
+  ('00000000-0000-4000-8000-00000000ab08', 3, 'n3', true);
 INSERT INTO validations_demandes (demande_id, niveau, decision, motif, valide_par, valide_par_nom, pour_nom) VALUES
   ('00000000-0000-4000-8000-00000000ab02', 1, 'validee', NULL, '00000000-0000-4000-8000-00000000a004', 'Rim (chef Applications)', 'Salma (chef Réseau)'),
   ('00000000-0000-4000-8000-00000000ab03', 1, 'validee', NULL, '00000000-0000-4000-8000-00000000a004', 'Rim (chef Applications)', NULL),
   ('00000000-0000-4000-8000-00000000ab03', 2, 'validee', NULL, '00000000-0000-4000-8000-00000000a002', 'Omar (directeur DOSI)', NULL),
   ('00000000-0000-4000-8000-00000000ab04', 1, 'validee', NULL, '00000000-0000-4000-8000-00000000a001', 'Salma (chef Réseau)', NULL),
   ('00000000-0000-4000-8000-00000000ab04', 2, 'validee', NULL, '00000000-0000-4000-8000-00000000a002', 'Omar (directeur DOSI)', NULL),
-  ('00000000-0000-4000-8000-00000000ab04', 3, 'validee', NULL, '00000000-0000-4000-8000-00000000a003', 'Nadia (RH)', NULL),
+  ('00000000-0000-4000-8000-00000000ab04', 3, 'validee', NULL, '00000000-0000-4000-8000-00000000a003', 'Nadia (DRH, OCP)', NULL),
   ('00000000-0000-4000-8000-00000000ab05', 1, 'validee', NULL, '00000000-0000-4000-8000-00000000a001', 'Salma (chef Réseau)', NULL),
   ('00000000-0000-4000-8000-00000000ab05', 2, 'refusee', 'Trop d''absents cette semaine', '00000000-0000-4000-8000-00000000a002', 'Omar (directeur DOSI)', NULL);
 
@@ -688,11 +696,10 @@ INSERT INTO notifications (id, module, action, objet, libelle, lien, auteur_id, 
   ('00000000-0000-4000-8000-00000000ae01', 'presence', 'creation', 'demande_a_signer', 'CP · Reda Mernissi · ' || to_char((now() AT TIME ZONE 'UTC')::date + 20, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 22, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a012', 'Reda Mernissi', '00000000-0000-4000-8000-00000000a001'),
   ('00000000-0000-4000-8000-00000000ae02', 'presence', 'creation', 'demande_a_signer', 'CP · Ghita Lamrani · ' || to_char((now() AT TIME ZONE 'UTC')::date + 25, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 29, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a004', 'Rim (chef Applications)', '00000000-0000-4000-8000-00000000a002'),
   ('00000000-0000-4000-8000-00000000ae03', 'presence', 'creation', 'demande_a_signer', 'CP · Ilyas Bennis · ' || to_char((now() AT TIME ZONE 'UTC')::date + 30, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 31, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a002', 'Omar (directeur DOSI)', '00000000-0000-4000-8000-00000000a003'),
-  ('00000000-0000-4000-8000-00000000ae04', 'presence', 'modification', 'reponse_demande', 'CP · ' || to_char((now() AT TIME ZONE 'UTC')::date + 45, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 46, 'DD/MM/YYYY'), '/pointage/demandes', '00000000-0000-4000-8000-00000000a003', 'Nadia (RH)', '00000000-0000-4000-8000-00000000a012'),
+  ('00000000-0000-4000-8000-00000000ae04', 'presence', 'modification', 'reponse_demande', 'CP · ' || to_char((now() AT TIME ZONE 'UTC')::date + 45, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 46, 'DD/MM/YYYY'), '/pointage/demandes', '00000000-0000-4000-8000-00000000a003', 'Nadia (DRH, OCP)', '00000000-0000-4000-8000-00000000a012'),
   ('00000000-0000-4000-8000-00000000ae05', 'presence', 'suppression', 'reponse_demande', 'CP · ' || to_char((now() AT TIME ZONE 'UTC')::date + 10, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 11, 'DD/MM/YYYY'), '/pointage/demandes', '00000000-0000-4000-8000-00000000a002', 'Omar (directeur DOSI)', '00000000-0000-4000-8000-00000000a012'),
   ('00000000-0000-4000-8000-00000000ae06', 'presence', 'creation', 'demande_a_signer', 'MAL · Ilyas Bennis · ' || to_char((now() AT TIME ZONE 'UTC')::date + 1, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 2, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a013', 'Ilyas Bennis', '00000000-0000-4000-8000-00000000a003'),
-  ('00000000-0000-4000-8000-00000000ae07', 'presence', 'creation', 'demande_a_signer', 'CP · Karim Benali · ' || to_char((now() AT TIME ZONE 'UTC')::date + 60, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 61, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a011', 'Karim Benali', '00000000-0000-4000-8000-00000000a003'),
-  ('00000000-0000-4000-8000-00000000ae08', 'presence', 'creation', 'demande_a_signer', 'CP · Meryem Cherkaoui · ' || to_char((now() AT TIME ZONE 'UTC')::date + 35, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 36, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a003', 'Nadia (RH)', '00000000-0000-4000-8000-00000000a004'),
-  ('00000000-0000-4000-8000-00000000ae09', 'presence', 'creation', 'demande_a_signer', 'CP · Meryem Cherkaoui · ' || to_char((now() AT TIME ZONE 'UTC')::date + 35, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 36, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a003', 'Nadia (RH)', '00000000-0000-4000-8000-00000000a001');
+  ('00000000-0000-4000-8000-00000000ae08', 'presence', 'creation', 'demande_a_signer', 'CP · Meryem Cherkaoui · ' || to_char((now() AT TIME ZONE 'UTC')::date + 35, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 36, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a003', 'Nadia (DRH, OCP)', '00000000-0000-4000-8000-00000000a004'),
+  ('00000000-0000-4000-8000-00000000ae09', 'presence', 'creation', 'demande_a_signer', 'CP · Meryem Cherkaoui · ' || to_char((now() AT TIME ZONE 'UTC')::date + 35, 'DD/MM/YYYY') || ' au ' || to_char((now() AT TIME ZONE 'UTC')::date + 36, 'DD/MM/YYYY'), '/presence/validation-demandes', '00000000-0000-4000-8000-00000000a003', 'Nadia (DRH, OCP)', '00000000-0000-4000-8000-00000000a001');
 
 COMMIT;

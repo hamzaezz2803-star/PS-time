@@ -479,7 +479,7 @@ export type DemandeConge = {
   etapes: EtapeDemande[];
 };
 
-/** Étape de signature d'une demande. `nom` : qui a signé ou doit signer (null : la RH, ou étape passée). */
+/** Étape de signature d'une demande. `nom` : qui a signé ou doit signer (null : un super administrateur, ou étape passée). */
 export type EtapeDemande = {
   ordre: number;
   signataire: EtapeCircuit["signataire"];
