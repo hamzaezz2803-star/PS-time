@@ -77,7 +77,7 @@ function LignePointage({ pointage, estCorrigible }: { pointage: PointageJour; es
   const { pointValide } = pointage.statut;
   const IconeMoyen = ICONES_MOYEN[pointage.moyen as MoyenPointage];
   return (
-    <div role="row" className={cn(GRILLE, "items-start gap-y-3 border-b border-bordure py-3 last:border-b-0 last:pb-0 md:items-center")}>
+    <div role="row" className={cn(GRILLE, "items-start gap-y-2 border-b border-bordure py-2 last:border-b-0 last:pb-0 md:items-center")}>
       <span role="cell" className="flex min-w-0 flex-col items-start gap-1">
         <PastilleEtat etat={pointage.etat} />
         {pointage.remarque && <span className="text-sm text-texte-secondaire">{pointage.remarque}</span>}
@@ -108,9 +108,9 @@ function seuilLendemain(horaire: DetailJour["horaire"]): number | null {
 
 /** Horaire prévu, sur une ligne au-dessus des pointages. */
 function BandeHoraire({ horaire }: { horaire: DetailJour["horaire"] }) {
-  if (!horaire) return <p className="mb-4 text-sm text-texte-secondaire">{textesHoraire.aucun}</p>;
+  if (!horaire) return <p className="mb-3 text-sm text-texte-secondaire">{textesHoraire.aucun}</p>;
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-texte-secondaire">
+    <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-texte-secondaire">
       <span className="flex flex-wrap gap-2">
         <Pastille Icone={CalendarClock}>
           <span className="font-mono">{horaire.profilCode}</span> {horaire.profilNom}
@@ -151,7 +151,7 @@ export function CartePointages({
   return (
     <Carte titre={textes.titre} Icone={ClipboardList} action={action}>
       <BandeHoraire horaire={horaire} />
-      <section aria-labelledby="titre-couples" className="mb-5 flex flex-col gap-3">
+      <section aria-labelledby="titre-couples" className="mb-4 flex flex-col gap-2">
         <h3 id="titre-couples" className="text-sm font-semibold text-marine">{textes.couples}</h3>
         <CouplesPointages couples={couples} />
         {correction && <SaisieJournee {...correction} sequence={sequence} seuilLendemain={seuilLendemain(horaire)} />}

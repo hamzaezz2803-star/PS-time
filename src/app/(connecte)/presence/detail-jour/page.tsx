@@ -35,7 +35,7 @@ function lireSelection(parametres: Record<string, string | string[] | undefined>
 
 export default function PageDetailJour({ searchParams }: { searchParams: ParametresRecherche }) {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-4">
       <EnTetePage titre={textes.titrePage} />
       <Suspense fallback={<Chargement message={textes.chargement} />}>
         <ContenuDetailJour searchParams={searchParams} />

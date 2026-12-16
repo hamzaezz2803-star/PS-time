@@ -23,17 +23,16 @@ export function Carte({ titre, Icone, action, children }: { titre: string; Icone
 export function EnTeteEmploye({ detail }: { detail: DetailJour }) {
   const { employe } = detail;
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <span className="flex size-12 items-center justify-center rounded-xl bg-primaire text-lg font-semibold text-sur-couleur" aria-hidden="true">
+    // Une seule ligne compacte : moins de défilement avant les pointages.
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="flex size-9 items-center justify-center rounded-lg bg-primaire text-sm font-semibold text-sur-couleur" aria-hidden="true">
         {initiales(employe.nomComplet)}
       </span>
-      <div className="flex min-w-40 flex-1 flex-col">
-        <h2 className="text-xl font-semibold text-marine">{employe.nomComplet}</h2>
-        <p className="text-sm text-texte-secondaire">
-          <span className="font-mono tabular-nums">{employe.matricule}</span> · {employe.departement}
-        </p>
-      </div>
-      <p className="rounded-lg bg-ciel px-3 py-1.5 text-base font-semibold text-marine tabular-nums">{formaterJour(detail.date)}</p>
+      <h2 className="text-lg font-semibold text-marine">{employe.nomComplet}</h2>
+      <p className="flex-1 text-sm text-texte-secondaire">
+        <span className="font-mono tabular-nums">{employe.matricule}</span> · {employe.departement}
+      </p>
+      <p className="rounded-md bg-ciel px-2.5 py-1 text-sm font-semibold text-marine tabular-nums">{formaterJour(detail.date)}</p>
     </div>
   );
 }
