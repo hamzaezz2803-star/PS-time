@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, GripVertical, Plus, X } from "lucide-react";
 import { Bouton } from "@/components/ui/bouton";
 import { BoutonIcone } from "@/components/ui/bouton-icone";
 import { MessageErreur } from "@/components/ui/message-erreur";
-import { ETAPES_CIRCUIT_MAX } from "@/lib/constantes";
+import { ETAPES_CIRCUIT_MAX, NIVEAUX_SIGNATURE } from "@/lib/constantes";
 import { deplacerElement, type EtapeCircuit } from "@/lib/metier/circuits";
 import { TEXTES_CIRCUITS as textes } from "@/lib/textes/circuits";
 import { cn } from "@/lib/utils";
@@ -16,12 +16,8 @@ import { nomSignataire } from "./suite-signatures";
 export type EtapeSaisie = EtapeCircuit & { cle: string };
 type Choix = Pick<EtapeCircuit, "signataire" | "compteId">;
 
-const CHOIX_FIXES: Choix[] = [
-  { signataire: "n1", compteId: null },
-  { signataire: "n2", compteId: null },
-  { signataire: "rh", compteId: null },
-];
-/** Valeur d'un choix dans la liste déroulante : « n1 », « rh », ou l'identifiant du compte (vide : supprimé). */
+const CHOIX_FIXES: Choix[] = NIVEAUX_SIGNATURE.map((niveau): Choix => ({ signataire: `n${niveau}`, compteId: null }));
+/** Valeur d'un choix dans la liste déroulante : « n1 » à « n10 », ou l'identifiant du compte (vide : supprimé). */
 const valeurDe = ({ signataire, compteId }: Choix) => (signataire === "compte" ? (compteId ?? "") : signataire);
 
 /** Étapes d'un circuit : signataire, obligatoire ou non, ordre par glisser-déposer ou par flèches. */
@@ -86,7 +82,7 @@ export function EditeurEtapes({ etapes, onChanger, comptes, erreur }: {
                 onChange={(evenement) => changer(etape.cle, choix.find((element) => valeurDe(element) === evenement.target.value) ?? {})}
                 className="h-11 min-w-0 flex-1 rounded-lg border border-bordure-champ bg-surface px-3 text-base text-texte focus-visible:border-primaire focus-visible:outline-2 focus-visible:outline-primaire lg:h-10"
               >
-                {valeur === "" && <option value="">{textes.signataires.compte}</option>}
+                {valeur === "" && <option value="">{textes.signataire("compte")}</option>}
                 {choix.map((element) => (
                   <option key={valeurDe(element)} value={valeurDe(element)} disabled={valeurDe(element) !== valeur && choisis.has(valeurDe(element))}>
                     {nomSignataire(element, comptes)}

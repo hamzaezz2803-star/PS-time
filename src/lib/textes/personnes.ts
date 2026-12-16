@@ -47,7 +47,7 @@ export const TEXTES_PERSONNES = {
     aucunDepartement: "Créez d'abord au moins une unité : chaque employé doit y être rattaché.",
     lienDepartements: "Aller à Niveaux / Organisation",
   },
-  signataires: { n1: "N+1", n2: "N+2", aucun: "Sans responsable" },
+  signataires: { niveau: (niveau: number) => `N+${niveau}`, aucun: "Sans responsable" },
   modification: {
     titre: (nom: string) => `Modifier « ${nom} »`,
     enregistrer: "Enregistrer les modifications",

@@ -28,7 +28,8 @@ export const TEXTES_CIRCUITS = {
   toutesUnites: "Toutes les unités",
   demande: "Demande",
   toutesDemandes: "Toutes les demandes",
-  signataires: { n1: "N+1", n2: "N+2", rh: "RH", compte: "Compte supprimé" },
+  /** « N+3 » pour n3 ; un compte qui n'existe plus pour « compte ». */
+  signataire: (signataire: string) => (signataire === "compte" ? "Compte supprimé" : `N+${signataire.slice(1)}`),
   compteDesactive: (nom: string) => `${nom} (désactivé)`,
   facultative: "facultative",
   etapes: "Signatures, dans l'ordre",
@@ -50,9 +51,9 @@ export const TEXTES_CIRCUITS = {
     demande: "Demande",
     sansUnite: "Aucune unité active pour l'instant.",
     circuit: "Circuit utilisé",
-    rh: "RH",
+    admin: "Super administrateur",
     passee: "Étape passée",
-    remplace: { n1: "Pas de N+1", n2: "Pas de N+2", compte: "Compte inactif" },
+    remplace: (signataire: string) => (signataire === "compte" ? "Compte inactif" : `Pas de N+${signataire.slice(1)}`),
   },
   erreurs: {
     cible: "Choisissez un élément de la liste.",

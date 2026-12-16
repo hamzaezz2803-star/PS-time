@@ -19,7 +19,7 @@ import {
   type ElementArbre,
   type Noeud,
 } from "@/lib/metier/arbre";
-import { signatairesDeLUnite, type Signataires } from "@/lib/metier/hierarchie";
+import { lireNiveaux, signatairesDeLUnite, type Signataires } from "@/lib/metier/hierarchie";
 import { comparerPostes } from "@/lib/metier/postes";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import type { Departement, ResponsablePossible } from "@/types";
@@ -48,17 +48,13 @@ function versOptions<T extends ElementArbre>(arbre: Noeud<T>[]) {
   }));
 }
 
-/** Noms des N+1 et N+2 de chaque unité, pour la fiche et le formulaire. */
+/** Noms des signataires (N+1 à N+10) de chaque unité, pour la fiche et le formulaire. */
 function nommerSignataires(unites: Departement[], comptes: ResponsablePossible[]): Record<string, Signataires> {
   const actifs = new Map(comptes.filter(({ estActif }) => estActif).map(({ id, nom }) => [id, nom]));
   const idsActifs = new Set(actifs.keys());
+  const niveaux = new Map(comptes.map(({ id, niveauxSignature }) => [id, lireNiveaux(niveauxSignature)]));
   const nomDe = (id: string | null) => (id ? (actifs.get(id) ?? null) : null);
-  return Object.fromEntries(
-    unites.map(({ id }) => {
-      const { n1, n2 } = signatairesDeLUnite(unites, id, idsActifs);
-      return [id, { n1: nomDe(n1), n2: nomDe(n2) }];
-    }),
-  );
+  return Object.fromEntries(unites.map(({ id }) => [id, signatairesDeLUnite(unites, id, idsActifs, niveaux).map(nomDe)]));
 }
 
 /** Numéro de page demandé, ramené entre 1 et le nombre de pages. */

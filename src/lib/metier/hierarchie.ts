@@ -53,3 +53,12 @@ export function lireNiveaux(texte: string): Set<number> {
 export function ecrireNiveaux(niveaux: Iterable<number>): string {
   return [...new Set(niveaux)].filter((niveau) => (NIVEAUX_SIGNATURE as readonly number[]).includes(niveau)).sort((a, b) => a - b).join(",");
 }
+
+/**
+ * Lignes à afficher pour un employé : chaque niveau trouvé (N+1, N+3...), avec le nom donné ;
+ * sans aucun signataire, la ligne N+1 vide (« Sans responsable »).
+ */
+export function niveauxTrouves<T>(signataires: readonly (T | null)[] | undefined): { niveau: number; valeur: T | null }[] {
+  const trouves = (signataires ?? []).flatMap((valeur, rang) => (valeur === null ? [] : [{ niveau: rang + 1, valeur }]));
+  return trouves.length > 0 ? trouves : [{ niveau: 1, valeur: null }];
+}

@@ -18,8 +18,9 @@ export const TEXTES_DEMANDES = {
   colonnes: { employe: "Employé", evenement: "Événement", periode: "Période", statut: "Statut", suivi: "Signatures", actions: "Actions" },
   statuts: { en_attente: (nom: string) => `En attente · ${nom}`, validee: "Validée", refusee: "Refusée" },
   creeePar: (nom: string) => `Demandée par ${nom}`,
-  rh: "RH",
-  signataires: { n1: "N+1", n2: "N+2", rh: "RH", compte: "Compte" },
+  /** Signataire d'une étape sans titulaire : un super administrateur. */
+  admin: "Super administrateur",
+  signataire: (signataire: string) => (signataire === "compte" ? "Compte" : `N+${signataire.slice(1)}`),
   etats: {
     accordee: (nom: string) => `Accordé par ${nom}`,
     refusee: (nom: string) => `Refusé par ${nom}`,

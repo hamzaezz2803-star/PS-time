@@ -6,6 +6,7 @@ import { Pastille } from "@/components/ui/pastille";
 import { circuitApplicable, resoudreEtapes, type EtapeResolue } from "@/lib/metier/circuits";
 import { signatairesDeLUnite } from "@/lib/metier/hierarchie";
 import { TEXTES_CIRCUITS as textes } from "@/lib/textes/circuits";
+import { lireNiveaux } from "@/lib/metier/hierarchie";
 import type { Departement, ResponsablePossible } from "@/types";
 import type { CircuitNomme } from "./formulaire-circuit";
 
@@ -23,9 +24,10 @@ export function ApercuCircuit({ circuits, unites, optionsUnites, demandes, compt
   const uniteId = optionsUnites.some(({ valeur }) => valeur === choixUnite) ? choixUnite : (optionsUnites[0]?.valeur ?? "");
   const actifs = new Map(comptes.filter(({ estActif }) => estActif).map(({ id, nom }) => [id, nom]));
   const idsActifs = new Set(actifs.keys());
+  const niveaux = new Map(comptes.map(({ id, niveauxSignature }) => [id, lireNiveaux(niveauxSignature)]));
   const circuit = uniteId ? circuitApplicable(circuits, unites, uniteId, evenementId || null) : undefined;
-  const etapes = circuit ? resoudreEtapes(circuit.etapes, signatairesDeLUnite(unites, uniteId, idsActifs), idsActifs) : [];
-  const nomDe = (etape: EtapeResolue) => (etape.par === "compte" ? (actifs.get(etape.compteId) ?? "") : etape.par === "rh" ? textes.apercu.rh : textes.apercu.passee);
+  const etapes = circuit ? resoudreEtapes(circuit.etapes, signatairesDeLUnite(unites, uniteId, idsActifs, niveaux), idsActifs) : [];
+  const nomDe = (etape: EtapeResolue) => (etape.par === "compte" ? (actifs.get(etape.compteId) ?? "") : etape.par === "admin" ? textes.apercu.admin : textes.apercu.passee);
 
   return (
     <section aria-labelledby="titre-apercu" className="flex flex-col gap-4 rounded-xl border border-bordure bg-surface p-4 shadow-carte sm:p-5 lg:self-start">
@@ -47,8 +49,8 @@ export function ApercuCircuit({ circuits, unites, optionsUnites, demandes, compt
                 <li key={rang} className="flex items-center gap-3">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-ciel text-sm font-semibold tabular-nums text-primaire" aria-hidden="true">{rang + 1}</span>
                   <span className={etape.par === "passee" ? "min-w-0 flex-1 text-base text-texte-secondaire" : "min-w-0 flex-1 break-words text-base font-medium text-texte"}>{nomDe(etape)}</span>
-                  {etape.signataire !== "rh" && etape.par !== "compte" && <Pastille ton="attention">{textes.apercu.remplace[etape.signataire]}</Pastille>}
-                  {(etape.signataire === "n1" || etape.signataire === "n2") && etape.par === "compte" && <Pastille>{textes.signataires[etape.signataire]}</Pastille>}
+                  {etape.par !== "compte" && <Pastille ton="attention">{textes.apercu.remplace(etape.signataire)}</Pastille>}
+                  {etape.signataire !== "compte" && etape.par === "compte" && <Pastille>{textes.signataire(etape.signataire)}</Pastille>}
                 </li>
               ))}
             </ol>

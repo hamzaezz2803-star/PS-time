@@ -485,6 +485,8 @@ export type EtapeDemande = {
   signataire: EtapeCircuit["signataire"];
   etat: EtapeSuivie["etat"];
   nom: string | null;
+  /** Compte qui doit signer une étape en cours ou à venir (null : un super administrateur, ou étape terminée). */
+  compteId: string | null;
   /** Titulaire remplacé par le signataire. */
   pour: string | null;
   motif: string | null;

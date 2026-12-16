@@ -65,15 +65,15 @@ export async function completerDemandes(lignes: LigneDemande[], organisation: Or
   });
 }
 
-/** Étape du suivi avec le nom du signataire (null : la RH). */
+/** Étape du suivi avec le nom du signataire (null : un super administrateur). */
 function enClair(etape: EtapeSuivie, { noms }: Organisation): EtapeDemande {
   const { ordre, signataire, etat } = etape;
   if ("decision" in etape) {
     const { nom, pour, motif } = etape.decision;
-    return { ordre, signataire, etat, nom, pour, motif };
+    return { ordre, signataire, etat, nom, compteId: null, pour, motif };
   }
   const compteId = "compteId" in etape ? etape.compteId : null;
-  return { ordre, signataire, etat, nom: compteId && (noms.get(compteId) ?? null), pour: null, motif: null };
+  return { ordre, signataire, etat, nom: compteId && (noms.get(compteId) ?? null), compteId, pour: null, motif: null };
 }
 
 export const requeteDemandes = () =>

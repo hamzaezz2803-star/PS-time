@@ -8,7 +8,7 @@ import type { DemandeConge, EtapeDemande } from "@/types";
 export function StatutDemande({ demande }: { demande: Pick<DemandeConge, "statut" | "etapes"> }) {
   if (demande.statut === "validee") return <Pastille ton="succes" Icone={CircleCheck}>{textes.statuts.validee}</Pastille>;
   if (demande.statut === "refusee") return <Pastille ton="erreur" Icone={CircleX}>{textes.statuts.refusee}</Pastille>;
-  return <Pastille ton="attention" Icone={Hourglass}>{textes.statuts.en_attente(demande.etapes.find(({ etat }) => etat === "en_cours")?.nom ?? textes.rh)}</Pastille>;
+  return <Pastille ton="attention" Icone={Hourglass}>{textes.statuts.en_attente(demande.etapes.find(({ etat }) => etat === "en_cours")?.nom ?? textes.admin)}</Pastille>;
 }
 
 const APPARENCES = {
@@ -27,10 +27,10 @@ export function SuiviSignatures({ etapes }: { etapes: EtapeDemande[] }) {
         const { Icone, classe } = APPARENCES[etape.etat];
         return (
           <li key={etape.ordre} className="flex items-start gap-1.5">
-            <span className="w-16 shrink-0 font-medium text-texte-secondaire">{textes.signataires[etape.signataire]}</span>
+            <span className="w-16 shrink-0 font-medium text-texte-secondaire">{textes.signataire(etape.signataire)}</span>
             <Icone className={cn("mt-0.5 size-3.5 shrink-0", classe)} aria-hidden="true" />
             <span className={cn("min-w-0 break-words", classe)}>
-              {textes.etats[etape.etat](etape.nom ?? textes.rh)}
+              {textes.etats[etape.etat](etape.nom ?? textes.admin)}
               {etape.pour && ` ${textes.pour(etape.pour)}`}
               {etape.motif && <span className="block font-normal text-texte-secondaire">« {etape.motif} »</span>}
             </span>
