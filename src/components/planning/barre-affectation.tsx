@@ -21,7 +21,7 @@ type Proprietes = {
 
 /**
  * Ligne de la carte du Planning (super administrateur) : événements ou profils horaires, sur une
- * ligne chacun pour limiter le défilement ; l'effet ou le type est dans l'info-bulle. Chacun se glisse sur une
+ * ligne chacun, codes seuls pour gagner de la place (16/12/2026) ; libellé et effet ou type dans l'info-bulle. Chacun se glisse sur une
  * journée, ou se choisit d'un clic avant de toucher la journée (clavier, téléphone).
  */
 export function BarreAffectation({ titre, elements, choisi, onChoisir, enCours }: Proprietes) {
@@ -52,15 +52,12 @@ export function BarreAffectation({ titre, elements, choisi, onChoisir, enCours }
                   }}
                   onDragEnd={() => onChoisir(null)}
                   className={cn(
-                    "flex min-h-11 cursor-grab items-center gap-1.5 rounded-md border px-1.5 text-start lg:min-h-8 active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaire",
+                    "flex min-h-11 min-w-11 cursor-grab items-center justify-center rounded-md border p-1 lg:min-h-8 active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primaire",
                     estChoisi ? "border-primaire bg-ciel ring-2 ring-primaire" : "border-bordure bg-surface hover:bg-fond",
                   )}
                 >
                   <span className={cn("rounded px-1.5 py-0.5 font-mono text-sm font-bold ring-1 ring-bordure", classesTeinte(element.teinte))} style={styleTeinte(element.teinte)}>{element.code}</span>
-                  <span className="text-sm font-medium text-texte">
-                    {element.nom}
-                    <span className="sr-only">{`, ${element.detail}`}</span>
-                  </span>
+                  <span className="sr-only">{`${element.nom}, ${element.detail}`}</span>
                 </button>
               </li>
             );

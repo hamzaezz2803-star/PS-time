@@ -39,6 +39,14 @@ describe("appliquerJustification", () => {
     assert.equal(resultat.DEPASSEMENT_MIN, 0);
     assert.equal(resultat.PRESENT, 1);
   });
+  it("absence retenue malgré des pointages : le temps pointé devient des heures supplémentaires", () => {
+    const venuPointer = { ...valeurs, NB_POINTAGES: 2, DUREE_TRAVAILLEE_MIN: 300, DEPASSEMENT_MIN: 0, AVANCE_MIN: 15 };
+    const resultat = appliquerJustification(venuPointer, { type: "absence", effet: "absence_non_payee" });
+    assert.equal(resultat.DEPASSEMENT_MIN, 300);
+    assert.equal(resultat.RETARD_MIN, 0);
+    assert.equal(resultat.AVANCE_MIN, 0);
+    assert.equal(appliquerJustification({ ...venuPointer, DUREE_TRAVAILLEE_MIN: null }, { type: "absence" }).DEPASSEMENT_MIN, null);
+  });
   it("absence : ni retard ni présence comptée", () => {
     const resultat = appliquerJustification(valeurs, { type: "absence", effet: "absence_non_payee", estJustification: true });
     assert.equal(resultat.RETARD_MIN, 0);

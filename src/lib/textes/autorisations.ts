@@ -1,5 +1,3 @@
-import { TEXTES_CIBLES } from "./cibles";
-
 /** Textes de la page Appareils > Autorisations. */
 export const TEXTES_AUTORISATIONS = {
   titrePage: "Autorisations de pointage",
@@ -28,14 +26,11 @@ export const TEXTES_AUTORISATIONS = {
   parBadgeuse: (n: number) => (n <= 1 ? `${n} autorisation` : `${n} autorisations`),
   modifierUne: (nom: string) => `Modifier la période de ${nom}`,
   supprimerUne: (nom: string) => `Supprimer l'autorisation de ${nom}`,
-  employes: "Employés",
   badgeuses: "Badgeuses",
   aucuneBadgeuse: "Aucune badgeuse pour l'instant.",
   versBadgeuses: "Ajouter une badgeuse",
   ouverte: "Ouverte à tous",
   restreinte: "Réservée aux autorisés",
-  choisirCible: { groupe: "Choisissez un groupe.", departement: "Choisissez un département." },
-  concernes: (n: number) => (n <= 1 ? `${n} employé` : `${n} employés`),
   enregistrer: "Enregistrer",
   enregistrementEnCours: "Enregistrement...",
   cree: (n: number) => (n === 0 ? "Ces autorisations existaient déjà." : n === 1 ? "Autorisation enregistrée." : `${n} autorisations enregistrées.`),
@@ -46,22 +41,15 @@ export const TEXTES_AUTORISATIONS = {
   historiqueUne: (badgeuse: string) => `Autorisation de pointage · ${badgeuse}`,
   erreurs: { badgeuses: "Cochez au moins une badgeuse." },
 
-  // Liste (composant commun)
+  // Liste des autorisations enregistrées
   titre: "Autorisations enregistrées",
   total: (n: number) => (n <= 1 ? `${n} autorisation` : `${n} autorisations`),
-  nouveau: "",
   vide: "Aucune autorisation : toutes les badgeuses sont ouvertes à tous.",
-  videAction: "",
-  titreCreation: "",
   titreModification: (nom: string) => nom,
   titreSuppression: "Supprimer l'autorisation",
   confirmerSuppression: (nom: string) => `Supprimer l'autorisation « ${nom} » ?`,
   explicationSuppression: "Une badgeuse sans aucune autorisation est de nouveau ouverte à tous.",
   oui: "Supprimer",
   annuler: "Annuler",
-  modifier: (nom: string) => `Modifier ${nom}`,
-  supprimer: (nom: string) => `Supprimer ${nom}`,
-  actions: "Actions",
   fermer: "Fermer",
-  colonnes: { badgeuse: "Badgeuse", ...TEXTES_CIBLES.colonnes },
 } as const;

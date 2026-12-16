@@ -176,14 +176,31 @@ function tempsDuJour(jour: JourService): { badge: number | null; valide: number 
  * saisi (Planning, Détail jour, Saisie des événements), le
  * théorique compte comme réalisé (présent, sans dépassement) ; avec un effet d'absence,
  * l'employé n'est pas compté présent. Les pointages restent en base, rien n'est effacé.
+ * Une absence retenue malgré des pointages (priorité, pointage neutralisé, affectation depuis le
+ * Planning) compte le temps pointé en heures supplémentaires (`heuresSupPendantAbsence`).
  */
 export function appliquerJustification(valeurs: ValeursVariables, retenu: (Pick<EvenementCandidat, "estJustification" | "effet"> & { type: "absence" | "presence" }) | null): ValeursVariables {
-  if (!retenu || (!retenu.estJustification && retenu.type === "absence")) return valeurs;
+  if (!retenu) return valeurs;
+  if (retenu.type === "absence") {
+    const avecSup = heuresSupPendantAbsence(valeurs);
+    return retenu.estJustification ? { ...avecSup, RETARD_MIN: 0, DEPART_ANTICIPE_MIN: 0, PRESENT: 0 } : avecSup;
+  }
   const sansEcart = { ...valeurs, RETARD_MIN: 0, DEPART_ANTICIPE_MIN: 0 };
   if (effetDe(retenu) === "presence" || effetDe(retenu) === "presence_distance") {
     return { ...sansEcart, DUREE_TRAVAILLEE_MIN: valeurs.DUREE_PREVUE_MIN, DUREE_VALIDEE_MIN: valeurs.DUREE_PREVUE_MIN, PRESENT: 1, AVANCE_MIN: 0, DEPASSEMENT_MIN: 0 };
   }
-  return { ...sansEcart, PRESENT: 0 };
+  return sansEcart;
+}
+
+/**
+ * Employé venu pointer un jour d'absence retenue (ex. Karim en congé qui vient travailler ;
+ * demande du responsable du 16/12/2026) : l'absence reste comptée et tout le temps pointé devient
+ * des heures supplémentaires, sans retard, avance ni départ anticipé. Rien sans pointage ; inconnu
+ * (null) si un pointage manque.
+ */
+function heuresSupPendantAbsence(valeurs: ValeursVariables): ValeursVariables {
+  if ((valeurs.NB_POINTAGES ?? 0) === 0) return valeurs;
+  return { ...valeurs, DEPASSEMENT_MIN: valeurs.DUREE_TRAVAILLEE_MIN, RETARD_MIN: 0, AVANCE_MIN: 0, DEPART_ANTICIPE_MIN: 0 };
 }
 
 /**
