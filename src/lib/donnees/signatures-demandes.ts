@@ -1,7 +1,7 @@
 import "server-only";
 
 import { and, asc, eq, inArray, or, type SQL } from "drizzle-orm";
-import { NIVEAUX_SIGNATURE } from "@/lib/constantes";
+import { DEMANDES_EN_ATTENTE_MAX, NIVEAUX_SIGNATURE } from "@/lib/constantes";
 import { resoudreEtape, type EtapeCircuit, type TypeSignataire } from "@/lib/metier/circuits";
 import { comptesAPrevenir, droitDeSigner, suiteDeLaDecision, type Validateur } from "@/lib/metier/demandes-conges";
 import type { DonneesDecision } from "@/lib/validation/demande-conge";
@@ -15,10 +15,11 @@ import { contexteDeLUnite, lireOrganisation, listerRemplacementsDuJour, listerSu
 /**
  * Étapes en cours que ce compte peut signer (même règle que `droitDeSigner`, traduite en filtre) :
  * pour chaque niveau N+k, les unités dont il est (ou remplace) le N+k, et les étapes qui le nomment.
- * Un super administrateur signe tout ; son remplaçant est filtré après coup (`listerDemandesAValider`).
+ * Pour un super administrateur ou son remplaçant, les étapes sans titulaire s'ajoutent : elles ne se
+ * traduisent pas en filtre, le tri se fait après coup (`listerDemandesAValider`).
  */
 function etapesSignables(validateur: Validateur, organisation: Organisation): SQL | undefined {
-  if (validateur.estSuperAdmin || remplaceUnSuperAdmin(validateur)) return undefined;
+  if (signeSansTitulaire(validateur)) return undefined;
   const signe = (etape: EtapeCircuit, uniteId: string) => droitDeSigner(resoudreEtape(etape, contexteDeLUnite(organisation, uniteId).signataires, organisation.comptesActifs), validateur) !== null;
   const comptesSignes = [validateur.id, ...validateur.remplaces.map(({ id }) => id)];
   return or(
@@ -31,7 +32,8 @@ function etapesSignables(validateur: Validateur, organisation: Organisation): SQ
   );
 }
 
-const remplaceUnSuperAdmin = (validateur: Validateur) => !validateur.estSuperAdmin && validateur.remplaces.some(({ estSuperAdmin }) => estSuperAdmin);
+/** Super administrateur, ou son remplaçant du jour : il signe aussi les étapes sans titulaire. */
+const signeSansTitulaire = (validateur: Validateur) => validateur.estSuperAdmin || validateur.remplaces.some(({ estSuperAdmin }) => estSuperAdmin);
 
 /** Demandes qui attendent la signature de ce compte, les plus anciennes d'abord. */
 export async function listerDemandesAValider(validateur: Validateur, limite: number): Promise<DemandeConge[]> {
@@ -40,12 +42,14 @@ export async function listerDemandesAValider(validateur: Validateur, limite: num
     .innerJoin(etapesDemandes, and(eq(etapesDemandes.demandeId, demandesConges.id), eq(etapesDemandes.ordre, demandesConges.niveau)))
     .where(and(eq(demandesConges.statut, "en_attente"), etapesSignables(validateur, organisation)))
     .orderBy(asc(demandesConges.creeLe))
-    .limit(limite);
+    .limit(signeSansTitulaire(validateur) ? DEMANDES_EN_ATTENTE_MAX : limite);
   const demandes = await completerDemandes(lignes, organisation);
-  if (!remplaceUnSuperAdmin(validateur)) return demandes;
-  // Remplaçant d'un super administrateur : les étapes sans titulaire (compteId vide), et les siennes.
+  if (!signeSansTitulaire(validateur)) return demandes;
+  // Étapes sans titulaire (compteId vide), et celles dont il est, ou remplace, le titulaire.
   const comptesSignes = [validateur.id, ...validateur.remplaces.map(({ id }) => id)];
-  return demandes.filter(({ etapes }) => etapes.some((etape) => etape.etat === "en_cours" && (etape.compteId === null || comptesSignes.includes(etape.compteId))));
+  return demandes
+    .filter(({ etapes }) => etapes.some((etape) => etape.etat === "en_cours" && (etape.compteId === null || comptesSignes.includes(etape.compteId))))
+    .slice(0, limite);
 }
 
 export type ResultatDecision =

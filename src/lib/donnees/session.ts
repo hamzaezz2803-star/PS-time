@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { CHEMIN_CHANGER_MOT_DE_PASSE, CHEMIN_CONNEXION, CHEMIN_ESPACE, CHEMIN_POINTAGE_EMPLOYE } from "@/lib/constantes";
-import { modulesAccessibles, pagesAccessibles, peutAcceder, type Module, type Page } from "@/lib/metier/droits";
+import { modulesAccessibles, pagesAccessibles, type Module, type Page } from "@/lib/metier/droits";
 import { noterActiviteSession } from "./activite-sessions";
 import { auth } from "./authentification";
 import { estSignataire } from "./signataires";

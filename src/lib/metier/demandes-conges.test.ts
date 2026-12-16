@@ -52,8 +52,10 @@ describe("suite d'une décision", () => {
     assert.deepEqual(suiteDeLaDecision({ statut: "refusee", niveau: 1 }, CIRCUIT, "validee", contexte, compte("salma")), { ok: false, erreur: "deja_traitee" });
   });
 
-  it("laisse le super administrateur signer toute étape", () => {
-    assert.equal(suiteDeLaDecision(attente(1), CIRCUIT, "validee", contexte, ADMIN).ok, true);
+  it("ne laisse le super administrateur signer que ses étapes et celles sans titulaire", () => {
+    assert.deepEqual(suiteDeLaDecision(attente(1), CIRCUIT, "validee", contexte, ADMIN), { ok: false, erreur: "etape_interdite" });
+    assert.equal(suiteDeLaDecision(attente(1), CIRCUIT, "validee", sansResponsable, ADMIN).ok, true);
+    assert.equal(suiteDeLaDecision(attente(1), CIRCUIT, "validee", contexte, compte("salma", { estSuperAdmin: true })).ok, true);
   });
 
   it("passe les étapes facultatives sans titulaire et donne les obligatoires aux super administrateurs", () => {

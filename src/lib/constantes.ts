@@ -331,6 +331,8 @@ export const DECISIONS_VALIDATION = ["validee", "refusee"] as const;
 export const DEMANDES_PAR_PAGE = 50;
 /** Demandes affichées à la fois dans Validation des demandes (les plus anciennes d'abord). */
 export const DEMANDES_A_VALIDER_MAX = 200;
+/** Demandes en attente relues pour un super administrateur, triées ensuite (étapes sans titulaire). */
+export const DEMANDES_EN_ATTENTE_MAX = 2000;
 export const LONGUEUR_MAX_MOTIF_REFUS = 255;
 /** Remplacements en cours ou à venir d'un signataire absent. */
 export const REMPLACEMENTS_MAX = 50;

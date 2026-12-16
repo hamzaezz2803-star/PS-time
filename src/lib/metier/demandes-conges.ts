@@ -17,15 +17,15 @@ export type Validateur = { id: string; estSuperAdmin: boolean; remplaces: readon
 
 /**
  * Ce compte peut-il signer l'étape en cours ? En son nom (`pour` : null), ou pour la personne qu'il
- * remplace (son nom). Un super administrateur peut signer toute étape. Sans titulaire actif, l'étape
- * en cours revient aux super administrateurs, même facultative : une demande n'est jamais bloquée.
+ * remplace (son nom). Chacun ne signe que ses étapes, super administrateur compris (16/12/2026) ;
+ * sans titulaire actif, l'étape en cours revient aux super administrateurs, même facultative : une
+ * demande n'est jamais bloquée.
  */
 export function droitDeSigner(etape: EtapeResolue, validateur: Validateur): { pour: string | null } | null {
   const estTitulaire = (compte: { id: string; estSuperAdmin: boolean }) => (etape.par === "compte" ? compte.id === etape.compteId : compte.estSuperAdmin);
   if (estTitulaire(validateur)) return { pour: null };
   const remplace = validateur.remplaces.find(estTitulaire);
-  if (remplace) return { pour: remplace.nom };
-  return validateur.estSuperAdmin ? { pour: null } : null;
+  return remplace ? { pour: remplace.nom } : null;
 }
 
 /**
