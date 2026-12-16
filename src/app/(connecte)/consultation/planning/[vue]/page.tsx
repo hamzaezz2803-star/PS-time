@@ -24,7 +24,7 @@ import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { idsDescendants } from "@/lib/metier/arbre";
 import { joursEntre } from "@/lib/metier/compteurs/periodes";
 import { peutAcceder } from "@/lib/metier/droits";
-import { bornesDeLaVue, semaineDu, semainesDuMois, totaliser } from "@/lib/metier/planning-consultation";
+import { bornesDeLaVue, semaineDu, semainesDuMois } from "@/lib/metier/planning-consultation";
 import { TEXTES_PLANNING as textes } from "@/lib/textes/planning";
 import { lireSelectionPlanning, lireVuePlanning, type SelectionPlanning } from "@/lib/validation/planning-consultation";
 
@@ -119,7 +119,7 @@ async function PlanningEmploye({ employeId, selection, aujourdhui, peutOuvrir }:
   const commun = { jours: new Map(resultat.jours.map((jour) => [jour.jour, jour])), employeId: employe.id, aujourdhui, peutOuvrir };
   return (
     <>
-      <ResumePlanning titre={employe.nomComplet} sousTitre={`${employe.matricule} · ${employe.departement}`} totaux={totaliser(resultat.jours)} />
+      <ResumePlanning titre={employe.nomComplet} sousTitre={`${employe.matricule} · ${employe.departement}`} />
       {selection.vue === "annuel" ? (
         <PlanningAnnuel annee={selection.annee} {...commun} />
       ) : (
@@ -144,7 +144,7 @@ async function Equipe({ nom, cible, selection, aujourdhui, peutOuvrir }: Context
   if (lignes.length === 0) return <RienDeChoisi titre={textes.equipe.vide} />;
   return (
     <>
-      <ResumePlanning titre={nom} sousTitre={textes.equipe.effectif(lignes.length)} totaux={totaliser(lignes.flatMap((ligne) => ligne.jours))} />
+      <ResumePlanning titre={nom} sousTitre={textes.equipe.effectif(lignes.length)} />
       {estTronque && <MessageErreur message={textes.equipe.tronque(PLANNING_EQUIPE_MAX)} className="text-base" />}
       <PlanningEquipe lignes={lignes} jours={joursEntre(debut, fin)} vue={selection.vue} aujourdhui={aujourdhui} peutOuvrir={peutOuvrir} />
       <LegendePlanning codesColores={codesColores} couleursDefaut={couleursDefaut} />

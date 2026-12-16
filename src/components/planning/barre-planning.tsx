@@ -7,10 +7,10 @@ import type { EmployeChoisissable } from "@/components/employes/choix-employes";
 import { BoutonIcone } from "@/components/ui/bouton-icone";
 import { Etiquette } from "@/components/ui/etiquette";
 import { CIBLES_PLANNING, VUES_PLANNING } from "@/lib/constantes";
-import { formaterJourEnDeux, formaterMois } from "@/lib/formats";
+import { formaterJour } from "@/lib/formats";
 import { aplatirArbre, construireArbre, type ElementArbre } from "@/lib/metier/arbre";
 import { ajouterJours } from "@/lib/metier/compteurs/periodes";
-import { lundiDe, moisVoisin, numeroSemaine } from "@/lib/metier/planning-consultation";
+import { bornesDuMois, lundiDe, moisVoisin } from "@/lib/metier/planning-consultation";
 import { TEXTES_PLANNING } from "@/lib/textes/planning";
 import { cn } from "@/lib/utils";
 import { useNavigationPlanning } from "./navigation-planning";
@@ -39,13 +39,13 @@ function Bascule<V extends string>({ libelle, options, libelles, valeur, onChois
   );
 }
 
-/** Semaine, mois ou année affichés, avec précédent, suivant et retour à la période en cours. */
+/** Semaine ou mois affichés « Du ... au ... » (16/12/2026, demande du responsable), ou année, avec précédent, suivant et retour à la période en cours. */
 function ChoixPeriode({ aujourdhui }: { aujourdhui: string }) {
   const { selection, naviguer } = useNavigationPlanning();
   const { vue, semaine, mois, annee } = selection;
   const periodes = {
-    hebdomadaire: { libelle: textes.semaineDu(numeroSemaine(semaine), formaterJourEnDeux(semaine).date, formaterJourEnDeux(ajouterJours(semaine, 6)).date), decaler: (pas: number) => ({ semaine: ajouterJours(semaine, 7 * pas) }), actuelle: { semaine: lundiDe(aujourdhui) } },
-    mensuel: { libelle: formaterMois(mois), decaler: (pas: number) => ({ mois: moisVoisin(mois, pas) }), actuelle: { mois: aujourdhui.slice(0, 7) } },
+    hebdomadaire: { libelle: textes.duAu(formaterJour(semaine), formaterJour(ajouterJours(semaine, 6))), decaler: (pas: number) => ({ semaine: ajouterJours(semaine, 7 * pas) }), actuelle: { semaine: lundiDe(aujourdhui) } },
+    mensuel: { libelle: textes.duAu(formaterJour(bornesDuMois(mois).debut), formaterJour(bornesDuMois(mois).fin)), decaler: (pas: number) => ({ mois: moisVoisin(mois, pas) }), actuelle: { mois: aujourdhui.slice(0, 7) } },
     annuel: { libelle: String(annee), decaler: (pas: number) => ({ annee: annee + pas }), actuelle: { annee: Number(aujourdhui.slice(0, 4)) } },
   };
   const { libelle, decaler, actuelle } = periodes[vue];
@@ -54,7 +54,7 @@ function ChoixPeriode({ aujourdhui }: { aujourdhui: string }) {
   return (
     <div className="flex flex-wrap items-center gap-1" role="group" aria-label={textes.periode}>
       <BoutonIcone libelle={textes.precedent[vue]} Icone={ChevronLeft} onClick={() => naviguer(decaler(-1))} />
-      <p className="min-w-40 text-center text-lg font-semibold text-marine tabular-nums first-letter:uppercase" aria-live="polite">{libelle}</p>
+      <p className="min-w-40 text-center text-base font-semibold text-marine tabular-nums first-letter:uppercase" aria-live="polite">{libelle}</p>
       <BoutonIcone libelle={textes.suivant[vue]} Icone={ChevronRight} onClick={() => naviguer(decaler(1))} />
       <button
         type="button"
