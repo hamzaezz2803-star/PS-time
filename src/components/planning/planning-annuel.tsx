@@ -72,6 +72,15 @@ export function PlanningAnnuel({ annee, jours, employeId, aujourdhui, peutOuvrir
             </tr>
           ))}
         </tbody>
+        {/* Mois rappelés sous le 31 : on lit le bas du tableau sans remonter (demande du 16/12/2026). Doublon pour les lecteurs d'écran. */}
+        <tfoot aria-hidden="true">
+          <tr>
+            <td className="sticky left-0 z-10 bg-surface px-2 text-left font-semibold text-marine">{annee}</td>
+            {MOIS.map((rang) => (
+              <td key={rang} className="px-1 pt-1 text-center font-semibold capitalize text-texte-secondaire">{nomMoisCourt(rang)}</td>
+            ))}
+          </tr>
+        </tfoot>
       </table>
     </section>
   );

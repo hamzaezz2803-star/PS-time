@@ -41,6 +41,30 @@ export function lireCibles(formulaire: FormData): Lecture<Cible[]> {
   return { ok: true, donnees: [...new Set(choix.ids)].map((employeId) => ({ ...aucune, employeId })) };
 }
 
+/**
+ * Cibles mêlées (Autorisations de pointage) : départements (`cible-departement`), groupes
+ * (`cible-groupe`) et employés (`cible`) cochés ensemble, au moins un, sans doublon.
+ */
+export function lireCiblesMelangees(formulaire: FormData): Lecture<Cible[]> {
+  const ids = (champ: string) => [...new Set(formulaire.getAll(champ).map(lireTexte))];
+  const liste = z.array(z.uuid({ error: erreurs.introuvable })).max(LIMITE_EMPLOYES_SELECTION);
+  const analyse = z
+    .object({ departements: liste, groupes: liste, employes: liste })
+    .refine(({ departements, groupes, employes }) => departements.length + groupes.length + employes.length > 0, { error: erreurs.aucuneCible })
+    .safeParse({ departements: ids("cible-departement"), groupes: ids("cible-groupe"), employes: ids("cible") });
+  if (!analyse.success) return { ok: false, erreurs: parChamp(analyse.error, "cible") };
+  const aucune: Cible = { employeId: null, groupeId: null, departementId: null };
+  const { departements, groupes, employes } = analyse.data;
+  return {
+    ok: true,
+    donnees: [
+      ...departements.map((departementId) => ({ ...aucune, departementId })),
+      ...groupes.map((groupeId) => ({ ...aucune, groupeId })),
+      ...employes.map((employeId) => ({ ...aucune, employeId })),
+    ],
+  };
+}
+
 /** Identifiants cochés (compteurs, badgeuses), sans doublon. */
 export function lireIdentifiants(formulaire: FormData, champ: string, erreur: string): Lecture<string[]> {
   const analyse = z.array(z.uuid({ error: erreur })).min(1, { error: erreur }).safeParse([...new Set(formulaire.getAll(champ).map(lireTexte))]);

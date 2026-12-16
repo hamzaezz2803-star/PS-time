@@ -9,7 +9,7 @@ import { estEncoreReference } from "@/lib/donnees/erreurs";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { TEXTES_AUTORISATIONS as textes } from "@/lib/textes/autorisations";
 import { TEXTES_CIBLES } from "@/lib/textes/cibles";
-import { lireCibles, lireIdentifiants, lirePeriode } from "@/lib/validation/cible";
+import { lireCiblesMelangees, lireIdentifiants, lirePeriode } from "@/lib/validation/cible";
 import type { EtatFormulaire } from "@/types";
 
 const identifiant = z.uuid();
@@ -25,13 +25,13 @@ function echec(operation: string, erreur: unknown): EtatFormulaire {
   return { message: estEncoreReference(erreur) ? TEXTES_CIBLES.erreurs.introuvable : textes.echec };
 }
 
-/** Autorise des employés, un groupe ou un département à pointer sur les badgeuses cochées. */
+/** Autorise des départements, des groupes et des employés, cochés ensemble, à pointer sur les badgeuses cochées. */
 export async function enregistrerAutorisations(_etat: EtatFormulaire, formulaire: FormData): Promise<EtatFormulaire> {
   const auteur = await auteurAutorise();
   if (!auteur) return { message: textes.droits };
   const periode = lirePeriode(formulaire);
   const badgeuses = lireIdentifiants(formulaire, "badgeuses", textes.erreurs.badgeuses);
-  const cibles = lireCibles(formulaire);
+  const cibles = lireCiblesMelangees(formulaire);
   if (!periode.ok || !badgeuses.ok || !cibles.ok) {
     return { erreursChamps: { ...(periode.ok ? {} : periode.erreurs), ...(badgeuses.ok ? {} : badgeuses.erreurs), ...(cibles.ok ? {} : cibles.erreurs) } };
   }

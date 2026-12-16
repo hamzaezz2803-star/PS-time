@@ -46,7 +46,7 @@ export function ListeAbsences({
   recherche: RechercheAbsences;
   chemin: string;
   lectureSeule?: boolean;
-  /** Consultation : rien n'est lu tant qu'aucun employé n'est cherché (demande du 11/12/2026). */
+  /** Rien n'est lu tant qu'aucun employé n'est cherché (consultation : 11/12/2026, saisie : 16/12/2026). */
   attendEmploye?: boolean;
 }) {
   const estFiltree = recherche.employe !== "" || recherche.jour !== null || Boolean(recherche.du) || Boolean(recherche.au);

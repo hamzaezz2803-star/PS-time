@@ -27,6 +27,8 @@ export const TEXTES_ETATS = {
 
   filtres: {
     titre: "Filtrer l'état",
+    groupe: "Groupe",
+    tousGroupes: "Tous les groupes",
     employe: "Employé",
   },
 

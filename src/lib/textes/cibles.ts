@@ -31,5 +31,6 @@ export const TEXTES_CIBLES = {
     dates: "La date de fin doit suivre la date de début.",
     tropNombreux: (maximum: number) => `Trop d'affectations en une fois : ${maximum} au plus. Choisissez un groupe ou un département.`,
     introuvable: "Un élément choisi n'existe plus. Actualisez la page.",
+    aucuneCible: "Cochez au moins un département, un groupe ou un employé.",
   },
 } as const;

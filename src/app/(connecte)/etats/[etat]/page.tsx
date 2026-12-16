@@ -8,6 +8,7 @@ import { Chargement } from "@/components/ui/chargement";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { aujourdhuiLocal } from "@/lib/donnees/compteurs-calcul";
 import { listerDepartements } from "@/lib/donnees/departements";
+import { listerGroupes } from "@/lib/donnees/groupes";
 import { chargerEtat, type TableauEtat as Tableau } from "@/lib/donnees/etats";
 import { COLONNES_ETATS, maintenantLocal, peutVoirEtat } from "@/lib/export/etats";
 import { ETATS, estEtat, type Etat } from "@/lib/metier/etats";
@@ -58,11 +59,11 @@ async function ContenuEtat({ etat, searchParams }: { etat: Etat; searchParams: P
     console.error("Échec du chargement d'un état", { etat, type: erreur instanceof Error ? erreur.name : "inconnu" });
     return <MessageErreur message={textes.echec} className="text-base" />;
   }
-  const departements = await listerDepartements();
+  const [departements, groupes] = await Promise.all([listerDepartements(), listerGroupes()]);
 
   return (
     <>
-      <FiltresEtat etat={etat} recherche={recherche} departements={departements} aujourdhui={aujourdhui} />
+      <FiltresEtat etat={etat} recherche={recherche} departements={departements} groupes={groupes.map(({ id, nom }) => ({ id, nom }))} aujourdhui={aujourdhui} />
       <TableauEtat titre={textes.etats[etat].titre} vide={textes.etats[etat].vide} colonnes={COLONNES_ETATS[etat]} lignes={tableau.lignes} estTronque={tableau.estTronque} />
     </>
   );

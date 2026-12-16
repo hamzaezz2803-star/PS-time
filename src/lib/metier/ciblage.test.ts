@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { estAppliqueLeJour, estConcerne, estDejaCouverte, situationEmploye, type RegleCiblee } from "./ciblage.ts";
+import { employesDeLaSelection, estAppliqueLeJour, estConcerne, estDejaCouverte, situationEmploye, type RegleCiblee } from "./ciblage.ts";
 
 const departements = [
   { id: "usine", nom: "Usine", parentId: null },
@@ -51,5 +51,22 @@ describe("ciblage", () => {
     assert.equal(estDejaCouverte(regle({ employeId: "karim", joursApplication: "15" }), existantes), false);
     assert.equal(estDejaCouverte(regle({ employeId: "karim", dateFin: "2026-12-31", joursApplication: "67" }), existantes), false);
     assert.equal(estDejaCouverte(regle({ groupeId: "nuit", dateFin: "2026-12-31", joursApplication: "1" }), existantes), false);
+  });
+});
+
+describe("employesDeLaSelection", () => {
+  const unites = [{ id: "ocp", parentId: null, nom: "OCP" }, { id: "dosi", parentId: "ocp", nom: "DOSI" }, { id: "rh", parentId: "ocp", nom: "RH" }];
+  const equipe = [
+    { id: "a", departementId: "dosi", groupeId: null },
+    { id: "b", departementId: "rh", groupeId: "nuit" },
+    { id: "c", departementId: "rh", groupeId: null },
+  ];
+  const vide = { departements: new Set<string>(), groupes: new Set<string>(), employes: new Set<string>() };
+  const ids = (selection: typeof vide) => employesDeLaSelection(selection, equipe, unites).map(({ id }) => id);
+
+  it("réunit unités (sous-unités comprises), groupes et employés, sans doublon", () => {
+    assert.deepEqual(ids(vide), []);
+    assert.deepEqual(ids({ ...vide, departements: new Set(["ocp"]) }), ["a", "b", "c"]);
+    assert.deepEqual(ids({ ...vide, groupes: new Set(["nuit"]), employes: new Set(["a", "b"]) }), ["a", "b"]);
   });
 });

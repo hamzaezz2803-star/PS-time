@@ -63,3 +63,12 @@ export function employesVises<T extends { departementId: string; groupeId?: stri
   const ids = new Set([id, ...idsDescendants(departements, id)]);
   return employes.filter((employe) => ids.has(employe.departementId));
 }
+
+/** Sélection mêlée : départements (sous-départements compris), groupes et employés cochés ensemble. */
+export type SelectionCibles = { departements: ReadonlySet<string>; groupes: ReadonlySet<string>; employes: ReadonlySet<string> };
+
+/** Employés couverts par une sélection mêlée, chacun une seule fois, dans l'ordre de la liste reçue. */
+export function employesDeLaSelection<T extends { id: string; departementId: string; groupeId?: string | null }>(selection: SelectionCibles, employes: readonly T[], departements: ElementArbre[]): T[] {
+  const unites = new Set([...selection.departements].flatMap((id) => [id, ...idsDescendants(departements, id)]));
+  return employes.filter((employe) => selection.employes.has(employe.id) || unites.has(employe.departementId) || (employe.groupeId != null && selection.groupes.has(employe.groupeId)));
+}

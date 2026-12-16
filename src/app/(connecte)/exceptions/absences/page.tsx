@@ -29,8 +29,10 @@ async function ContenuAbsences({ searchParams }: { searchParams: ParametresReche
 
   const parametres = await searchParams;
   const recherche = lireRechercheAbsences(parametres);
+  // Aucune saisie lue ni affichée tant qu'aucun employé n'est cherché (demande du responsable du 16/12/2026).
+  const attendEmploye = recherche.employe === "";
   const [total, employes, groupes, departements, evenements] = await Promise.all([
-    compterAbsences(recherche),
+    attendEmploye ? 0 : compterAbsences(recherche),
     listerEmployesSelection(),
     listerGroupes(),
     listerDepartements(),
@@ -38,11 +40,11 @@ async function ContenuAbsences({ searchParams }: { searchParams: ParametresReche
   ]);
   const nombrePages = Math.max(1, Math.ceil(total / ABSENCES_PAR_PAGE));
   const page = lirePage(parametres.page, nombrePages);
-  const absences = await listerAbsences(page, ABSENCES_PAR_PAGE, recherche);
+  const absences = attendEmploye ? [] : await listerAbsences(page, ABSENCES_PAR_PAGE, recherche);
 
   return (
     <GestionAbsences absences={absences} employes={employes} groupes={groupes.map(({ id, nom }) => ({ id, nom }))} departements={departements} evenements={evenements}>
-      <ListeAbsences absences={absences} total={total} page={page} nombrePages={nombrePages} recherche={recherche} chemin={CHEMIN_ABSENCES} />
+      <ListeAbsences absences={absences} total={total} page={page} nombrePages={nombrePages} recherche={recherche} chemin={CHEMIN_ABSENCES} attendEmploye={attendEmploye} />
     </GestionAbsences>
   );
 }

@@ -2,79 +2,58 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Building2, LoaderCircle, Save, UserRound, UsersRound } from "lucide-react";
+import { Check, LoaderCircle, Save, ScanLine } from "lucide-react";
 import { enregistrerAutorisations } from "@/app/(connecte)/appareils/autorisations/actions";
 import type { GroupeChoisissable } from "@/components/employes/choix-cible-employes";
-import { ChoixEmployes, type EmployeChoisissable } from "@/components/employes/choix-employes";
-import { PeriodeCible } from "@/components/employes/periode-cible";
+import type { EmployeChoisissable } from "@/components/employes/choix-employes";
 import { useEnvoi } from "@/components/liste/utiliser-envoi";
 import { Bouton } from "@/components/ui/bouton";
-import { ChampSelection } from "@/components/ui/champ-selection";
-import { ChoixCartes, type OptionCarte } from "@/components/ui/choix-cartes";
-import { ListeACocher } from "@/components/ui/liste-a-cocher";
+import { ChampDate } from "@/components/ui/champ-date";
 import { MessageErreur } from "@/components/ui/message-erreur";
-import { CHEMIN_APPAREILS } from "@/lib/constantes";
-import { initiales } from "@/lib/formats";
-import { optionsArbre, type ElementArbre } from "@/lib/metier/arbre";
-import { employesVises, type ModeCible } from "@/lib/metier/ciblage";
+import { CHEMIN_APPAREILS, FUSEAU_HORAIRE } from "@/lib/constantes";
+import type { ElementArbre } from "@/lib/metier/arbre";
+import { employesDeLaSelection, type SelectionCibles } from "@/lib/metier/ciblage";
+import { jourDansFuseau } from "@/lib/metier/dates";
 import { TEXTES_AUTORISATIONS as textes } from "@/lib/textes/autorisations";
 import { TEXTES_CIBLES } from "@/lib/textes/cibles";
+import { cn } from "@/lib/utils";
 import type { BadgeuseChoisissable, EtatFormulaire } from "@/types";
+import { ChoixQuiAutorisation, SELECTION_VIDE } from "./choix-qui-autorisation";
 
 export type ChoixAutorisation = { badgeuses: BadgeuseChoisissable[]; employes: EmployeChoisissable[]; groupes: GroupeChoisissable[]; departements: ElementArbre[] };
 
-const MODES: OptionCarte<ModeCible>[] = [
-  { valeur: "departement", libelle: TEXTES_CIBLES.modes.departement, Icone: Building2 },
-  { valeur: "groupe", libelle: TEXTES_CIBLES.modes.groupe, Icone: UsersRound },
-  { valeur: "personne", libelle: TEXTES_CIBLES.modes.personne, Icone: UserRound },
-];
-const HAUTEUR_LISTE = "max-h-72";
-
-/** Qui (département, groupe ou employés cochés) et quand en haut ; employés à gauche, badgeuses à droite. */
+/**
+ * Saisie sur un seul écran : à gauche qui (unités, groupes, employés mêlés), à droite les badgeuses
+ * et la période, en bas le résumé et l'enregistrement (demande du 16/12/2026 : moins de défilement).
+ */
 export function SaisieAutorisations({ choix, onTermine }: { choix: ChoixAutorisation; onTermine: (succes: NonNullable<EtatFormulaire["succes"]>) => void }) {
   const { etat, envoyer, enCours } = useEnvoi(enregistrerAutorisations, onTermine, textes.echec);
-  const [mode, setMode] = useState<ModeCible>("departement");
-  const [cible, setCible] = useState("");
-  const [badgeuses, setBadgeuses] = useState<ReadonlySet<string>>(new Set());
+  const [selection, setSelection] = useState<SelectionCibles>(SELECTION_VIDE);
+  const [badgeuses, setBadgeuses] = useState<ReadonlySet<string>>(() => new Set(choix.badgeuses.length === 1 ? [choix.badgeuses[0].id] : []));
+  const [aujourdhui] = useState(() => jourDansFuseau(new Date(), FUSEAU_HORAIRE));
   const erreurs = etat.erreursChamps;
-  const changerMode = (nouveau: ModeCible) => {
-    setMode(nouveau);
-    setCible("");
-  };
+  const nombreEmployes = employesDeLaSelection(selection, choix.employes, choix.departements).length;
 
   return (
-    <form onSubmit={envoyer} noValidate className="rounded-xl border border-bordure bg-surface shadow-carte" aria-labelledby="titre-saisie">
-      <h2 id="titre-saisie" className="border-b border-bordure px-4 py-3.5 text-base font-semibold text-marine sm:px-5">
-        {textes.saisie}
-      </h2>
-      <div className="grid gap-5 border-b border-bordure bg-fond/60 p-4 sm:p-5 lg:grid-cols-2">
-        <ChoixCartes nom="mode-cible" legende={TEXTES_CIBLES.modeSelection} options={MODES} valeur={mode} onChanger={changerMode} classeGrille="grid-cols-1 sm:grid-cols-3" />
-        <PeriodeCible erreurs={erreurs} />
-      </div>
-      <div className="grid gap-6 p-4 sm:p-5 lg:grid-cols-2">
-        <section aria-label={textes.employes} className="flex min-w-0 flex-col gap-2">
-          {mode === "personne" ? (
-            <ChoixEmployes employes={choix.employes} departements={choix.departements} nomChamp="cible" selectionInitiale={[]} textes={TEXTES_CIBLES} />
-          ) : (
-            <EmployesDeLaCible mode={mode} cible={cible} onChanger={setCible} choix={choix} />
-          )}
+    <form onSubmit={envoyer} noValidate className="overflow-hidden rounded-xl border border-bordure bg-surface shadow-carte" aria-labelledby="titre-saisie">
+      <h2 id="titre-saisie" className="border-b border-bordure px-4 py-3 text-base font-semibold text-marine sm:px-5">{textes.saisie}</h2>
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <section aria-label={textes.qui} className="flex min-w-0 flex-col gap-2 p-4 sm:p-5">
+          <h3 className="text-sm font-medium text-texte">{textes.qui}</h3>
+          <ChoixQuiAutorisation choix={choix} selection={selection} onChanger={setSelection} />
           <MessageErreur message={erreurs?.cible} />
         </section>
-        <section aria-label={textes.badgeuses} className="flex min-w-0 flex-col gap-2">
-          {choix.badgeuses.length > 0 ? (
-            <ListeACocher nomChamp="badgeuses" libelle={textes.badgeuses} elements={choix.badgeuses} selection={badgeuses} onChanger={setBadgeuses} classeListe={HAUTEUR_LISTE} />
-          ) : (
-            <p className="rounded-lg border border-bordure bg-fond p-4 text-base text-texte-secondaire">
-              {textes.aucuneBadgeuse}{" "}
-              <Link href={CHEMIN_APPAREILS} className="font-semibold text-primaire underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primaire">
-                {textes.versBadgeuses}
-              </Link>
-            </p>
-          )}
-          <MessageErreur message={erreurs?.badgeuses} />
-        </section>
+        <div className="flex flex-col gap-5 border-t border-bordure bg-fond/60 p-4 sm:p-5 lg:border-s lg:border-t-0">
+          <ChoixBadgeuses badgeuses={choix.badgeuses} selection={badgeuses} onChanger={setBadgeuses} erreur={erreurs?.badgeuses} />
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-1 text-sm font-medium text-texte">{textes.quand}</legend>
+            <ChampDate nom="dateDebut" libelle={TEXTES_CIBLES.dateDebut} defaultValue={aujourdhui} required erreur={erreurs?.dateDebut} />
+            <ChampDate nom="dateFin" libelle={TEXTES_CIBLES.dateFin} defaultValue="" erreur={erreurs?.dateFin} />
+          </fieldset>
+        </div>
       </div>
-      <div className="flex flex-col gap-3 border-t border-bordure bg-fond px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
+      <div className="flex flex-col gap-3 border-t border-bordure bg-fond px-4 py-3 sm:flex-row sm:items-center sm:px-5">
+        <p className="text-sm font-medium tabular-nums text-texte-secondaire" aria-live="polite">{textes.resume(nombreEmployes, badgeuses.size)}</p>
         <div role="alert" className="flex-1">
           <MessageErreur message={etat.message} />
         </div>
@@ -87,42 +66,57 @@ export function SaisieAutorisations({ choix, onTermine }: { choix: ChoixAutorisa
   );
 }
 
-/** Choix d'un groupe ou d'un département, puis les employés qu'il contient aujourd'hui. */
-function EmployesDeLaCible({ mode, cible, onChanger, choix }: { mode: "groupe" | "departement"; cible: string; onChanger: (id: string) => void; choix: ChoixAutorisation }) {
-  const options = mode === "groupe" ? choix.groupes.map((groupe) => ({ valeur: groupe.id, libelle: groupe.nom })) : optionsArbre(choix.departements);
-  const vises = employesVises(mode, cible, choix.employes, choix.departements);
-  if (mode === "groupe" && options.length === 0) return <p className="rounded-lg border border-bordure bg-fond p-4 text-base text-texte-secondaire">{TEXTES_CIBLES.aucunGroupe}</p>;
+/** Badgeuses en cartes à cocher (nom, n° de série, ouverte ou réservée), avec « Tout cocher ». */
+function ChoixBadgeuses({ badgeuses, selection, onChanger, erreur }: {
+  badgeuses: BadgeuseChoisissable[];
+  selection: ReadonlySet<string>;
+  onChanger: (selection: ReadonlySet<string>) => void;
+  erreur?: string;
+}) {
+  const toutes = badgeuses.length > 0 && badgeuses.every(({ id }) => selection.has(id));
+  const basculer = (id: string) => {
+    const suivantes = new Set(selection);
+    if (suivantes.has(id)) suivantes.delete(id);
+    else suivantes.add(id);
+    onChanger(suivantes);
+  };
   return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-medium text-texte">{textes.employes}</h3>
-        <span className="rounded-md bg-ciel px-2 py-0.5 text-sm font-medium tabular-nums text-marine" aria-live="polite">
-          {textes.concernes(vises.length)}
-        </span>
+    <fieldset className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <legend className="text-sm font-medium text-texte">{textes.badgeuses}</legend>
+        {badgeuses.length > 1 && (
+          <button type="button" onClick={() => onChanger(new Set(toutes ? [] : badgeuses.map(({ id }) => id)))} className="min-h-9 rounded-md px-2 text-sm font-semibold text-primaire hover:bg-ciel focus-visible:outline-2 focus-visible:outline-primaire">
+            {toutes ? textes.toutDecocher : textes.toutCocher}
+          </button>
+        )}
       </div>
-      <ChampSelection
-        nom={`${mode}-cible`}
-        libelle={mode === "groupe" ? TEXTES_CIBLES.groupe : TEXTES_CIBLES.departement}
-        options={options}
-        optionVide={mode === "groupe" ? TEXTES_CIBLES.choisirGroupe : TEXTES_CIBLES.choisirDepartement}
-        value={cible}
-        onChange={(evenement) => onChanger(evenement.target.value)}
-      />
-      {cible === "" || vises.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-bordure-champ px-4 py-8 text-center text-base text-texte-secondaire">{cible === "" ? textes.choisirCible[mode] : TEXTES_CIBLES.employesConcernes(0)}</p>
+      {badgeuses.length === 0 ? (
+        <p className="rounded-lg border border-bordure bg-surface p-3 text-base text-texte-secondaire">
+          {textes.aucuneBadgeuse}{" "}
+          <Link href={CHEMIN_APPAREILS} className="font-semibold text-primaire underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primaire">{textes.versBadgeuses}</Link>
+        </p>
       ) : (
-        <ul tabIndex={0} aria-label={textes.employes} className={`${HAUTEUR_LISTE} divide-y divide-bordure overflow-y-auto rounded-lg border border-bordure bg-surface focus-visible:outline-2 focus-visible:outline-primaire`}>
-          {vises.map((employe) => (
-            <li key={employe.id} className="flex min-h-11 items-center gap-3 px-3 py-2">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-canevas text-sm font-semibold text-texte-secondaire" aria-hidden="true">
-                {initiales(employe.nomComplet)}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-base font-medium text-texte">{employe.nomComplet}</span>
-              <span className="shrink-0 font-mono text-sm tabular-nums text-texte-secondaire">{employe.matricule}</span>
-            </li>
-          ))}
+        <ul className="flex max-h-56 flex-col gap-1.5 overflow-y-auto">
+          {badgeuses.map((badgeuse) => {
+            const estCochee = selection.has(badgeuse.id);
+            return (
+              <li key={badgeuse.id}>
+                <label className={cn("flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border bg-surface px-3 py-2 transition-colors duration-150 has-focus-visible:outline-2 has-focus-visible:outline-primaire", estCochee ? "border-primaire bg-ciel/60" : "border-bordure hover:border-bordure-champ")}>
+                  <input type="checkbox" name="badgeuses" value={badgeuse.id} checked={estCochee} onChange={() => basculer(badgeuse.id)} className="sr-only" />
+                  <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md", estCochee ? "bg-primaire text-sur-couleur" : "bg-ciel text-primaire")} aria-hidden="true">
+                    {estCochee ? <Check className="size-4" /> : <ScanLine className="size-4" />}
+                  </span>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate text-base font-semibold text-texte">{badgeuse.nom}</span>
+                    <span className="truncate text-sm text-texte-secondaire">{badgeuse.detail}</span>
+                  </span>
+                </label>
+              </li>
+            );
+          })}
         </ul>
       )}
-    </>
+      <MessageErreur message={erreur} />
+    </fieldset>
   );
 }

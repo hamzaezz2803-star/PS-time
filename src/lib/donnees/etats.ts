@@ -34,12 +34,13 @@ const heure = (minutes: number | null) => (minutes === null ? "" : heureLisible(
 const nombre = (valeur: number) => String(valeur).replace(".", ",");
 const limiter = (lignes: string[][]): TableauEtat => ({ lignes: lignes.slice(0, RAPPORT_LIGNES_MAX), estTronque: lignes.length > RAPPORT_LIGNES_MAX });
 
-/** Condition SQL (paramétrée) des employés retenus : département (sous-départements compris), nom ou matricule. */
+/** Condition SQL (paramétrée) des employés retenus : département (sous-départements compris), groupe, nom ou matricule. */
 async function conditionEmployes(recherche: RechercheEtat): Promise<SQL | undefined> {
   const conditions: (SQL | undefined)[] = [];
   if (recherche.departementId) {
     conditions.push(inArray(employes.departementId, [recherche.departementId, ...idsDescendants(await listerDepartements(), recherche.departementId)]));
   }
+  if (recherche.groupeId) conditions.push(eq(employes.groupeId, recherche.groupeId));
   if (recherche.employe) {
     const motif = motifContient(recherche.employe);
     conditions.push(or(ilike(employes.nom, motif), ilike(employes.prenom, motif), ilike(employes.matricule, motif)));
