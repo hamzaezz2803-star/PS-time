@@ -7,6 +7,7 @@ import {
   LONGUEUR_MAX_RECHERCHE,
 } from "@/lib/constantes";
 import { estDansLeFutur, heureLocaleVersUtc } from "@/lib/metier/pointages";
+import { ETATS_CASES_JOURNEE } from "@/lib/metier/sequence-pointages";
 import { TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
 import { lireTexte, premieresErreurs, texteFacultatif } from "./commun";
 
@@ -71,4 +72,42 @@ const schemaRecherche = z.object({
 export function lireRecherchePointages(parametres: Record<string, string | string[] | undefined>): RecherchePointages {
   const brut = (cle: string) => (typeof parametres[cle] === "string" ? parametres[cle] : undefined);
   return schemaRecherche.parse({ employe: brut("employe") ?? "", jour: brut("jour") || null });
+}
+
+/** Une journée saisie d'un coup (Détail jour) : les cases remplies, dans l'ordre, avec leur état. */
+export type DonneesJournee = {
+  employeId: string;
+  pointages: { caseIndex: number; horodatage: Date; etat: "entree" | "sortie" }[];
+  remarque: string | null;
+};
+
+const schemaCase = z.object({
+  jour: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: erreurs.jourInvalide }),
+  heure: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: erreurs.heureInvalide }),
+});
+
+/**
+ * Valide la saisie d'une journée : employé, cases `heure-<n>` / `jour-<n>` (une case vide est
+ * ignorée, au moins une remplie), jamais dans le futur, remarque. Erreurs rangées sous `heure-<n>`.
+ */
+export function validerJourneePointages(formulaire: FormData, maintenant: Date): { ok: true; donnees: DonneesJournee } | { ok: false; erreursChamps: Record<string, string> } {
+  const employe = z.uuid().safeParse(lireTexte(formulaire.get("employes")));
+  if (!employe.success) return { ok: false, erreursChamps: { employeIds: erreurs.employeIntrouvable } };
+  const remarque = texteFacultatif.pipe(z.string().max(LONGUEUR_MAX_REMARQUE_POINTAGE).nullable()).safeParse(lireTexte(formulaire.get("remarque")));
+  if (!remarque.success) return { ok: false, erreursChamps: { remarque: erreurs.remarqueTropLongue(LONGUEUR_MAX_REMARQUE_POINTAGE) } };
+
+  const pointagesSaisis: DonneesJournee["pointages"] = [];
+  for (const [caseIndex, etat] of ETATS_CASES_JOURNEE.entries()) {
+    const heure = lireTexte(formulaire.get(`heure-${caseIndex}`)).trim();
+    if (heure === "") continue;
+    const champ = `heure-${caseIndex}`;
+    const saisie = schemaCase.safeParse({ jour: lireTexte(formulaire.get(`jour-${caseIndex}`)), heure });
+    if (!saisie.success) return { ok: false, erreursChamps: { [champ]: saisie.error.issues[0].message } };
+    const horodatage = heureLocaleVersUtc(saisie.data.jour, saisie.data.heure, FUSEAU_HORAIRE);
+    if (!horodatage) return { ok: false, erreursChamps: { [champ]: erreurs.jourInvalide } };
+    if (estDansLeFutur(horodatage, maintenant)) return { ok: false, erreursChamps: { [champ]: erreurs.futur } };
+    pointagesSaisis.push({ caseIndex, horodatage, etat });
+  }
+  if (pointagesSaisis.length === 0) return { ok: false, erreursChamps: { journee: erreurs.journeeVide } };
+  return { ok: true, donnees: { employeId: employe.data, pointages: pointagesSaisis, remarque: remarque.data } };
 }

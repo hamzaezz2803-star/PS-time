@@ -4,7 +4,7 @@ import { and, count, desc, eq, gte, ilike, inArray, lt, or, type SQL } from "dri
 import { FUSEAU_HORAIRE } from "@/lib/constantes";
 import { heureLocaleVersUtc } from "@/lib/metier/pointages";
 import { motifContient } from "@/lib/metier/recherche";
-import type { DonneesPointages, EtatPointage, RecherchePointages } from "@/lib/validation/pointage";
+import type { DonneesJournee, DonneesPointages, EtatPointage, RecherchePointages } from "@/lib/validation/pointage";
 import type { PointageListe } from "@/types";
 import { obtenirBase } from "./base";
 import { departements, employes, photosEmployes, pointages } from "./schema";
@@ -92,6 +92,25 @@ export async function insererPointagesManuels(donnees: DonneesPointages & { etat
       .onConflictDoNothing({ target: [pointages.employeId, pointages.horodatage, pointages.etat] });
     return nouveaux.length;
   });
+}
+
+/** Enregistre en une seule requête (tout ou rien) les pointages d'une journée saisie d'un coup. Renvoie le nombre ajouté (doublons ignorés). */
+export async function insererJourneeManuelle(donnees: DonneesJournee, saisiPar: string): Promise<number> {
+  const resultat = await obtenirBase()
+    .insert(pointages)
+    .values(
+      donnees.pointages.map(({ horodatage, etat }) => ({
+        id: crypto.randomUUID(),
+        employeId: donnees.employeId,
+        horodatage,
+        etat,
+        source: "manuel",
+        remarque: donnees.remarque,
+        saisiPar,
+      })),
+    )
+    .onConflictDoNothing({ target: [pointages.employeId, pointages.horodatage, pointages.etat] });
+  return resultat.rowCount ?? 0;
 }
 
 /** Supprime un pointage manuel (jamais un pointage de badgeuse). Renvoie false s'il n'existe plus. */

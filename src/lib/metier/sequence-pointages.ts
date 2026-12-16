@@ -37,6 +37,37 @@ export function incoherence(pointages: readonly PointageSequence[], nouveau: Poi
   return null;
 }
 
+/** Cases de la saisie d'une journée, dans l'ordre : Entrée, Sortie (pause), Retour (pause), Sortie. */
+export const ETATS_CASES_JOURNEE = ["entree", "sortie", "entree", "sortie"] as const;
+
+export type RefusJournee = Incoherence | "ordre" | "deja_pointe";
+
+/**
+ * Contrôle d'une journée saisie d'un coup : heures strictement croissantes, aucune à l'instant d'une
+ * entrée ou sortie déjà pointée, et chaque nouveau pointage cohérent avec ses voisins dans la journée
+ * finale (existants et nouveaux ensemble). Deux pointages déjà là ne sont pas recontrôlés.
+ */
+export function controlerJournee(existants: readonly PointageSequence[], nouveaux: readonly PointageSequence[]): { index: number; raison: RefusJournee } | null {
+  const instantsPris = new Set(presences(existants).map((pointage) => pointage.instant));
+  for (const [index, nouveau] of nouveaux.entries()) {
+    if (index > 0 && nouveau.instant <= nouveaux[index - 1].instant) return { index, raison: "ordre" };
+    if (instantsPris.has(nouveau.instant)) return { index, raison: "deja_pointe" };
+  }
+  for (const [index, nouveau] of nouveaux.entries()) {
+    const raison = incoherence([...existants, ...nouveaux.filter((autre) => autre !== nouveau)], nouveau);
+    if (raison) return { index, raison };
+  }
+  return null;
+}
+
+/**
+ * Minute de service d'une heure saisie : pour un service de nuit, une heure avant `seuilLendemain`
+ * (12 h avant le début prévu) est celle du lendemain. Sans seuil, l'heure telle quelle.
+ */
+export function minuteDeService(minutes: number, seuilLendemain: number | null): number {
+  return seuilLendemain !== null && minutes < seuilLendemain ? minutes + MINUTES_PAR_JOUR : minutes;
+}
+
 /** Une borne d'un couple : minute de service (au-delà de 24:00 le lendemain) ; `estAutomatique` : coupure de minuit. */
 export type Borne = { minutes: number; estAutomatique: boolean };
 export type Couple = { numero: number; entree: Borne | null; sortie: Borne | null; dureeMinutes: number | null };

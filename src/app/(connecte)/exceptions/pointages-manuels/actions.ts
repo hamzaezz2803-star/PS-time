@@ -8,15 +8,15 @@ import { CHEMIN_POINTAGES_MANUELS } from "@/lib/constantes";
 import { peutAcceder } from "@/lib/metier/droits";
 import { employesExistent } from "@/lib/donnees/groupes";
 import { evaluerPointages, groupesDesEmployes } from "@/lib/donnees/planning";
-import { insererPointagesManuels, supprimerPointageManuel } from "@/lib/donnees/pointages";
+import { insererJourneeManuelle, insererPointagesManuels, supprimerPointageManuel } from "@/lib/donnees/pointages";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import { bilanPointages } from "@/lib/metier/pointages";
 import { TEXTES_EXCEPTIONS } from "@/lib/textes/exceptions";
 import { TEXTES_NOTIFICATIONS } from "@/lib/textes/notifications";
 import { libelleService, libelleStatut, resumerStatuts } from "@/lib/textes/statut-pointage";
-import { deciderEtats } from "@/lib/donnees/sequence-pointages";
+import { controlerJourneeEmploye, deciderEtats } from "@/lib/donnees/sequence-pointages";
 import type { Incoherence } from "@/lib/metier/sequence-pointages";
-import { ETAT_AUTOMATIQUE, validerPointages, type EtatPointage } from "@/lib/validation/pointage";
+import { ETAT_AUTOMATIQUE, validerJourneePointages, validerPointages, type EtatPointage } from "@/lib/validation/pointage";
 import type { EtatFormulaire } from "@/types";
 
 const textes = TEXTES_EXCEPTIONS.pointages;
@@ -99,4 +99,34 @@ export async function supprimerPointage(_etat: EtatFormulaire, formulaire: FormD
     return { message: textes.erreurs.echecSuppression };
   }
   return { succes: { message: textes.supprime, idSelectionne: null } };
+}
+
+/**
+ * Journée d'un employé saisie d'un coup depuis le Détail jour : Entrée, Sortie (pause), Retour,
+ * Sortie, cases vides ignorées. Tout ou rien : heures dans l'ordre, même journée de service et
+ * séquence cohérente avec les pointages déjà là, sinon rien n'est enregistré (erreur sous la case).
+ */
+export async function saisirJourneePointages(_etat: EtatFormulaire, formulaire: FormData): Promise<EtatFormulaire> {
+  const utilisateur = await obtenirUtilisateurPourEspace();
+  if (!peutAcceder(utilisateur, "pointages_manuels")) return { message: textes.droits };
+
+  const validation = validerJourneePointages(formulaire, new Date());
+  if (!validation.ok) return { erreursChamps: validation.erreursChamps };
+  const { donnees } = validation;
+
+  try {
+    if (!(await employesExistent([donnees.employeId]))) return { erreursChamps: { employeIds: textes.erreurs.employeIntrouvable } };
+    const refus = await controlerJourneeEmploye(donnees.employeId, donnees.pointages);
+    if (refus) return { erreursChamps: { [`heure-${donnees.pointages[refus.index].caseIndex}`]: textes.erreurs.sequence[refus.raison] } };
+    const enregistres = await insererJourneeManuelle(donnees, utilisateur.id);
+    console.info("Journée de pointages manuels ajoutée", { utilisateurId: utilisateur.id, saisis: donnees.pointages.length, enregistres });
+    if (enregistres > 0) {
+      await notifier("pointage", "creation", TEXTES_NOTIFICATIONS.libellePointages(`${textes.etats.entree} / ${textes.etats.sortie}`, 1), CHEMIN_POINTAGES_MANUELS);
+    }
+    refresh();
+    return { succes: { message: textes.cree(enregistres, donnees.pointages.length - enregistres), idSelectionne: null } };
+  } catch (erreur) {
+    journaliserEchec("de l'enregistrement", erreur);
+    return { message: textes.erreurs.echec };
+  }
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { couplesDuJour, etatAutomatique, incoherence, tempsParJour } from "./sequence-pointages.ts";
+import { controlerJournee, couplesDuJour, etatAutomatique, incoherence, minuteDeService, tempsParJour } from "./sequence-pointages.ts";
 
 const h = (heures: number) => heures * 60;
 const p = (heures: number, etat: string) => ({ instant: h(heures), minutes: h(heures), etat });
@@ -86,5 +86,42 @@ describe("couplesDuJour", () => {
 
   it("ne coupe pas un couple qui finit à minuit pile", () => {
     assert.equal(couplesDuJour([p(16, "entree"), p(24, "sortie")]).length, 1);
+  });
+});
+
+describe("controlerJournee", () => {
+  const journee = (...heures: number[]) => heures.map((heure, index) => p(heure, index % 2 === 0 ? "entree" : "sortie"));
+
+  it("accepte une journée complète saisie d'un coup", () => {
+    assert.equal(controlerJournee([], journee(8, 12, 13, 17)), null);
+  });
+
+  it("complète les pointages déjà là (pause oubliée)", () => {
+    assert.equal(controlerJournee(journee(8, 17), [p(12, "sortie"), p(13, "entree")]), null);
+  });
+
+  it("refuse des heures qui ne se suivent pas", () => {
+    assert.deepEqual(controlerJournee([], journee(8, 12, 11, 17)), { index: 2, raison: "ordre" });
+  });
+
+  it("refuse une heure déjà pointée", () => {
+    assert.deepEqual(controlerJournee(journee(8), [p(8, "sortie")]), { index: 0, raison: "deja_pointe" });
+  });
+
+  it("refuse une séquence incohérente avec l'existant", () => {
+    assert.deepEqual(controlerJournee(journee(8, 12), [p(9, "entree")]), { index: 0, raison: "deux_entrees" });
+    assert.deepEqual(controlerJournee([], [p(12, "sortie")]), { index: 0, raison: "sortie_sans_entree" });
+    assert.deepEqual(controlerJournee([], [p(8, "entree"), p(12, "sortie"), p(17, "sortie")]), { index: 1, raison: "deux_sorties" });
+  });
+});
+
+describe("minuteDeService", () => {
+  it("place après minuit les heures d'un service de nuit avant le seuil", () => {
+    assert.equal(minuteDeService(h(22), h(10)), h(22));
+    assert.equal(minuteDeService(h(6), h(10)), h(30));
+  });
+
+  it("garde l'heure telle quelle sans service de nuit", () => {
+    assert.equal(minuteDeService(h(6), null), h(6));
   });
 });

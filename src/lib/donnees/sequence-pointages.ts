@@ -4,14 +4,14 @@ import { and, gte, inArray, lt } from "drizzle-orm";
 import { FUSEAU_HORAIRE, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
 import { jourDeService } from "@/lib/metier/planning-jour";
-import { etatAutomatique, incoherence, type Incoherence, type PointageSequence } from "@/lib/metier/sequence-pointages";
+import { controlerJournee, etatAutomatique, incoherence, type Incoherence, type PointageSequence, type RefusJournee } from "@/lib/metier/sequence-pointages";
 import type { EtatDemande, EtatPointage } from "@/lib/validation/pointage";
 import { obtenirBase } from "./base";
 import { chargerPlanning, groupesDesEmployes } from "./planning";
 import { employes, pointages } from "./schema";
 
-/** Pointages de chaque employé dans la même journée de service que `horodatage` (nuit comprise). */
-async function journeesDeService(employeIds: string[], horodatage: Date): Promise<Map<string, PointageSequence[]>> {
+/** Pointages des employés autour de `horodatage` (deux jours avant et après) et jour de service d'un instant. */
+async function contexteService(employeIds: string[], horodatage: Date) {
   const concernes = await groupesDesEmployes(employeIds);
   const planning = await chargerPlanning(concernes);
   const lignes = await obtenirBase()
@@ -24,9 +24,32 @@ async function journeesDeService(employeIds: string[], horodatage: Date): Promis
         lt(pointages.horodatage, new Date(horodatage.getTime() + 2 * UN_JOUR_MILLISECONDES)),
       ),
     );
+  const serviceDe = (employe: (typeof concernes)[number]) => (instant: Date) => jourDeService(employe, jourEtMinuteLocaux(instant, FUSEAU_HORAIRE), planning).jour;
+  return { concernes, lignes, serviceDe };
+}
+
+/**
+ * Contrôle d'une journée saisie d'un coup pour un employé : tous les pointages dans la même journée
+ * de service, puis `controlerJournee` avec les pointages déjà enregistrés ce jour-là.
+ */
+export async function controlerJourneeEmploye(employeId: string, nouveaux: { horodatage: Date; etat: string }[]): Promise<{ index: number; raison: RefusJournee | "autre_journee" } | null> {
+  const { concernes, lignes, serviceDe } = await contexteService([employeId], nouveaux[0].horodatage);
+  const employe = concernes.find((concerne) => concerne.id === employeId);
+  if (!employe) return { index: 0, raison: "autre_journee" };
+  const service = serviceDe(employe);
+  const jour = service(nouveaux[0].horodatage);
+  const autre = nouveaux.findIndex((nouveau) => service(nouveau.horodatage) !== jour);
+  if (autre >= 0) return { index: autre, raison: "autre_journee" };
+  const existants = lignes.filter((ligne) => service(ligne.horodatage) === jour).map((ligne) => ({ instant: ligne.horodatage.getTime(), etat: ligne.etat }));
+  return controlerJournee(existants, nouveaux.map((nouveau) => ({ instant: nouveau.horodatage.getTime(), etat: nouveau.etat })));
+}
+
+/** Pointages de chaque employé dans la même journée de service que `horodatage` (nuit comprise). */
+async function journeesDeService(employeIds: string[], horodatage: Date): Promise<Map<string, PointageSequence[]>> {
+  const { concernes, lignes, serviceDe } = await contexteService(employeIds, horodatage);
   const journees = new Map<string, PointageSequence[]>();
   for (const employe of concernes) {
-    const service = (instant: Date) => jourDeService(employe, jourEtMinuteLocaux(instant, FUSEAU_HORAIRE), planning).jour;
+    const service = serviceDe(employe);
     const jour = service(horodatage);
     journees.set(
       employe.id,
