@@ -300,6 +300,8 @@ export const NUANCIER_PLANNING = [
   "#0a2463", "#115e59", "#166534", "#854d0e", "#9a3412", "#b91c1c", "#be185d", "#000000",
 ] as const;
 export const COULEUR_REGLE_DEFAUT: CouleurRegle = "bleu";
+/** Plages d'une règle d'horaire dynamique, au plus. */
+export const PLAGES_REGLE_MAX = 12;
 export const DUREE_EVENEMENT_MAX_MINUTES = 1440;
 export const PAS_DUREE_EVENEMENT_MINUTES = 30;
 /** Début et durée d'une journée sans horaire prévu (place d'une demi-journée ou de quelques heures). */

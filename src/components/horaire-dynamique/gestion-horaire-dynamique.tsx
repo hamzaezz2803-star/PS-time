@@ -18,18 +18,18 @@ export function GestionHoraireDynamique({
   profils,
   employes,
   departements,
-  selection,
+  reglesEmployes,
 }: {
   regles: RegleHoraireListe[];
   profils: OptionSelection[];
   employes: EmployeChoisissable[];
   departements: ElementArbre[];
-  selection: string[];
+  reglesEmployes: Record<string, string>;
 }) {
   const [actif, setActif] = useState("regles");
   const onglets = [
     { id: "regles", libelle: `${textes.onglets.regles} (${regles.length})` },
-    { id: "employes", libelle: `${textes.onglets.employes} (${selection.length})` },
+    { id: "employes", libelle: `${textes.onglets.employes} (${Object.keys(reglesEmployes).length})` },
   ];
 
   return (
@@ -39,7 +39,7 @@ export function GestionHoraireDynamique({
         <ListeRegles regles={regles} profils={profils} />
       </PanneauOnglet>
       <PanneauOnglet base={BASE} id="employes" actif={actif}>
-        <EmployesHoraireDynamique employes={employes} departements={departements} selection={selection} />
+        <EmployesHoraireDynamique regles={regles} employes={employes} departements={departements} reglesEmployes={reglesEmployes} />
       </PanneauOnglet>
     </div>
   );

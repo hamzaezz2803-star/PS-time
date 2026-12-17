@@ -16,8 +16,18 @@ export function PastilleRegle({ couleur, code, nom }: { couleur: CouleurRegle; c
   );
 }
 
-/** Choix de la couleur d'une règle : une case par couleur (nom lu par les lecteurs d'écran), avec un aperçu. */
-export function ChoixCouleurRegle({ valeur, onChange, apercu }: { valeur: CouleurRegle; onChange: (couleur: CouleurRegle) => void; apercu: { code: string; nom: string } }) {
+/** Choix de la couleur d'une plage : une case par couleur (nom lu par les lecteurs d'écran), avec un aperçu de la pastille. */
+export function ChoixCouleurRegle({
+  valeur,
+  onChange,
+  apercu,
+  nom = "couleur",
+}: {
+  valeur: CouleurRegle;
+  onChange: (couleur: CouleurRegle) => void;
+  apercu: { code: string; nom: string };
+  nom?: string;
+}) {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 text-sm font-medium text-texte">{textes.couleur}</legend>
@@ -34,7 +44,7 @@ export function ChoixCouleurRegle({ valeur, onChange, apercu }: { valeur: Couleu
                 estChoisie ? "ring-2 ring-marine" : "hover:ring-2 hover:ring-bordure-champ",
               )}
             >
-              <input type="radio" name="couleur" value={couleur} checked={estChoisie} onChange={() => onChange(couleur)} className="sr-only" aria-label={textes.nomsCouleurs[couleur]} />
+              <input type="radio" name={nom} value={couleur} checked={estChoisie} onChange={() => onChange(couleur)} className="sr-only" aria-label={textes.nomsCouleurs[couleur]} />
               {estChoisie && <Check className="size-5 text-sur-couleur" strokeWidth={3} aria-hidden="true" />}
             </label>
           );

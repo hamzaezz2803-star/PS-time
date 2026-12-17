@@ -22,7 +22,9 @@ DELETE FROM demandes_conges WHERE employe_id::text LIKE '00000000-0000-4000-8000
 -- Événements de test.
 DELETE FROM evenements WHERE id::text LIKE '00000000-0000-4000-8000-%';
 -- Règles d'horaire dynamique de test, et celles saisies dans l'application sur un profil de test.
-DELETE FROM regles_horaires WHERE id::text LIKE '00000000-0000-4000-8000-%' OR profil_id::text LIKE '00000000-0000-4000-8000-%';
+DELETE FROM plages_regles_horaires WHERE profil_id::text LIKE '00000000-0000-4000-8000-%';
+DELETE FROM regles_horaires WHERE id::text LIKE '00000000-0000-4000-8000-%'
+  OR (id::text LIKE '00000000-0000-4000-9000-%' AND NOT EXISTS (SELECT 1 FROM plages_regles_horaires p WHERE p.regle_id = regles_horaires.id));
 DELETE FROM affectations WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM employes WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM groupes WHERE id::text LIKE '00000000-0000-4000-8000-%';

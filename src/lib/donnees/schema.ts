@@ -429,8 +429,9 @@ export const employes = pgTable(
     dateEmbauche: jour("date_embauche"),
     dateDebutEmploi: jour("date_debut_emploi"),
     dateFinEmploi: jour("date_fin_emploi"),
-    // Vrai : son horaire du jour est reconnu d'après son premier pointage (règles horaires).
-    horaireDynamique: boolean("horaire_dynamique").notNull().default(false),
+    // Règle d'horaire dynamique de l'employé : son horaire du jour est reconnu d'après son premier
+    // pointage (vide : il suit sa rotation).
+    regleHoraireId: uuid("regle_horaire_id").references((): AnyPgColumn => reglesHoraires.id, { onDelete: "set null" }),
     // Pointage hors badgeuse (PC, tablette, téléphone) : autorisation et conditions exigées.
     pointageDistance: boolean("pointage_distance").notNull().default(false),
     // Appareils autorisés, codes séparés par des virgules (ex. « pc,tablette ») ; vide si non autorisé.
@@ -813,24 +814,46 @@ export const reglesHoraires = pgTable(
   "regles_horaires",
   {
     id: identifiantUnique(),
+    code: varchar("code", { length: 3 }).notNull(),
+    libelle: varchar("libelle", { length: 100 }).notNull(),
+    estActif: boolean("est_actif").notNull().default(true),
+    creeLe: dateCreation(),
+    modifieLe: dateModification(),
+  },
+  (table) => [
+    uniqueIndex("regles_horaires_code_idx").on(table.code),
+    uniqueIndex("regles_horaires_libelle_idx").on(sql`lower(${table.libelle})`),
+    check("regles_horaires_code_valide", sql`${table.code} ~ '^[A-Z0-9]{1,3}$'`),
+    check("regles_horaires_libelle_non_vide", sql`char_length(trim(${table.libelle})) > 0`),
+  ],
+);
+
+/** Plage d'une règle d'horaire dynamique : fenêtre du premier pointage, jours, profil appliqué. */
+export const plagesReglesHoraires = pgTable(
+  "plages_regles_horaires",
+  {
+    id: identifiantUnique(),
+    regleId: uuid("regle_id")
+      .notNull()
+      .references(() => reglesHoraires.id, { onDelete: "cascade" }),
     debutMinutes: int("debut_minutes").notNull(),
     finMinutes: int("fin_minutes").notNull(),
     joursSemaine: varchar("jours_semaine", { length: 7 }).notNull().default("1234567"),
-    // Un profil utilisé par une règle ne peut pas être supprimé.
+    // Un profil utilisé par une plage ne peut pas être supprimé.
     profilId: uuid("profil_id")
       .notNull()
       .references(() => profilsHoraires.id, { onDelete: "no action" }),
-    estActif: boolean("est_actif").notNull().default(true),
     // Couleur de la pastille dans le rapport des présences (palette fixe).
     couleur: varchar("couleur", { length: 15 }).notNull().default(COULEUR_REGLE_DEFAUT),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
   },
   (table) => [
-    index("regles_horaires_profil_idx").on(table.profilId),
-    check("regles_horaires_couleur_valide", sql`${table.couleur} IN (${listeSql(COULEURS_REGLE)})`),
-    check("regles_horaires_bornes", sql`${table.debutMinutes} BETWEEN 0 AND 1439 AND ${table.finMinutes} BETWEEN 1 AND 1440 AND ${table.finMinutes} > ${table.debutMinutes}`),
-    check("regles_horaires_jours_valides", sql`${table.joursSemaine} ~ '^[1-7]{1,7}$'`),
+    index("plages_regles_horaires_regle_idx").on(table.regleId),
+    index("plages_regles_horaires_profil_idx").on(table.profilId),
+    check("plages_regles_horaires_couleur_valide", sql`${table.couleur} IN (${listeSql(COULEURS_REGLE)})`),
+    check("plages_regles_horaires_bornes", sql`${table.debutMinutes} BETWEEN 0 AND 1439 AND ${table.finMinutes} BETWEEN 1 AND 1440 AND ${table.finMinutes} > ${table.debutMinutes}`),
+    check("plages_regles_horaires_jours_valides", sql`${table.joursSemaine} ~ '^[1-7]{1,7}$'`),
   ],
 );
 

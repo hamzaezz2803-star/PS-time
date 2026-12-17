@@ -323,6 +323,20 @@
       "when": 1797418660708,
       "tag": "0045_niveaux_signature",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797429269535,
+      "tag": "0046_regles_horaires_plages",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797519402529,
+      "tag": "0047_regles_horaires_code_libelle",
+      "breakpoints": true
     }
   ]
 }

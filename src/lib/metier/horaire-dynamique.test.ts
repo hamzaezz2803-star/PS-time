@@ -6,20 +6,22 @@ import {
   jourIso,
   joursVersTexte,
   normaliserJours,
+  plageEnConflit,
+  plageReconnue,
+  plagesSeCroisent,
   premiersPointages,
-  regleEnConflit,
-  regleReconnue,
-  reglesSeChevauchent,
   texteVersJours,
-  type RegleHoraire,
+  type PlageDynamique,
 } from "./horaire-dynamique.ts";
 import { planningDuJour, type DonneesPlanning } from "./planning-jour.ts";
 import { PLAGES_JOURNEE_TYPE } from "./profil-horaire.ts";
 
 // Données fictives.
 const h = (heures: number, minutes = 0) => heures * 60 + minutes;
-const regle = (id: string, debut: number, fin: number, jours = [1, 2, 3, 4, 5, 6, 7], estActif = true): RegleHoraire => ({
+const TOUS = [1, 2, 3, 4, 5, 6, 7];
+const plage = (id: string, debut: number, fin: number, jours = TOUS, estActif = true, regleId = "EQP"): PlageDynamique => ({
   id,
+  regleId,
   debut,
   fin,
   jours,
@@ -48,51 +50,51 @@ describe("jours de la semaine", () => {
   });
 });
 
-describe("chevauchement des règles", () => {
+describe("plages qui se croisent dans une règle", () => {
   it("croise deux fenêtres qui se recouvrent le même jour", () => {
-    assert.equal(reglesSeChevauchent(regle("a", h(6), h(8)), regle("b", h(7), h(9))), true);
+    assert.equal(plagesSeCroisent(plage("a", h(6), h(8)), plage("b", h(7), h(9))), true);
   });
 
-  it("accepte deux fenêtres bout à bout (fin exclue)", () => {
-    assert.equal(reglesSeChevauchent(regle("a", h(6), h(8)), regle("b", h(8), h(10))), false);
+  it("accepte deux fenêtres bout à bout (fin exclue) ou sur des jours différents", () => {
+    assert.equal(plagesSeCroisent(plage("a", h(6), h(8)), plage("b", h(8), h(10))), false);
+    assert.equal(plagesSeCroisent(plage("a", h(6), h(8), [1, 2, 3, 4, 5]), plage("b", h(6), h(8), [6, 7])), false);
   });
 
-  it("accepte la même fenêtre sur des jours différents", () => {
-    assert.equal(reglesSeChevauchent(regle("a", h(6), h(8), [1, 2, 3, 4, 5]), regle("b", h(6), h(8), [6, 7])), false);
-  });
-
-  it("ignore une règle inactive", () => {
-    assert.equal(reglesSeChevauchent(regle("a", h(6), h(8)), regle("b", h(6), h(8), undefined, false)), false);
-  });
-
-  it("ne compare pas une règle avec elle-même (modification)", () => {
-    const existante = regle("a", h(6), h(8));
-    assert.equal(regleEnConflit({ ...existante, fin: h(9) }, [existante]), null);
-    assert.equal(regleEnConflit(regle("b", h(7), h(9)), [existante])?.id, "a");
+  it("donne le rang de la première plage en conflit, ou null", () => {
+    assert.equal(plageEnConflit([plage("a", h(5), h(7)), plage("b", h(13), h(15)), plage("c", h(14), h(16))]), 2);
+    assert.equal(plageEnConflit([plage("a", h(5), h(7)), plage("b", h(13), h(15))]), null);
   });
 });
 
-describe("règle reconnue", () => {
-  const regles = [regle("matin", h(5), h(9), [1, 2, 3, 4, 5]), regle("samedi", h(5), h(9), [6]), regle("soir", h(13), h(15))];
+describe("plage reconnue", () => {
+  const plages = [
+    plage("matin", h(5), h(9), [1, 2, 3, 4, 5]),
+    plage("samedi", h(5), h(9), [6]),
+    plage("soir", h(13), h(15)),
+    // Même fenêtre dans une autre règle : permise, elle ne sert qu'aux employés de cette règle.
+    plage("bureau", h(5), h(9), TOUS, true, "BUR"),
+  ];
 
-  it("prend la règle dont la fenêtre et le jour conviennent", () => {
-    assert.equal(regleReconnue(regles, LUNDI, h(7, 45))?.id, "matin");
-    assert.equal(regleReconnue(regles, SAMEDI, h(7, 45))?.id, "samedi");
-    assert.equal(regleReconnue(regles, LUNDI, h(14))?.id, "soir");
+  it("prend la plage de la règle de l'employé dont la fenêtre et le jour conviennent", () => {
+    assert.equal(plageReconnue(plages, "EQP", LUNDI, h(7, 45))?.id, "matin");
+    assert.equal(plageReconnue(plages, "EQP", SAMEDI, h(7, 45))?.id, "samedi");
+    assert.equal(plageReconnue(plages, "EQP", LUNDI, h(14))?.id, "soir");
+    assert.equal(plageReconnue(plages, "BUR", LUNDI, h(7, 45))?.id, "bureau");
   });
 
   it("borne : début inclus, fin exclue", () => {
-    assert.equal(regleReconnue(regles, LUNDI, h(5))?.id, "matin");
-    assert.equal(regleReconnue(regles, LUNDI, h(9)), null);
+    assert.equal(plageReconnue(plages, "EQP", LUNDI, h(5))?.id, "matin");
+    assert.equal(plageReconnue(plages, "EQP", LUNDI, h(9)), null);
   });
 
-  it("n'invente rien : aucune règle, ou une règle inactive", () => {
-    assert.equal(regleReconnue(regles, LUNDI, h(11)), null);
-    assert.equal(regleReconnue([regle("x", h(5), h(9), undefined, false)], LUNDI, h(6)), null);
+  it("n'invente rien : aucune plage, une règle inactive, ou une autre règle", () => {
+    assert.equal(plageReconnue(plages, "EQP", LUNDI, h(11)), null);
+    assert.equal(plageReconnue([plage("x", h(5), h(9), TOUS, false)], "EQP", LUNDI, h(6)), null);
+    assert.equal(plageReconnue(plages, "AUTRE", LUNDI, h(6)), null);
   });
 
-  it("ne devine pas quand plusieurs règles conviennent", () => {
-    assert.equal(regleReconnue([regle("a", h(5), h(9)), regle("b", h(6), h(8))], LUNDI, h(7)), null);
+  it("ne devine pas quand plusieurs plages de la règle conviennent", () => {
+    assert.equal(plageReconnue([plage("a", h(5), h(9)), plage("b", h(6), h(8))], "EQP", LUNDI, h(7)), null);
   });
 });
 
@@ -123,7 +125,7 @@ describe("planning du jour avec horaire dynamique", () => {
     affectations: [{ rotationId: "rot", groupeId: null, employeId: "e1", dateDebut: "2026-01-01", dateFin: null }],
     rotations: new Map([["rot", { id: "rot", nom: "Rotation", type: "cycle", nombreJours: 1, jours: { 0: "profil-rotation" } }]]),
     profils: new Map([profil("profil-matin"), profil("profil-rotation")].map((p) => [p.id, p])),
-    horaireDynamique: { regles: [regle("matin", h(5), h(9))], premiersPointages: new Map(premiers) },
+    horaireDynamique: { plages: [plage("matin", h(5), h(9))], reglesEmployes: new Map([["e1", "EQP"]]), premiersPointages: new Map(premiers) },
   });
   const employe = { id: "e1", groupeId: null };
 

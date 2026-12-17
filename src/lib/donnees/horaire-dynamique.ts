@@ -1,149 +1,185 @@
 import "server-only";
 
-import { and, asc, eq, gte, inArray, lt, notInArray } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNotNull, lt, ne, notInArray, or, sql } from "drizzle-orm";
 import { COULEUR_REGLE_DEFAUT, COULEURS_REGLE, FUSEAU_HORAIRE, LIMITE_LISTE_PROGRAMME, UN_JOUR_MILLISECONDES, type CouleurRegle } from "@/lib/constantes";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
-import { joursVersTexte, premiersPointages, regleEnConflit, texteVersJours, type RegleHoraire } from "@/lib/metier/horaire-dynamique";
+import { joursVersTexte, premiersPointages, texteVersJours, type PlageDynamique } from "@/lib/metier/horaire-dynamique";
 import type { DonneesHoraireDynamique } from "@/lib/metier/planning-jour";
-import { minutesVersHeure } from "@/lib/metier/programme";
-import { TEXTES_HORAIRE_DYNAMIQUE } from "@/lib/textes/horaire-dynamique";
 import type { DonneesRegleHoraire } from "@/lib/validation/regle-horaire";
-import type { RegleHoraireListe } from "@/types";
-import { obtenirBase, type Base } from "./base";
-import { employes, pointages, profilsHoraires, reglesHoraires } from "./schema";
-
-type Transaction = Parameters<Parameters<Base["transaction"]>[0]>[0];
-
-const colonnesRegle = {
-  id: reglesHoraires.id,
-  debut: reglesHoraires.debutMinutes,
-  fin: reglesHoraires.finMinutes,
-  joursSemaine: reglesHoraires.joursSemaine,
-  profilId: reglesHoraires.profilId,
-  estActif: reglesHoraires.estActif,
-};
-
-const versRegle = ({ joursSemaine, ...regle }: { joursSemaine: string } & Omit<RegleHoraire, "jours">): RegleHoraire => ({
-  ...regle,
-  jours: texteVersJours(joursSemaine),
-});
-
-/** Règles triées par heure de début, avec le nom du profil appliqué. */
-export async function listerRegles(): Promise<RegleHoraireListe[]> {
-  const lignes = await obtenirBase()
-    .select({ ...colonnesRegle, profilNom: profilsHoraires.nom, profilCode: profilsHoraires.code, couleur: reglesHoraires.couleur })
-    .from(reglesHoraires)
-    .innerJoin(profilsHoraires, eq(profilsHoraires.id, reglesHoraires.profilId))
-    .orderBy(asc(reglesHoraires.debutMinutes), asc(reglesHoraires.finMinutes))
-    .limit(LIMITE_LISTE_PROGRAMME);
-  return lignes.map(({ profilNom, profilCode, couleur, ...ligne }) => {
-    const regle = versRegle(ligne);
-    const nom = TEXTES_HORAIRE_DYNAMIQUE.nomRegle(minutesVersHeure(regle.debut), minutesVersHeure(regle.fin), profilNom);
-    return { ...regle, nom, profilNom, profilCode, couleur: lireCouleurRegle(couleur) };
-  });
-}
+import type { PlageRegleListe, RegleHoraireListe } from "@/types";
+import { obtenirBase } from "./base";
+import { employes, plagesReglesHoraires, pointages, profilsHoraires, reglesHoraires } from "./schema";
 
 /** Couleur lue en base, ramenée à la palette (la contrainte `check` la garantit déjà). */
 const lireCouleurRegle = (valeur: string): CouleurRegle => COULEURS_REGLE.find((couleur) => couleur === valeur) ?? COULEUR_REGLE_DEFAUT;
 
-/** Couleur de chaque règle, par identifiant (pastilles du rapport des présences). */
-export async function couleursDesRegles(): Promise<Map<string, CouleurRegle>> {
-  const lignes = await obtenirBase().select({ id: reglesHoraires.id, couleur: reglesHoraires.couleur }).from(reglesHoraires);
+/** Règles triées par code, avec leurs plages (par heure de début) et leur nombre d'employés. */
+export async function listerRegles(): Promise<RegleHoraireListe[]> {
+  const base = obtenirBase();
+  const [regles, plages, comptes] = await Promise.all([
+    base
+      .select({ id: reglesHoraires.id, code: reglesHoraires.code, libelle: reglesHoraires.libelle, estActif: reglesHoraires.estActif })
+      .from(reglesHoraires)
+      .orderBy(asc(reglesHoraires.code))
+      .limit(LIMITE_LISTE_PROGRAMME),
+    base
+      .select({
+        id: plagesReglesHoraires.id,
+        regleId: plagesReglesHoraires.regleId,
+        debut: plagesReglesHoraires.debutMinutes,
+        fin: plagesReglesHoraires.finMinutes,
+        joursSemaine: plagesReglesHoraires.joursSemaine,
+        profilId: plagesReglesHoraires.profilId,
+        couleur: plagesReglesHoraires.couleur,
+        profilNom: profilsHoraires.nom,
+        profilCode: profilsHoraires.code,
+      })
+      .from(plagesReglesHoraires)
+      .innerJoin(profilsHoraires, eq(profilsHoraires.id, plagesReglesHoraires.profilId))
+      .orderBy(asc(plagesReglesHoraires.debutMinutes), asc(plagesReglesHoraires.finMinutes)),
+    base
+      .select({ regleId: employes.regleHoraireId, nombre: sql<number>`count(*)::int` })
+      .from(employes)
+      .where(isNotNull(employes.regleHoraireId))
+      .groupBy(employes.regleHoraireId),
+  ]);
+  const parRegle = new Map<string, PlageRegleListe[]>();
+  for (const { regleId, joursSemaine, couleur, ...plage } of plages) {
+    const liste = parRegle.get(regleId) ?? [];
+    liste.push({ ...plage, jours: texteVersJours(joursSemaine), couleur: lireCouleurRegle(couleur) });
+    parRegle.set(regleId, liste);
+  }
+  const nombres = new Map(comptes.map((ligne) => [ligne.regleId, ligne.nombre]));
+  return regles.map((regle) => ({
+    ...regle,
+    nom: `${regle.code} · ${regle.libelle}`,
+    plages: parRegle.get(regle.id) ?? [],
+    nombreEmployes: nombres.get(regle.id) ?? 0,
+  }));
+}
+
+/** Couleur de chaque plage, par identifiant (pastilles du rapport des présences). */
+export async function couleursDesPlages(): Promise<Map<string, CouleurRegle>> {
+  const lignes = await obtenirBase().select({ id: plagesReglesHoraires.id, couleur: plagesReglesHoraires.couleur }).from(plagesReglesHoraires);
   return new Map(lignes.map((ligne) => [ligne.id, lireCouleurRegle(ligne.couleur)]));
 }
 
+export type ResultatRegle = { ok: true; id: string } | { ok: false; erreur: "introuvable" | "profil" | "code" | "libelle" };
+
 /**
- * Toutes les règles, verrouillées jusqu'à la fin de la transaction : en InnoDB (lecture
- * répétable), ce verrou bloque aussi les insertions simultanées, donc deux règles qui se
- * chevauchent ne peuvent pas être enregistrées en même temps.
+ * Crée (sans `id`) ou modifie une règle et remplace toutes ses plages, dans une transaction :
+ * code et libellé libres, chaque profil existant et de travail.
  */
-async function reglesVerrouillees(transaction: Transaction): Promise<RegleHoraire[]> {
-  const lignes = await transaction.select(colonnesRegle).from(reglesHoraires).for("update");
-  return lignes.map(versRegle);
-}
-
-export type ResultatRegle = { ok: true; id: string } | { ok: false; erreur: "introuvable" | "profil" | "chevauchement" };
-
-/** Crée (sans `id`) ou modifie une règle : profil de travail existant, sans chevauchement avec une règle active. */
 export async function enregistrerRegle(id: string | null, donnees: DonneesRegleHoraire): Promise<ResultatRegle> {
   return obtenirBase().transaction(async (transaction) => {
-    const [profil] = await transaction
+    const idsProfils = [...new Set(donnees.plages.map((plage) => plage.profilId))];
+    const profils = await transaction
       .select({ id: profilsHoraires.id })
       .from(profilsHoraires)
-      .where(and(eq(profilsHoraires.id, donnees.profilId), eq(profilsHoraires.type, "travail")))
-      .for("update");
-    if (!profil) return { ok: false, erreur: "profil" };
+      .where(and(inArray(profilsHoraires.id, idsProfils), eq(profilsHoraires.type, "travail")))
+      .for("share");
+    if (profils.length !== idsProfils.length) return { ok: false, erreur: "profil" };
 
-    const existantes = await reglesVerrouillees(transaction);
-    if (id && !existantes.some((regle) => regle.id === id)) return { ok: false, erreur: "introuvable" };
+    if (id) {
+      const [existante] = await transaction.select({ id: reglesHoraires.id }).from(reglesHoraires).where(eq(reglesHoraires.id, id)).for("update");
+      if (!existante) return { ok: false, erreur: "introuvable" };
+    }
+    // Verrou de table court : deux enregistrements simultanés ne prennent pas le même code ou libellé.
+    await transaction.execute(sql`LOCK TABLE ${reglesHoraires} IN SHARE ROW EXCLUSIVE MODE`);
+    const memeNom = await transaction
+      .select({ code: reglesHoraires.code })
+      .from(reglesHoraires)
+      .where(and(id ? ne(reglesHoraires.id, id) : undefined, or(eq(reglesHoraires.code, donnees.code), sql`lower(${reglesHoraires.libelle}) = lower(${donnees.libelle})`)));
+    if (memeNom.some((ligne) => ligne.code === donnees.code)) return { ok: false, erreur: "code" };
+    if (memeNom.length > 0) return { ok: false, erreur: "libelle" };
+
     const idRegle = id ?? crypto.randomUUID();
-    if (regleEnConflit({ id: idRegle, ...donnees }, existantes)) return { ok: false, erreur: "chevauchement" };
-
-    const valeurs = {
-      debutMinutes: donnees.debut,
-      finMinutes: donnees.fin,
-      joursSemaine: joursVersTexte(donnees.jours),
-      profilId: donnees.profilId,
-      estActif: donnees.estActif,
-      couleur: donnees.couleur,
-    };
-    if (id) await transaction.update(reglesHoraires).set(valeurs).where(eq(reglesHoraires.id, id));
-    else await transaction.insert(reglesHoraires).values({ id: idRegle, ...valeurs });
+    const valeurs = { code: donnees.code, libelle: donnees.libelle, estActif: donnees.estActif };
+    if (id) {
+      await transaction.update(reglesHoraires).set(valeurs).where(eq(reglesHoraires.id, id));
+      await transaction.delete(plagesReglesHoraires).where(eq(plagesReglesHoraires.regleId, id));
+    } else {
+      await transaction.insert(reglesHoraires).values({ id: idRegle, ...valeurs });
+    }
+    await transaction.insert(plagesReglesHoraires).values(
+      donnees.plages.map((plage) => ({
+        regleId: idRegle,
+        debutMinutes: plage.debut,
+        finMinutes: plage.fin,
+        joursSemaine: joursVersTexte(plage.jours),
+        profilId: plage.profilId,
+        couleur: plage.couleur,
+      })),
+    );
     return { ok: true, id: idRegle };
   });
 }
 
-/** Active ou désactive une règle ; l'activation est refusée si elle chevauche une règle active. */
-export async function changerEtatRegle(id: string, estActif: boolean): Promise<ResultatRegle> {
-  return obtenirBase().transaction(async (transaction) => {
-    const existantes = await reglesVerrouillees(transaction);
-    const regle = existantes.find((element) => element.id === id);
-    if (!regle) return { ok: false, erreur: "introuvable" };
-    if (estActif && regleEnConflit({ ...regle, estActif }, existantes)) return { ok: false, erreur: "chevauchement" };
-    await transaction.update(reglesHoraires).set({ estActif }).where(eq(reglesHoraires.id, id));
-    return { ok: true, id };
-  });
+/** Active ou désactive une règle. Faux si elle n'existe plus. */
+export async function changerEtatRegle(id: string, estActif: boolean): Promise<boolean> {
+  const lignes = await obtenirBase().update(reglesHoraires).set({ estActif }).where(eq(reglesHoraires.id, id)).returning({ id: reglesHoraires.id });
+  return lignes.length > 0;
 }
 
+/** Supprime une règle ; ses plages partent avec elle, ses employés reprennent leur rotation. */
 export async function supprimerRegleParId(id: string): Promise<void> {
   await obtenirBase().delete(reglesHoraires).where(eq(reglesHoraires.id, id));
 }
 
-/** Règles actives (celles qui reconnaissent un horaire). */
-export async function listerReglesActives(): Promise<RegleHoraire[]> {
-  const lignes = await obtenirBase().select(colonnesRegle).from(reglesHoraires).where(eq(reglesHoraires.estActif, true));
-  return lignes.map(versRegle);
+/** Plages des règles actives (celles qui reconnaissent un horaire). */
+export async function listerPlagesActives(): Promise<PlageDynamique[]> {
+  const lignes = await obtenirBase()
+    .select({
+      id: plagesReglesHoraires.id,
+      regleId: plagesReglesHoraires.regleId,
+      debut: plagesReglesHoraires.debutMinutes,
+      fin: plagesReglesHoraires.finMinutes,
+      joursSemaine: plagesReglesHoraires.joursSemaine,
+      profilId: plagesReglesHoraires.profilId,
+    })
+    .from(plagesReglesHoraires)
+    .innerJoin(reglesHoraires, eq(reglesHoraires.id, plagesReglesHoraires.regleId))
+    .where(eq(reglesHoraires.estActif, true));
+  return lignes.map(({ joursSemaine, ...plage }) => ({ ...plage, jours: texteVersJours(joursSemaine), estActif: true }));
 }
 
-/** Identifiants des employés qui ont l'horaire dynamique. */
-export async function listerEmployesHoraireDynamique(): Promise<string[]> {
-  const lignes = await obtenirBase().select({ id: employes.id }).from(employes).where(eq(employes.horaireDynamique, true));
-  return lignes.map((ligne) => ligne.id);
+/** Règle de chaque employé qui en a une (employé vers règle). */
+export async function listerReglesEmployes(): Promise<Record<string, string>> {
+  const lignes = await obtenirBase()
+    .select({ id: employes.id, regleId: employes.regleHoraireId })
+    .from(employes)
+    .where(isNotNull(employes.regleHoraireId));
+  return Object.fromEntries(lignes.flatMap((ligne) => (ligne.regleId ? [[ligne.id, ligne.regleId]] : [])));
 }
+
+export type ResultatEmployes = "ok" | "regle" | "employes";
 
 /**
- * Fixe la liste des employés en horaire dynamique (les autres le perdent), dans une transaction.
- * Faux si un des employés n'existe pas : rien n'est alors modifié.
+ * Fixe les employés d'une règle : ceux donnés la reçoivent (et quittent leur ancienne règle), les
+ * autres qui l'avaient reprennent leur rotation. Dans une transaction ; rien n'est modifié si la
+ * règle ou un des employés n'existe pas.
  */
-export async function enregistrerEmployesHoraireDynamique(ids: string[]): Promise<boolean> {
+export async function enregistrerEmployesRegle(regleId: string, ids: string[]): Promise<ResultatEmployes> {
   return obtenirBase().transaction(async (transaction) => {
+    const [regle] = await transaction.select({ id: reglesHoraires.id }).from(reglesHoraires).where(eq(reglesHoraires.id, regleId)).for("share");
+    if (!regle) return "regle";
     if (ids.length > 0) {
       const trouves = await transaction.select({ id: employes.id }).from(employes).where(inArray(employes.id, ids)).for("update");
-      if (trouves.length !== ids.length) return false;
-      await transaction.update(employes).set({ horaireDynamique: true }).where(inArray(employes.id, ids));
+      if (trouves.length !== ids.length) return "employes";
+      await transaction.update(employes).set({ regleHoraireId: regleId }).where(inArray(employes.id, ids));
     }
     await transaction
       .update(employes)
-      .set({ horaireDynamique: false })
-      .where(ids.length > 0 ? and(eq(employes.horaireDynamique, true), notInArray(employes.id, ids)) : eq(employes.horaireDynamique, true));
-    return true;
+      .set({ regleHoraireId: null })
+      .where(and(eq(employes.regleHoraireId, regleId), ids.length > 0 ? notInArray(employes.id, ids) : undefined));
+    return "ok";
   });
 }
 
 /**
- * Ce qu'il faut à l'horaire dynamique pour évaluer ces pointages : les règles, et le premier
- * pointage du jour (heure de Casablanca) de chaque employé concerné qui l'a activé. Les instants
- * donnés comptent aussi (un pointage en cours d'enregistrement peut être le premier du jour).
+ * Ce qu'il faut à l'horaire dynamique pour évaluer ces pointages : les plages actives, la règle et
+ * le premier pointage du jour (heure de Casablanca) de chaque employé concerné qui en a une. Les
+ * instants donnés comptent aussi (un pointage en cours d'enregistrement peut être le premier du jour).
  */
 export async function chargerHoraireDynamique(
   instants: { employeId: string; horodatage: Date }[],
@@ -151,15 +187,18 @@ export async function chargerHoraireDynamique(
   const ids = [...new Set(instants.map((instant) => instant.employeId))];
   if (ids.length === 0) return undefined;
   const base = obtenirBase();
-  const [actifs, lignesRegles] = await Promise.all([
-    base.select({ id: employes.id }).from(employes).where(and(inArray(employes.id, ids), eq(employes.horaireDynamique, true))),
-    listerReglesActives(),
+  const [actifs, plages] = await Promise.all([
+    base
+      .select({ id: employes.id, regleId: employes.regleHoraireId })
+      .from(employes)
+      .where(and(inArray(employes.id, ids), isNotNull(employes.regleHoraireId))),
+    listerPlagesActives(),
   ]);
-  if (actifs.length === 0 || lignesRegles.length === 0) return undefined;
+  if (actifs.length === 0 || plages.length === 0) return undefined;
 
-  const idsActifs = actifs.map((actif) => actif.id);
-  const estActif = new Set(idsActifs);
-  const concernes = instants.filter((instant) => estActif.has(instant.employeId));
+  const reglesEmployes = new Map(actifs.flatMap((actif) => (actif.regleId ? [[actif.id, actif.regleId] as const] : [])));
+  const idsActifs = [...reglesEmployes.keys()];
+  const concernes = instants.filter((instant) => reglesEmployes.has(instant.employeId));
   // Boucle plutôt que Math.min(...) : au-delà d'environ 150 000 valeurs, l'étalement dépasse la pile.
   let premier = Infinity;
   let dernier = -Infinity;
@@ -177,5 +216,5 @@ export async function chargerHoraireDynamique(
     .where(and(inArray(pointages.employeId, idsActifs), gte(pointages.horodatage, debut), lt(pointages.horodatage, fin)));
 
   const locaux = [...enBase, ...concernes].map((pointage) => ({ employeId: pointage.employeId, ...jourEtMinuteLocaux(pointage.horodatage, FUSEAU_HORAIRE) }));
-  return { regles: lignesRegles, premiersPointages: premiersPointages(locaux) };
+  return { plages, reglesEmployes, premiersPointages: premiersPointages(locaux) };
 }

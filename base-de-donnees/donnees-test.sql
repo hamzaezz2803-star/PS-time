@@ -26,7 +26,9 @@ DELETE FROM demandes_conges WHERE employe_id::text LIKE '00000000-0000-4000-8000
 -- Événements de test.
 DELETE FROM evenements WHERE id::text LIKE '00000000-0000-4000-8000-%';
 -- Règles d'horaire dynamique de test, et celles saisies dans l'application sur un profil de test.
-DELETE FROM regles_horaires WHERE id::text LIKE '00000000-0000-4000-8000-%' OR profil_id::text LIKE '00000000-0000-4000-8000-%';
+DELETE FROM plages_regles_horaires WHERE profil_id::text LIKE '00000000-0000-4000-8000-%';
+DELETE FROM regles_horaires WHERE id::text LIKE '00000000-0000-4000-8000-%'
+  OR (id::text LIKE '00000000-0000-4000-9000-%' AND NOT EXISTS (SELECT 1 FROM plages_regles_horaires p WHERE p.regle_id = regles_horaires.id));
 DELETE FROM affectations WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM employes WHERE id::text LIKE '00000000-0000-4000-8000-%';
 DELETE FROM groupes WHERE id::text LIKE '00000000-0000-4000-8000-%';
@@ -213,14 +215,19 @@ UPDATE employes SET pointage_distance = true, appareils_distance = 'tablette,tel
 UPDATE employes SET pointage_distance = true, appareils_distance = 'pc', doigts_a_enroler = '36'
   WHERE id = '00000000-0000-4000-8000-000000000301';
 
--- 10. Horaire dynamique : premier pointage du matin → Matin, de l'après-midi → Après-midi (lundi à vendredi).
--- Une couleur par règle : Matin en orange, Après-midi en bleu (pastilles du rapport des présences).
-INSERT INTO regles_horaires (id, debut_minutes, fin_minutes, jours_semaine, profil_id, est_actif, couleur) VALUES
-  ('00000000-0000-4000-8000-000000000501', 300, 480, '12345', '00000000-0000-4000-8000-000000000402', true, 'orange'),
-  ('00000000-0000-4000-8000-000000000502', 720, 900, '12345', '00000000-0000-4000-8000-000000000403', true, 'bleu');
--- Employés en horaire dynamique : Salma Idrissi (T002, après-midi), Youssef Amrani (T003, matin),
+-- 10. Horaire dynamique : règle EQP « Équipes matin et après-midi » à deux plages (premier pointage
+-- du matin → Matin en orange, de l'après-midi → Après-midi en bleu, lundi à vendredi), et règle MAT
+-- « Matin seulement » qui reprend la même plage du matin (une plage peut se répéter d'une règle à l'autre).
+INSERT INTO regles_horaires (id, code, libelle, est_actif) VALUES
+  ('00000000-0000-4000-8000-000000000501', 'EQP', 'Équipes matin et après-midi', true),
+  ('00000000-0000-4000-8000-000000000502', 'MAT', 'Matin seulement', true);
+INSERT INTO plages_regles_horaires (id, regle_id, debut_minutes, fin_minutes, jours_semaine, profil_id, couleur) VALUES
+  ('00000000-0000-4000-8000-000000000511', '00000000-0000-4000-8000-000000000501', 300, 480, '12345', '00000000-0000-4000-8000-000000000402', 'orange'),
+  ('00000000-0000-4000-8000-000000000512', '00000000-0000-4000-8000-000000000501', 720, 900, '12345', '00000000-0000-4000-8000-000000000403', 'bleu'),
+  ('00000000-0000-4000-8000-000000000513', '00000000-0000-4000-8000-000000000502', 300, 480, '12345', '00000000-0000-4000-8000-000000000402', 'orange');
+-- Employés de la règle EQP : Salma Idrissi (T002, après-midi), Youssef Amrani (T003, matin),
 -- Nadia Tazi (T004, un jour le matin, un jour l'après-midi). Les autres gardent leur rotation.
-UPDATE employes SET horaire_dynamique = true
+UPDATE employes SET regle_horaire_id = '00000000-0000-4000-8000-000000000501'
   WHERE id IN ('00000000-0000-4000-8000-000000000302', '00000000-0000-4000-8000-000000000303', '00000000-0000-4000-8000-000000000304');
 
 -- 11. Compteurs (formule = variation du jour ; cumul remis à zéro chaque semaine, mois ou année) et leur première version. Un compteur inactif pour le filtre.

@@ -5,7 +5,7 @@
  * de son groupe), puis rotation, puis profil horaire du jour ou repos. Fonctions pures.
  */
 import type { ProfilHoraire, Rotation } from "../../types/index.ts";
-import { clePremierPointage, regleReconnue, type RegleHoraire } from "./horaire-dynamique.ts";
+import { clePremierPointage, plageReconnue, type PlageDynamique } from "./horaire-dynamique.ts";
 import { jourPrecedent } from "./dates.ts";
 import { MINUTES_PAR_JOUR, numeroJourRotation } from "./programme.ts";
 
@@ -17,9 +17,11 @@ export type AffectationPlanning = {
   dateFin: string | null;
 };
 
-/** Horaire dynamique : règles, et premier pointage (minute locale) des seuls employés qui l'ont activé. */
+/** Horaire dynamique : plages des règles actives, règle de chaque employé concerné et son premier pointage (minute locale). */
 export type DonneesHoraireDynamique = {
-  regles: RegleHoraire[];
+  plages: PlageDynamique[];
+  /** Règle donnée à chaque employé (employé vers règle). */
+  reglesEmployes: ReadonlyMap<string, string>;
   /** Clé `clePremierPointage(employeId, jour)`. */
   premiersPointages: Map<string, number>;
 };
@@ -68,9 +70,10 @@ export function affectationDuJour(
 export function profilDynamique(employeId: string, jour: string, donnees: DonneesPlanning): ProfilHoraire | null {
   const dynamique = donnees.horaireDynamique;
   const premier = dynamique?.premiersPointages.get(clePremierPointage(employeId, jour));
-  if (!dynamique || premier === undefined) return null;
-  const regle = regleReconnue(dynamique.regles, jour, premier);
-  const profil = regle ? donnees.profils.get(regle.profilId) : undefined;
+  const regleId = dynamique?.reglesEmployes.get(employeId);
+  if (!dynamique || premier === undefined || regleId === undefined) return null;
+  const plage = plageReconnue(dynamique.plages, regleId, jour, premier);
+  const profil = plage ? donnees.profils.get(plage.profilId) : undefined;
   return profil?.type === "travail" ? profil : null;
 }
 

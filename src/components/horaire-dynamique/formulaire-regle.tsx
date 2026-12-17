@@ -1,39 +1,33 @@
 "use client";
 
-import { useState } from "react";
-import { TriangleAlert } from "lucide-react";
+import { useRef, useState } from "react";
+import { Plus } from "lucide-react";
 import { enregistrerRegle } from "@/app/(connecte)/programme/horaire-dynamique/actions";
 import type { ProprietesFormulaireListe } from "@/components/liste/gestion-liste";
 import { caseSaisie, useFormulaireListe, valeurSaisie, type EtatFormulaireListe } from "@/components/liste/utiliser-formulaire-liste";
+import { Bouton } from "@/components/ui/bouton";
 import { CaseACocher } from "@/components/ui/case-a-cocher";
 import { ChampFormulaire } from "@/components/ui/champ-formulaire";
-import { ChampSelection, type OptionSelection } from "@/components/ui/champ-selection";
+import type { OptionSelection } from "@/components/ui/champ-selection";
 import { MessageErreur } from "@/components/ui/message-erreur";
 import { PiedFormulaire } from "@/components/ui/pied-formulaire";
-import { COULEUR_REGLE_DEFAUT, COULEURS_REGLE, type CouleurRegle } from "@/lib/constantes";
-import { normaliserJours, regleEnConflit } from "@/lib/metier/horaire-dynamique";
+import { COULEUR_REGLE_DEFAUT, COULEURS_REGLE, PLAGES_REGLE_MAX } from "@/lib/constantes";
+import { normaliserJours, plagesSeCroisent } from "@/lib/metier/horaire-dynamique";
 import { minutesVersHeure } from "@/lib/metier/programme";
 import { TEXTES_HORAIRE_DYNAMIQUE as textes } from "@/lib/textes/horaire-dynamique";
 import { heureDePlage } from "@/lib/validation/profil-horaire";
 import type { RegleHoraireListe } from "@/types";
-import { ChoixJours, JOURS_OUVRES } from "./choix-jours";
-import { ChoixCouleurRegle } from "./couleur-regle";
+import { JOURS_OUVRES } from "./choix-jours";
+import { PlageRegle, type PlageFormulaire } from "./plage-regle";
 
-
-/** Création (sans `element`) ou modification d'une règle : fenêtre, profil, jours, active. */
-export function FormulaireRegle({
-  element,
-  regles,
-  profils,
-  onTermine,
-  onAnnuler,
-}: ProprietesFormulaireListe<RegleHoraireListe> & { regles: RegleHoraireListe[]; profils: OptionSelection[] }) {
+/** Création (sans `element`) ou modification d'une règle : code, libellé, active, et ses plages. */
+export function FormulaireRegle({ element, profils, onTermine, onAnnuler }: ProprietesFormulaireListe<RegleHoraireListe> & { profils: OptionSelection[] }) {
   const [etat, action, enCours] = useFormulaireListe(enregistrerRegle, onTermine);
 
   return (
     <form action={action} noValidate className="flex min-h-0 flex-1 flex-col">
       {element && <input type="hidden" name="id" value={element.id} />}
-      <ContenuRegle key={etat.numeroReponse} etat={etat} regle={element} regles={regles} profils={profils} />
+      <ContenuRegle key={etat.numeroReponse} etat={etat} regle={element} profils={profils} />
       <PiedFormulaire
         message={etat.message}
         enCours={enCours}
@@ -46,67 +40,94 @@ export function FormulaireRegle({
   );
 }
 
-function joursInitiaux(etat: EtatFormulaireListe, regle?: RegleHoraireListe): number[] {
-  if (etat.saisie) return etat.saisie.getAll("jours").map(Number);
-  return regle?.jours ?? JOURS_OUVRES;
+const lireCouleur = (valeur: string) => COULEURS_REGLE.find((couleur) => couleur === valeur) ?? COULEUR_REGLE_DEFAUT;
+
+const plageVide = (cle: string): PlageFormulaire => ({ cle, debut: "", fin: "", profilId: "", jours: JOURS_OUVRES, couleur: COULEUR_REGLE_DEFAUT });
+
+/** Plages de départ : la saisie renvoyée après une erreur, sinon celles de la règle, sinon une plage vide. */
+function plagesInitiales(etat: EtatFormulaireListe, regle?: RegleHoraireListe): PlageFormulaire[] {
+  const saisie = etat.saisie;
+  if (saisie) {
+    return saisie.getAll("plage").map((valeur) => {
+      const cle = String(valeur);
+      const texte = (champ: string) => String(saisie.get(`${champ}-${cle}`) ?? "");
+      return { cle, debut: texte("debut"), fin: texte("fin"), profilId: texte("profilId"), jours: saisie.getAll(`jours-${cle}`).map(Number), couleur: lireCouleur(texte("couleur")) };
+    });
+  }
+  if (regle && regle.plages.length > 0) {
+    return regle.plages.map((plage, rang) => ({
+      cle: `p${rang}`,
+      debut: minutesVersHeure(plage.debut),
+      fin: minutesVersHeure(plage.fin),
+      profilId: plage.profilId,
+      jours: plage.jours,
+      couleur: plage.couleur,
+    }));
+  }
+  return [plageVide("p0")];
 }
 
-function ContenuRegle({
-  etat,
-  regle,
-  regles,
-  profils,
-}: {
-  etat: EtatFormulaireListe;
-  regle?: RegleHoraireListe;
-  regles: RegleHoraireListe[];
-  profils: OptionSelection[];
-}) {
-  const [debut, setDebut] = useState(valeurSaisie(etat, "debut", regle ? minutesVersHeure(regle.debut) : ""));
-  const [fin, setFin] = useState(valeurSaisie(etat, "fin", regle ? minutesVersHeure(regle.fin) : ""));
-  const [jours, setJours] = useState(() => joursInitiaux(etat, regle));
-  const [estActif, setEstActif] = useState(caseSaisie(etat, "estActif", regle?.estActif ?? true));
-  const [profilId, setProfilId] = useState(valeurSaisie(etat, "profilId", regle?.profilId ?? ""));
-  const [couleur, setCouleur] = useState<CouleurRegle>(() => {
-    const saisie = valeurSaisie(etat, "couleur", regle?.couleur ?? COULEUR_REGLE_DEFAUT);
-    return COULEURS_REGLE.find((element) => element === saisie) ?? COULEUR_REGLE_DEFAUT;
+/** Numéro (à partir de 1) de la première plage plus haut qui croise chaque plage, ou null. Confort seulement : le serveur revérifie. */
+function conflitsDesPlages(plages: PlageFormulaire[]): (number | null)[] {
+  const lues = plages.map((plage) => {
+    const debut = heureDePlage(plage.debut);
+    const fin = heureDePlage(plage.fin);
+    return debut !== null && fin !== null && fin > debut ? { debut, fin, jours: normaliserJours(plage.jours) } : null;
   });
+  return lues.map((plage, rang) => {
+    if (!plage) return null;
+    const avant = lues.slice(0, rang).findIndex((autre) => autre !== null && plagesSeCroisent(autre, plage));
+    return avant >= 0 ? avant + 1 : null;
+  });
+}
+
+function ContenuRegle({ etat, regle, profils }: { etat: EtatFormulaireListe; regle?: RegleHoraireListe; profils: OptionSelection[] }) {
+  const [code, setCode] = useState(valeurSaisie(etat, "code", regle?.code ?? ""));
+  const [libelle, setLibelle] = useState(valeurSaisie(etat, "libelle", regle?.libelle ?? ""));
+  const [estActif, setEstActif] = useState(caseSaisie(etat, "estActif", regle?.estActif ?? true));
+  const [plages, setPlages] = useState(() => plagesInitiales(etat, regle));
+  // Clés jamais réutilisées : une plage retirée ne prête pas ses champs à la suivante.
+  const prochaineCle = useRef(plages.length + 1000);
   const erreurs = etat.erreursChamps;
-  // Libellé d'option « CODE · Nom » : sert seulement à l'aperçu de la pastille.
-  const [codeApercu, ...nomApercu] = (profils.find((profil) => profil.valeur === profilId)?.libelle ?? textes.profil).split(" · ");
+  const conflits = conflitsDesPlages(plages);
 
-  // Confort seulement : la vérification qui compte est refaite par le serveur.
-  const minutesDebut = heureDePlage(debut);
-  const minutesFin = heureDePlage(fin);
-  const conflit =
-    minutesDebut !== null && minutesFin !== null && minutesFin > minutesDebut
-      ? regleEnConflit({ id: regle?.id ?? "", debut: minutesDebut, fin: minutesFin, jours: normaliserJours(jours), profilId: "", estActif }, regles)
-      : null;
-
+  const modifier = (cle: string, modification: Partial<PlageFormulaire>) =>
+    setPlages((actuelles) => actuelles.map((plage) => (plage.cle === cle ? { ...plage, ...modification } : plage)));
+  const ajouter = () => {
+    prochaineCle.current += 1;
+    setPlages((actuelles) => [...actuelles, plageVide(`p${prochaineCle.current}`)]);
+  };
 
   return (
     <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-5 sm:px-6">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <ChampFormulaire nom="debut" libelle={textes.heureDebut} type="time" value={debut} onChange={(e) => setDebut(e.target.value)} required erreur={erreurs?.debut} />
-        <ChampFormulaire nom="fin" libelle={textes.heureFin} type="time" value={fin} onChange={(e) => setFin(e.target.value)} required erreur={erreurs?.fin} />
+      <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+        <ChampFormulaire nom="code" libelle={textes.code} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={3} required erreur={erreurs?.code} />
+        <ChampFormulaire nom="libelle" libelle={textes.libelle} value={libelle} onChange={(e) => setLibelle(e.target.value)} maxLength={100} required erreur={erreurs?.libelle} />
       </div>
-
-      <ChampSelection nom="profilId" libelle={textes.profil} options={profils} optionVide={textes.choisirProfil} value={profilId} onChange={(e) => setProfilId(e.target.value)} erreur={erreurs?.profilId} />
-
-      <ChoixCouleurRegle valeur={couleur} onChange={setCouleur} apercu={{ code: nomApercu.length > 0 ? codeApercu : "", nom: nomApercu.length > 0 ? nomApercu.join(" · ") : codeApercu }} />
-      <MessageErreur message={erreurs?.couleur} />
-
-      <ChoixJours legende={textes.jours} jours={jours} onChanger={setJours} />
-
       <CaseACocher nom="estActif" libelle={textes.estActif} checked={estActif} onChange={(e) => setEstActif(e.target.checked)} />
 
-      {conflit && (
-        <p role="status" className="flex items-start gap-2.5 rounded-lg border border-attention/40 bg-attention/5 p-3 text-sm text-texte">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-attention" aria-hidden="true" />
-          {textes.conflitClient(conflit.nom)}
-        </p>
-      )}
-      <MessageErreur message={erreurs?.jours} />
+      <section className="flex flex-col gap-3" aria-label={textes.plages}>
+        <h3 className="text-sm font-semibold text-texte">{textes.plages}</h3>
+        {plages.map((plage, rang) => (
+          <PlageRegle
+            key={plage.cle}
+            plage={plage}
+            numero={rang + 1}
+            profils={profils}
+            erreurs={erreurs}
+            conflit={conflits[rang]}
+            onChanger={(modification) => modifier(plage.cle, modification)}
+            onRetirer={plages.length > 1 ? () => setPlages((actuelles) => actuelles.filter((autre) => autre.cle !== plage.cle)) : undefined}
+          />
+        ))}
+        <MessageErreur message={erreurs?.plages} />
+        {plages.length < PLAGES_REGLE_MAX && (
+          <Bouton type="button" variante="contour" onClick={ajouter} className="w-full sm:w-fit">
+            <Plus className="size-5" aria-hidden="true" />
+            {textes.ajouterPlage}
+          </Bouton>
+        )}
+      </section>
     </div>
   );
 }

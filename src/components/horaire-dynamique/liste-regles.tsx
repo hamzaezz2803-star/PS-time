@@ -14,14 +14,33 @@ import { JoursSemaine } from "./jours-semaine";
 
 const COLONNES: ColonneListe<RegleHoraireListe>[] = [
   {
-    titre: textes.colonnes.fenetre,
-    rendu: (regle) => <span className="whitespace-nowrap tabular-nums">{textes.fenetre(minutesVersHeure(regle.debut), minutesVersHeure(regle.fin))}</span>,
+    titre: textes.colonnes.regle,
+    rendu: (regle) => (
+      <span className="flex items-center gap-2">
+        <span className="rounded-md bg-bandeau px-2 py-0.5 font-mono text-sm font-semibold text-white">{regle.code}</span>
+        <span className="font-medium text-texte">{regle.libelle}</span>
+      </span>
+    ),
   },
   {
-    titre: textes.colonnes.profil,
-    rendu: (regle) => <PastilleRegle couleur={regle.couleur} code={regle.profilCode} nom={regle.profilNom} />,
+    titre: textes.colonnes.plages,
+    rendu: (regle) => (
+      <ul className="flex flex-col gap-1.5">
+        {regle.plages.map((plage) => (
+          <li key={plage.id} className="flex flex-wrap items-center gap-2">
+            <span className="whitespace-nowrap text-sm tabular-nums text-texte">{textes.fenetre(minutesVersHeure(plage.debut), minutesVersHeure(plage.fin))}</span>
+            <PastilleRegle couleur={plage.couleur} code={plage.profilCode} nom={plage.profilNom} />
+            <JoursSemaine jours={plage.jours} />
+          </li>
+        ))}
+      </ul>
+    ),
   },
-  { titre: textes.colonnes.jours, estSecondaire: true, rendu: (regle) => <JoursSemaine jours={regle.jours} /> },
+  {
+    titre: textes.colonnes.employes,
+    estSecondaire: true,
+    rendu: (regle) => <span className="whitespace-nowrap text-sm text-texte-secondaire">{textes.nombreEmployes(regle.nombreEmployes)}</span>,
+  },
   { titre: textes.colonnes.etat, rendu: (regle) => <InterrupteurRegle id={regle.id} estActif={regle.estActif} /> },
 ];
 
@@ -40,7 +59,7 @@ export function ListeRegles({ regles, profils }: { regles: RegleHoraireListe[]; 
         colonnes={COLONNES}
         textes={textes}
         icone={ClockArrowUp}
-        rendreFormulaire={(proprietes) => <FormulaireRegle {...proprietes} regles={regles} profils={profils} />}
+        rendreFormulaire={(proprietes) => <FormulaireRegle {...proprietes} profils={profils} />}
         actionSupprimer={supprimerRegle}
       />
     </div>

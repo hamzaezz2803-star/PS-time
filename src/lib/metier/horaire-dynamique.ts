@@ -1,15 +1,19 @@
 /**
- * Horaire dynamique : pour un employé qui l'a activé, le profil horaire du jour est reconnu
- * d'après l'heure de son premier pointage, grâce à des règles « fenêtre + jours → profil ».
- * Fonctions pures, testées dans horaire-dynamique.test.ts.
+ * Horaire dynamique : chaque règle (code, libellé) a plusieurs plages « fenêtre + jours → profil ».
+ * Pour un employé à qui une règle est donnée, le profil du jour est reconnu d'après l'heure de son
+ * premier pointage, parmi les plages de sa règle seulement : deux règles peuvent donc avoir les
+ * mêmes plages (demande du responsable du 17/12/2026). Fonctions pures, testées dans
+ * horaire-dynamique.test.ts.
  */
 import { jourDeSemaine } from "./programme.ts";
 
 /** Jours de la semaine des règles : 1 = lundi … 7 = dimanche. */
 export const JOURS_ISO = [1, 2, 3, 4, 5, 6, 7] as const;
 
-export type RegleHoraire = {
+/** Plage d'une règle. `estActif` : la règle est active. */
+export type PlageDynamique = {
   id: string;
+  regleId: string;
   /** Fenêtre du premier pointage, en minutes depuis minuit (fin exclue). */
   debut: number;
   fin: number;
@@ -17,6 +21,9 @@ export type RegleHoraire = {
   profilId: string;
   estActif: boolean;
 };
+
+/** Plage telle que saisie dans le formulaire d'une règle. */
+export type PlageSaisie = Pick<PlageDynamique, "debut" | "fin" | "jours">;
 
 /** Garde les jours valides (1 à 7), sans doublon, triés ; aucun jour = tous les jours. */
 export function normaliserJours(jours: readonly number[]): number[] {
@@ -33,26 +40,30 @@ export const texteVersJours = (texte: string): number[] => normaliserJours([...t
 /** Jour ISO d'une date du calendrier (AAAA-MM-JJ) : lundi = 1 … dimanche = 7. */
 export const jourIso = (jour: string): number => jourDeSemaine(jour) + 1;
 
-/** Deux règles actives se chevauchent si leurs fenêtres se croisent un même jour. */
-export function reglesSeChevauchent(a: RegleHoraire, b: RegleHoraire): boolean {
-  if (!a.estActif || !b.estActif) return false;
-  const fenetresCroisees = a.debut < b.fin && b.debut < a.fin;
-  return fenetresCroisees && a.jours.some((jour) => b.jours.includes(jour));
-}
-
-/** Première règle existante (autre que `regle` elle-même) qui chevauche `regle`, ou null. */
-export function regleEnConflit<T extends RegleHoraire>(regle: RegleHoraire, existantes: readonly T[]): T | null {
-  return existantes.find((autre) => autre.id !== regle.id && reglesSeChevauchent(regle, autre)) ?? null;
+/** Deux plages se croisent si leurs fenêtres se recouvrent un même jour (fin exclue). */
+export function plagesSeCroisent(a: PlageSaisie, b: PlageSaisie): boolean {
+  return a.debut < b.fin && b.debut < a.fin && a.jours.some((jour) => b.jours.includes(jour));
 }
 
 /**
- * Règle qui reconnaît ce premier pointage (minute du jour) ce jour-là. Il en faut exactement une :
- * aucune ou plusieurs donnent null, pour ne jamais inventer ni deviner un horaire.
+ * Rang de la première plage d'une même règle qui en croise une autre plus haut, ou null : dans
+ * une règle, un premier pointage ne doit mener qu'à un seul profil.
  */
-export function regleReconnue(regles: readonly RegleHoraire[], jour: string, minutePremierPointage: number): RegleHoraire | null {
+export function plageEnConflit(plages: readonly PlageSaisie[]): number | null {
+  const rang = plages.findIndex((plage, i) => plages.slice(0, i).some((avant) => plagesSeCroisent(avant, plage)));
+  return rang >= 0 ? rang : null;
+}
+
+/**
+ * Plage qui reconnaît ce premier pointage (minute du jour) ce jour-là, parmi les plages de la
+ * règle de l'employé. Il en faut exactement une : aucune ou plusieurs donnent null, pour ne jamais
+ * inventer ni deviner un horaire.
+ */
+export function plageReconnue(plages: readonly PlageDynamique[], regleId: string, jour: string, minutePremierPointage: number): PlageDynamique | null {
   const numero = jourIso(jour);
-  const candidates = regles.filter(
-    (regle) => regle.estActif && regle.jours.includes(numero) && regle.debut <= minutePremierPointage && minutePremierPointage < regle.fin,
+  const candidates = plages.filter(
+    (plage) =>
+      plage.regleId === regleId && plage.estActif && plage.jours.includes(numero) && plage.debut <= minutePremierPointage && minutePremierPointage < plage.fin,
   );
   return candidates.length === 1 ? candidates[0] : null;
 }

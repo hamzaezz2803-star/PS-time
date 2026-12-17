@@ -309,19 +309,28 @@ export type PointageListe = {
   remarque: string | null;
 };
 
-/** Règle de l'horaire dynamique, telle qu'affichée dans la liste. */
-export type RegleHoraireListe = {
+/** Plage d'une règle de l'horaire dynamique : fenêtre du premier pointage, jours, profil appliqué. */
+export type PlageRegleListe = {
   id: string;
-  /** Résumé lisible (« De 06:00 à 09:00 : Journée 8 h »), sert au titre et à la recherche. */
-  nom: string;
   debut: number;
   fin: number;
   jours: number[];
   profilId: string;
   profilNom: string;
   profilCode: string;
-  estActif: boolean;
   couleur: import("@/lib/constantes").CouleurRegle;
+};
+
+/** Règle de l'horaire dynamique, telle qu'affichée dans la liste. */
+export type RegleHoraireListe = {
+  id: string;
+  code: string;
+  libelle: string;
+  /** « Code · libellé », sert au titre et à la recherche. */
+  nom: string;
+  estActif: boolean;
+  plages: PlageRegleListe[];
+  nombreEmployes: number;
 };
 
 /** Compteur tel qu'affiché dans la liste et le formulaire. */

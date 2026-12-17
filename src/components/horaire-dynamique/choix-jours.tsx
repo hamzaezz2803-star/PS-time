@@ -7,8 +7,18 @@ import { cn } from "@/lib/utils";
 export const JOURS_OUVRES = [1, 2, 3, 4, 5];
 const CLASSE_RACCOURCI = "min-h-11 rounded-md px-2 text-sm font-semibold text-primaire hover:bg-ciel focus-visible:outline-2 focus-visible:outline-primaire lg:min-h-9";
 
-/** Jours de la semaine à cocher (L M M J V S D, champ « jours »), avec « Lun. à ven. » et « Tous ». */
-export function ChoixJours({ legende, jours, onChanger }: { legende: string; jours: readonly number[]; onChanger: (jours: number[]) => void }) {
+/** Jours de la semaine à cocher (L M M J V S D, champ `nom`, « jours » par défaut), avec « Lun. à ven. » et « Tous ». */
+export function ChoixJours({
+  legende,
+  jours,
+  onChanger,
+  nom = "jours",
+}: {
+  legende: string;
+  jours: readonly number[];
+  onChanger: (jours: number[]) => void;
+  nom?: string;
+}) {
   const basculer = (jour: number) => onChanger(jours.includes(jour) ? jours.filter((autre) => autre !== jour) : [...jours, jour]);
   return (
     <fieldset className="flex flex-col gap-2">
@@ -25,7 +35,7 @@ export function ChoixJours({ legende, jours, onChanger }: { legende: string; jou
                 estCoche ? "border-primaire bg-primaire text-sur-couleur" : "border-bordure-champ bg-surface text-texte-secondaire hover:bg-fond",
               )}
             >
-              <input type="checkbox" name="jours" value={jour} checked={estCoche} onChange={() => basculer(jour)} className="sr-only" aria-label={textes.joursLongs[jour - 1]} />
+              <input type="checkbox" name={nom} value={jour} checked={estCoche} onChange={() => basculer(jour)} className="sr-only" aria-label={textes.joursLongs[jour - 1]} />
               <span aria-hidden="true">{textes.joursCourts[jour - 1]}</span>
             </label>
           );

@@ -6,7 +6,7 @@ import { TYPES_PLAGE, type TypePlage } from "@/lib/metier/profil-horaire";
 import type { DonneesProfil } from "@/lib/validation/profil-horaire";
 import type { ProfilHoraire } from "@/types";
 import { obtenirBase } from "./base";
-import { joursRotation, plagesProfils, profilsHoraires, profilsJours, reglesHoraires } from "./schema";
+import { joursRotation, plagesProfils, plagesReglesHoraires, profilsHoraires, profilsJours } from "./schema";
 
 const estTypePlage = (valeur: string): valeur is TypePlage => (TYPES_PLAGE as readonly string[]).includes(valeur);
 
@@ -80,7 +80,7 @@ export async function profilEstUtilise(id: string): Promise<boolean> {
   const base = obtenirBase();
   const [[jour], [regle], [pose]] = await Promise.all([
     base.select({ id: joursRotation.id }).from(joursRotation).where(eq(joursRotation.profilId, id)).limit(1),
-    base.select({ id: reglesHoraires.id }).from(reglesHoraires).where(eq(reglesHoraires.profilId, id)).limit(1),
+    base.select({ id: plagesReglesHoraires.id }).from(plagesReglesHoraires).where(eq(plagesReglesHoraires.profilId, id)).limit(1),
     base.select({ id: profilsJours.id }).from(profilsJours).where(eq(profilsJours.profilId, id)).limit(1),
   ]);
   return jour !== undefined || regle !== undefined || pose !== undefined;

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, lt } from "drizzle-orm";
 import { COULEUR_REGLE_DEFAUT, FUSEAU_HORAIRE, RAPPORT_LIGNES_MAX, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
 import { idsDescendants } from "@/lib/metier/arbre";
 import { jourEtMinuteLocaux } from "@/lib/metier/dates";
@@ -9,20 +9,20 @@ import type { RechercheRapport } from "@/lib/validation/rapport-presences";
 import type { LigneRapportPresence } from "@/types";
 import { obtenirBase } from "./base";
 import { listerDepartements } from "./departements";
-import { couleursDesRegles, listerReglesActives } from "./horaire-dynamique";
+import { couleursDesPlages, listerPlagesActives } from "./horaire-dynamique";
 import { listerProfils } from "./profils-horaires";
 import { departements, employes, pointages } from "./schema";
 
 export type Rapport = { lignes: LigneRapportPresence[]; estTronque: boolean };
 
-/** Employés en horaire dynamique, du département choisi (sous-départements compris) ou de tous. */
+/** Employés qui ont une règle d'horaire dynamique, du département choisi (sous-départements compris) ou de tous. */
 async function employesConcernes(departementId: string | null) {
   const filtreDepartement = departementId ? [departementId, ...idsDescendants(await listerDepartements(), departementId)] : null;
   return obtenirBase()
-    .select({ id: employes.id, matricule: employes.matricule, prenom: employes.prenom, nom: employes.nom, departement: departements.nom })
+    .select({ id: employes.id, matricule: employes.matricule, prenom: employes.prenom, nom: employes.nom, departement: departements.nom, regleId: employes.regleHoraireId })
     .from(employes)
     .innerJoin(departements, eq(departements.id, employes.departementId))
-    .where(and(eq(employes.horaireDynamique, true), filtreDepartement ? inArray(employes.departementId, filtreDepartement) : undefined));
+    .where(and(isNotNull(employes.regleHoraireId), filtreDepartement ? inArray(employes.departementId, filtreDepartement) : undefined));
 }
 
 /**
@@ -36,14 +36,14 @@ export async function chargerRapport(recherche: RechercheRapport): Promise<Rappo
   // Un jour de marge de chaque côté : le jour local peut différer du jour UTC.
   const depuis = new Date(Date.parse(`${recherche.du}T00:00:00Z`) - UN_JOUR_MILLISECONDES);
   const jusqua = new Date(Date.parse(`${recherche.au}T00:00:00Z`) + 2 * UN_JOUR_MILLISECONDES);
-  const [lignesPointages, regles, profils, couleurs] = await Promise.all([
+  const [lignesPointages, plages, profils, couleurs] = await Promise.all([
     obtenirBase()
       .select({ employeId: pointages.employeId, horodatage: pointages.horodatage })
       .from(pointages)
       .where(and(inArray(pointages.employeId, concernes.map((employe) => employe.id)), gte(pointages.horodatage, depuis), lt(pointages.horodatage, jusqua))),
-    listerReglesActives(),
+    listerPlagesActives(),
     listerProfils(),
-    couleursDesRegles(),
+    couleursDesPlages(),
   ]);
 
   const locaux = lignesPointages
@@ -52,7 +52,8 @@ export async function chargerRapport(recherche: RechercheRapport): Promise<Rappo
   const parEmploye = new Map(concernes.map((employe) => [employe.id, employe]));
   const parProfil = new Map(profils.map((profil) => [profil.id, { code: profil.code, nom: profil.nom }]));
 
-  const toutes = lignesRapport(locaux, regles).flatMap((ligne): LigneRapportPresence[] => {
+  const reglesEmployes = new Map(concernes.flatMap((employe) => (employe.regleId ? [[employe.id, employe.regleId] as const] : [])));
+  const toutes = lignesRapport(locaux, plages, reglesEmployes).flatMap((ligne): LigneRapportPresence[] => {
     const employe = parEmploye.get(ligne.employeId);
     if (!employe) return [];
     const profil = ligne.profilId ? parProfil.get(ligne.profilId) : undefined;
@@ -63,7 +64,7 @@ export async function chargerRapport(recherche: RechercheRapport): Promise<Rappo
       departement: employe.departement,
       jour: ligne.jour,
       minutes: ligne.minutes,
-      profil: profil ? { ...profil, couleur: (ligne.regleId && couleurs.get(ligne.regleId)) || COULEUR_REGLE_DEFAUT } : null,
+      profil: profil ? { ...profil, couleur: (ligne.plageId && couleurs.get(ligne.plageId)) || COULEUR_REGLE_DEFAUT } : null,
     }];
   });
   return { lignes: toutes.slice(0, RAPPORT_LIGNES_MAX), estTronque: toutes.length > RAPPORT_LIGNES_MAX };

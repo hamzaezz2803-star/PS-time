@@ -4,7 +4,7 @@
  * Fonctions pures, testées dans rapport-presences.test.ts.
  */
 import { ajouterJours } from "./compteurs/periodes.ts";
-import { premiersPointages, regleReconnue, type RegleHoraire } from "./horaire-dynamique.ts";
+import { plageReconnue, premiersPointages, type PlageDynamique } from "./horaire-dynamique.ts";
 
 export type LigneRapport = {
   employeId: string;
@@ -13,16 +13,24 @@ export type LigneRapport = {
   minutes: number;
   /** Profil reconnu, ou null si aucune règle (ou plusieurs) ne correspond. */
   profilId: string | null;
-  /** Règle qui a reconnu le profil (pour sa couleur), ou null. */
-  regleId: string | null;
+  /** Plage qui a reconnu le profil (pour sa couleur), ou null. */
+  plageId: string | null;
 };
 
-/** Une ligne par employé et par jour : le premier pointage et le profil reconnu. Plus récent d'abord. */
-export function lignesRapport(pointages: readonly { employeId: string; jour: string; minutes: number }[], regles: readonly RegleHoraire[]): LigneRapport[] {
+/**
+ * Une ligne par employé et par jour : le premier pointage et le profil reconnu par une plage de la
+ * règle de l'employé (`reglesEmployes`). Plus récent d'abord.
+ */
+export function lignesRapport(
+  pointages: readonly { employeId: string; jour: string; minutes: number }[],
+  plages: readonly PlageDynamique[],
+  reglesEmployes: ReadonlyMap<string, string>,
+): LigneRapport[] {
   const lignes = [...premiersPointages(pointages)].map(([cle, minutes]) => {
     const [employeId, jour] = cle.split("|");
-    const regle = regleReconnue(regles, jour, minutes);
-    return { employeId, jour, minutes, profilId: regle?.profilId ?? null, regleId: regle?.id ?? null };
+    const regleId = reglesEmployes.get(employeId);
+    const plage = regleId === undefined ? null : plageReconnue(plages, regleId, jour, minutes);
+    return { employeId, jour, minutes, profilId: plage?.profilId ?? null, plageId: plage?.id ?? null };
   });
   return lignes.sort((a, b) => b.jour.localeCompare(a.jour) || b.minutes - a.minutes);
 }
