@@ -50,7 +50,19 @@ type Employe = CopieLocale["employes"][number];
 async function lireCopieDepuisBase(): Promise<CopieLocale> {
   const base = obtenirBase();
   const [listeBadgeuses, listeEmployes] = await Promise.all([
-    base.select({ id: badgeuses.id, numeroSerie: badgeuses.numeroSerie, modele: badgeuses.modele, libelle: badgeuses.libelle, adresse: badgeuses.adresse }).from(badgeuses).where(eq(badgeuses.estAutorisee, true)),
+    base
+      .select({
+        id: badgeuses.id,
+        numeroSerie: badgeuses.numeroSerie,
+        modele: badgeuses.modele,
+        libelle: badgeuses.libelle,
+        adresse: badgeuses.adresse,
+        marque: badgeuses.marque,
+        identifiant: badgeuses.identifiantAppareil,
+        motDePasseChiffre: badgeuses.motDePasseChiffre,
+      })
+      .from(badgeuses)
+      .where(eq(badgeuses.estAutorisee, true)),
     base.select({ matricule: employes.matricule, prenom: employes.prenom, nom: employes.nom, numeroBadge: employes.numeroBadge }).from(employes),
   ]);
   return {
