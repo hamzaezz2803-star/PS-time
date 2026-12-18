@@ -4,8 +4,11 @@
  */
 import { numeroSurBadgeuse, type StatutEnrolement } from "./envoi-employes.ts";
 
-/** Ce que l'appareil a en mémoire : une carte, ou un doigt (0 à 9). */
-export type ElementBadgeuse = "badge" | `${number}`;
+/**
+ * Ce que l'appareil a en mémoire : une carte, un doigt (0 à 9, ZKTeco) ; sur une Hikvision, le visage
+ * et des empreintes comptées sans savoir quel doigt (e1, e2...).
+ */
+export type ElementBadgeuse = "badge" | "visage" | `${number}` | `e${number}`;
 export type IdentifiantLu = { numero: string; element: ElementBadgeuse };
 
 /** Lignes des tables « user » (pin, cardno) et « templatev10 » (pin, fingerid, valid). */

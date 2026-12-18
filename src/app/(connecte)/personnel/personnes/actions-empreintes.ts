@@ -54,7 +54,8 @@ export async function relireBadgeuse(badgeuseId: unknown): Promise<Resultat<null
   if (!id.success) return { ok: false, erreur: erreurs.introuvable };
   if (!limite.autoriser(utilisateur.id, Date.now())) return { ok: false, erreur: acces.enrolement.tropRapide };
   try {
-    return await demanderLecture(id.data);
+    const resultat = await demanderLecture(id.data);
+    return resultat.ok ? { ok: true, donnees: null } : resultat;
   } catch (erreur) {
     console.error("Échec d'une demande de lecture d'une badgeuse", { type: erreur instanceof Error ? erreur.name : "inconnu" });
     return { ok: false, erreur: erreurs.echec };

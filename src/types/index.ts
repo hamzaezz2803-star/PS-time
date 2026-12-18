@@ -682,6 +682,19 @@ export type { StatutEnrolement };
 
 /** Badgeuses autorisées, ce qu'elles ont en mémoire pour un employé et ses doigts demandés (aucune donnée biométrique). */
 export type EnrolementsEmploye = {
-  badgeuses: { id: string; nom: string; estEnLigne: boolean; lueLe: string | null; lectureEnCours: boolean; aBadge: boolean; doigts: number[] }[];
+  badgeuses: {
+    id: string;
+    nom: string;
+    marque: import("@/lib/constantes").MarqueBadgeuse;
+    estEnLigne: boolean;
+    lueLe: string | null;
+    lectureEnCours: boolean;
+    aBadge: boolean;
+    /** Hikvision : visage enregistré. */
+    aVisage: boolean;
+    /** Doigts connus (ZKTeco) ; une Hikvision ne dit que le nombre d'empreintes. */
+    doigts: number[];
+    nombreEmpreintes: number;
+  }[];
   doigts: { badgeuseId: string; doigt: number; statut: StatutEnrolement }[];
 };

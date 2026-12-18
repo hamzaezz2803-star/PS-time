@@ -179,6 +179,7 @@ export const TEXTES_PERSONNES = {
       refaire: "Refaire",
       statuts: { en_attente: "En attente", sur_badgeuse: "À poser sur la badgeuse", reussi: "Enregistré", echec: "Non enregistré", absent: "Non enregistré" },
       badge: "Badge",
+      visage: "Visage",
       badgePresent: "Enregistré",
       badgeAbsent: "Non enregistré",
       empreintes: "Empreintes",

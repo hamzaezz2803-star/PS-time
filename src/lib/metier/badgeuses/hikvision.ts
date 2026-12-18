@@ -109,7 +109,7 @@ export function ecartHeureIsapi(xml: string, maintenant: Date): number | null {
 export const lignesDepuis = (lignes: readonly Record<string, string>[], depuis: number): Record<string, string>[] => lignes.filter((ligne) => Number(ligne.index) >= depuis);
 
 /** Personne telle qu'un terminal Hikvision la connaît : son n° (chiffres du badge) et son nom. */
-export type PersonneHikvision = { numero: string; nom: string };
+export type PersonneHikvision = { numero: string; nom: string; cartes?: number; empreintes?: number; visages?: number };
 
 /**
  * Fiche envoyée (UserInfo/Record ou UserInfo/Modify) : numéro, nom, validité permanente et passage
@@ -139,9 +139,14 @@ export function lirePagePersonnes(json: unknown): { personnes: PersonneHikvision
   const recherche = estObjet(json) ? json.UserInfoSearch : null;
   if (!estObjet(recherche)) return null;
   const fiches = Array.isArray(recherche.UserInfo) ? recherche.UserInfo : [];
-  const personnes = fiches.flatMap((fiche) =>
-    estObjet(fiche) && typeof fiche.employeeNo === "string" ? [{ numero: fiche.employeeNo, nom: typeof fiche.name === "string" ? fiche.name : "" }] : [],
-  );
+  const nombre = (valeur: unknown) => (typeof valeur === "number" && Number.isInteger(valeur) && valeur >= 0 ? valeur : undefined);
+  const personnes = fiches.flatMap((fiche): PersonneHikvision[] => {
+    if (!estObjet(fiche) || typeof fiche.employeeNo !== "string") return [];
+    const personne: PersonneHikvision = { numero: fiche.employeeNo, nom: typeof fiche.name === "string" ? fiche.name : "" };
+    // Nombres seulement : l'appareil ne renvoie ici ni carte, ni empreinte, ni visage.
+    const comptes = { cartes: nombre(fiche.numOfCard), empreintes: nombre(fiche.numOfFP), visages: nombre(fiche.numOfFace) };
+    return [{ ...personne, ...Object.fromEntries(Object.entries(comptes).filter(([, valeur]) => valeur !== undefined)) }];
+  });
   return { personnes, encore: recherche.responseStatusStrg === "MORE" && personnes.length > 0 };
 }
 
@@ -154,4 +159,13 @@ export function personnesAEnvoyer(voulues: readonly PersonneHikvision[], present
   const ajouter = voulues.filter((personne) => !nomsPresents.has(personne.numero));
   const modifier = voulues.filter((personne) => nomsPresents.has(personne.numero) && nomsPresents.get(personne.numero) !== personne.nom);
   return { ajouter, modifier, dejaPresentes: voulues.length - ajouter.length - modifier.length };
+}
+
+/** Ce que la fiche d'un employé montre pour un terminal Hikvision : badge, visage, puis une ligne par empreinte. */
+export function identifiantsDesPersonnes(personnes: readonly PersonneHikvision[]): { numero: string; element: "badge" | "visage" | `e${number}` }[] {
+  return personnes.flatMap(({ numero, cartes = 0, visages = 0, empreintes = 0 }) => [
+    ...(cartes > 0 ? [{ numero, element: "badge" as const }] : []),
+    ...(visages > 0 ? [{ numero, element: "visage" as const }] : []),
+    ...Array.from({ length: Math.min(empreintes, 10) }, (_, rang) => ({ numero, element: `e${rang + 1}` as const })),
+  ]);
 }

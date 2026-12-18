@@ -1372,7 +1372,7 @@ export const identifiantsBadgeuses = pgTable(
     employeId: uuid("employe_id")
       .notNull()
       .references(() => employes.id, { onDelete: "cascade" }),
-    element: varchar("element", { length: 5 }).notNull(),
+    element: varchar("element", { length: 6 }).notNull(),
     vuLe: date("vu_le").notNull(),
     creeLe: dateCreation(),
     modifieLe: dateModification(),
@@ -1380,7 +1380,7 @@ export const identifiantsBadgeuses = pgTable(
   (table) => [
     uniqueIndex("identifiants_badgeuses_element_idx").on(table.badgeuseId, table.employeId, table.element),
     index("identifiants_badgeuses_employe_idx").on(table.employeId),
-    check("identifiants_badgeuses_element_valide", sql`${table.element} ~ '^(badge|[0-9])$'`),
+    check("identifiants_badgeuses_element_valide", sql`${table.element} ~ '^(badge|visage|[0-9]|e([1-9]|10))$'`),
   ],
 );
 

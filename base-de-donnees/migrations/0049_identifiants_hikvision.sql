@@ -1,0 +1,3 @@
+ALTER TABLE "identifiants_badgeuses" DROP CONSTRAINT "identifiants_badgeuses_element_valide";--> statement-breakpoint
+ALTER TABLE "identifiants_badgeuses" ALTER COLUMN "element" SET DATA TYPE varchar(6);--> statement-breakpoint
+ALTER TABLE "identifiants_badgeuses" ADD CONSTRAINT "identifiants_badgeuses_element_valide" CHECK ("identifiants_badgeuses"."element" ~ '^(badge|visage|[0-9]|e([1-9]|10))$');

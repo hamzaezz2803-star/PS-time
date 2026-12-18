@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CircleCheck, CircleMinus, Clock, Fingerprint, IdCard, LoaderCircle, RefreshCw, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleMinus, Clock, Fingerprint, IdCard, LoaderCircle, RefreshCw, ScanFace, TriangleAlert } from "lucide-react";
 import { Bouton } from "@/components/ui/bouton";
 import { Pastille } from "@/components/ui/pastille";
 import { DOIGTS, type Doigt } from "@/lib/constantes";
@@ -36,7 +36,10 @@ export function BadgeuseEmploye({
   onRelire: () => void;
 }) {
   const estLue = badgeuse.lueLe !== null;
-  const doigts = DOIGTS.filter((doigt) => choisis.includes(doigt) || badgeuse.doigts.includes(doigt));
+  const estHikvision = badgeuse.marque === "hikvision";
+  // Hikvision : PS Time la lit lui-même (même sans appel récent), et les doigts s'y enregistrent sur l'appareil.
+  const peutRelire = badgeuse.estEnLigne || estHikvision;
+  const doigts = estHikvision ? [] : DOIGTS.filter((doigt) => choisis.includes(doigt) || badgeuse.doigts.includes(doigt));
   return (
     <section aria-label={badgeuse.nom} className="flex flex-col gap-2 rounded-lg border border-bordure p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -49,7 +52,7 @@ export function BadgeuseEmploye({
             {badgeuse.lectureEnCours ? textes.lectureEnCours : badgeuse.lueLe ? textes.lueLe(formaterDate(new Date(badgeuse.lueLe)), formaterHeure(new Date(badgeuse.lueLe))) : textes.pasLue}
           </p>
         </div>
-        <Bouton variante="contour" onClick={onRelire} disabled={estOccupe || !badgeuse.estEnLigne || badgeuse.lectureEnCours}>
+        <Bouton variante="contour" onClick={onRelire} disabled={estOccupe || !peutRelire || badgeuse.lectureEnCours}>
           {badgeuse.lectureEnCours ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
           {textes.relire}
         </Bouton>
@@ -62,11 +65,14 @@ export function BadgeuseEmploye({
             </Pastille>
           )}
         </Ligne>
+        {estHikvision && (
+          <Ligne Icone={ScanFace} libelle={textes.visage}>
+            {(badgeuse.aVisage || estLue) && <Presence estPresent={badgeuse.aVisage} libellePresent={textes.badgePresent} libelleAbsent={textes.badgeAbsent} />}
+          </Ligne>
+        )}
         <Ligne Icone={Fingerprint} libelle={textes.empreintes}>
-          {(badgeuse.doigts.length > 0 || estLue) && (
-            <Pastille ton={badgeuse.doigts.length > 0 ? "succes" : "neutre"} Icone={badgeuse.doigts.length > 0 ? CircleCheck : CircleMinus}>
-              {badgeuse.doigts.length > 0 ? textes.nombreEmpreintes(badgeuse.doigts.length) : textes.aucuneEmpreinte}
-            </Pastille>
+          {(badgeuse.nombreEmpreintes > 0 || estLue) && (
+            <Presence estPresent={badgeuse.nombreEmpreintes > 0} libellePresent={textes.nombreEmpreintes(badgeuse.nombreEmpreintes)} libelleAbsent={textes.aucuneEmpreinte} />
           )}
         </Ligne>
         {doigts.map((doigt) => {
@@ -90,6 +96,15 @@ export function BadgeuseEmploye({
         })}
       </ul>
     </section>
+  );
+}
+
+/** Présent (vert, coche) ou absent (neutre). */
+function Presence({ estPresent, libellePresent, libelleAbsent }: { estPresent: boolean; libellePresent: string; libelleAbsent: string }) {
+  return (
+    <Pastille ton={estPresent ? "succes" : "neutre"} Icone={estPresent ? CircleCheck : CircleMinus}>
+      {estPresent ? libellePresent : libelleAbsent}
+    </Pastille>
   );
 }
 

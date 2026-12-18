@@ -150,3 +150,26 @@ describe("envoi des personnes", () => {
     assert.deepEqual(personnesAEnvoyer(voulues, presentes), { ajouter: [voulues[2]], modifier: [voulues[1]], dejaPresentes: 1 });
   });
 });
+
+describe("relecture d'un terminal Hikvision", () => {
+  it("lit les nombres de cartes, d'empreintes et de visages de chaque personne", async () => {
+    const { lirePagePersonnes } = await import("./hikvision.ts");
+    const page = lirePagePersonnes({ UserInfoSearch: { responseStatusStrg: "OK", UserInfo: [{ employeeNo: "1013", name: "Zineb Alaoui", numOfCard: 1, numOfFP: 2, numOfFace: 1 }] } });
+    assert.deepEqual(page?.personnes, [{ numero: "1013", nom: "Zineb Alaoui", cartes: 1, empreintes: 2, visages: 1 }]);
+  });
+
+  it("donne le badge, le visage et une ligne par empreinte, sans savoir quel doigt", async () => {
+    const { identifiantsDesPersonnes } = await import("./hikvision.ts");
+    const lus = identifiantsDesPersonnes([
+      { numero: "1013", nom: "Zineb Alaoui", cartes: 1, empreintes: 2, visages: 1 },
+      { numero: "1014", nom: "Karim Benali", cartes: 0, empreintes: 0, visages: 0 },
+      { numero: "1015", nom: "Ancien appareil" },
+    ]);
+    assert.deepEqual(lus, [
+      { numero: "1013", element: "badge" },
+      { numero: "1013", element: "visage" },
+      { numero: "1013", element: "e1" },
+      { numero: "1013", element: "e2" },
+    ]);
+  });
+});

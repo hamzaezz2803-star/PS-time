@@ -113,6 +113,7 @@ export const TEXTES_APPAREILS = {
     supprimerUne: (nom: string) => `Supprimer ${nom}`,
     commandesEffacees: "Commandes en attente effacées.",
     lectureDemandee: "Lecture demandée.",
+    lectureFaite: "Badgeuse relue.",
     enAttente: "en attente",
     fiche: {
       modifier: (nom: string) => `Modifier ${nom}`,

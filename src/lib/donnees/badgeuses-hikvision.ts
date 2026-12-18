@@ -107,7 +107,7 @@ export async function lireHeureHikvision(adresse: string, identifiants: Identifi
 }
 
 /** Personnes déjà enregistrées sur l'appareil (numéro et nom seulement). */
-async function listerPersonnesHikvision(adresse: string, identifiants: IdentifiantsAppareil): Promise<PersonneHikvision[]> {
+export async function listerPersonnesHikvision(adresse: string, identifiants: IdentifiantsAppareil): Promise<PersonneHikvision[]> {
   const personnes: PersonneHikvision[] = [];
   // Borne : l'appareil ne peut pas avoir plus de personnes que PS Time n'en envoie, plus quelques-unes à lui.
   while (personnes.length <= EMPLOYES_PAR_BADGEUSE_MAX) {

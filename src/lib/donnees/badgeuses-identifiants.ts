@@ -3,11 +3,16 @@ import "server-only";
 import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { DELAI_BADGEUSE_EN_LIGNE_MS, PERIODE_LECTURE_BADGEUSE_MS } from "@/lib/constantes";
 import { estEnLigne } from "@/lib/metier/badgeuses/adms";
+import { identifiantsDesPersonnes } from "@/lib/metier/badgeuses/hikvision";
 import { rapprocherNumeros, type IdentifiantLu } from "@/lib/metier/badgeuses/identifiants";
 import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import type { Resultat } from "@/types";
 import { obtenirBase } from "./base";
+import { noterIdentifiantsRefuses } from "./badgeuses-decouverte";
+import { listerPersonnesHikvision } from "./badgeuses-hikvision";
+import { dechiffrerMotDePasseAppareil } from "./badgeuses-identifiants-appareil";
+import { ErreurBadgeuse } from "./badgeuses-liaison";
 import { badgeuses, employes, identifiantsBadgeuses } from "./schema";
 
 const textes = TEXTES_PERSONNES.acces.enrolement;
@@ -55,14 +60,38 @@ export async function enregistrerLecture(badgeuseId: string, debut: Date, lus: r
 }
 
 /** Fait relire une badgeuse autorisée à son prochain appel (quelques secondes). */
-export async function demanderLecture(badgeuseId: string): Promise<Resultat<null>> {
+export async function demanderLecture(badgeuseId: string): Promise<Resultat<"demandee" | "faite">> {
   const base = obtenirBase();
   const [badgeuse] = await base.select().from(badgeuses).where(eq(badgeuses.id, badgeuseId)).limit(1);
-  // Commandes ADMS et lecture C3 : protocole ZKTeco seulement.
-  if (badgeuse && badgeuse.marque !== "zkteco") return { ok: false, erreur: TEXTES_APPAREILS.zktecoSeulement };
+  // Hikvision : PS Time la lit lui-même, tout de suite (elle ne vient rien chercher).
+  if (badgeuse?.estAutorisee && badgeuse.marque === "hikvision") return relireHikvision(badgeuse);
   if (!badgeuse?.estAutorisee || !estEnLigne(badgeuse.dernierContactLe, new Date(), DELAI_BADGEUSE_EN_LIGNE_MS)) return { ok: false, erreur: textes.horsLigne };
   await base.update(badgeuses).set({ lectureEnvoyeeLe: sql`NULL` }).where(eq(badgeuses.id, badgeuseId));
-  return { ok: true, donnees: null };
+  return { ok: true, donnees: "demandee" };
+}
+
+/**
+ * Relecture d'une Hikvision : liste des personnes avec leurs nombres de cartes, d'empreintes et de
+ * visages (jamais les données elles-mêmes), enregistrée comme une lecture complète.
+ */
+async function relireHikvision(badgeuse: typeof badgeuses.$inferSelect): Promise<Resultat<"faite">> {
+  const { envoi } = TEXTES_APPAREILS.connues;
+  const motDePasse = badgeuse.motDePasseChiffre ? dechiffrerMotDePasseAppareil(badgeuse.motDePasseChiffre) : null;
+  if (!badgeuse.identifiantAppareil || motDePasse === null) return { ok: false, erreur: envoi.identifiantsManquants };
+  if (badgeuse.identifiantsRefusesLe) return { ok: false, erreur: envoi.identifiantsRefuses };
+  const debut = new Date();
+  await obtenirBase().update(badgeuses).set({ lectureEnvoyeeLe: debut }).where(eq(badgeuses.id, badgeuse.id));
+  let personnes;
+  try {
+    personnes = await listerPersonnesHikvision(badgeuse.adresse, { utilisateur: badgeuse.identifiantAppareil, motDePasse });
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurBadgeuse)) throw erreur;
+    if (erreur.raison === "identifiants_refuses") await noterIdentifiantsRefuses(badgeuse.id);
+    return { ok: false, erreur: erreur.raison === "identifiants_refuses" ? envoi.identifiantsRefuses : envoi.injoignable };
+  }
+  const empreintes = personnes.reduce((total, personne) => total + (personne.empreintes ?? 0), 0);
+  await enregistrerLecture(badgeuse.id, debut, identifiantsDesPersonnes(personnes), { personnes: personnes.length, empreintes });
+  return { ok: true, donnees: "faite" };
 }
 
 /** Éléments d'un employé présents sur chaque badgeuse. */

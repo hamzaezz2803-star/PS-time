@@ -101,12 +101,15 @@ export async function noterEnrolements(badgeuseId: string, retours: readonly Ret
   }
 }
 
+/** Doigt connu (0 à 9) : ni badge, ni visage, ni empreinte Hikvision sans doigt (e1, e2...). */
+const estDoigt = (element: string): boolean => /^[0-9]$/.test(element);
+
 /** Badgeuses autorisées, ce qu'elles ont en mémoire et état de chaque doigt demandé pour un employé. */
 export async function lireEnrolements(employeId: string): Promise<EnrolementsEmploye> {
   const base = obtenirBase();
   const maintenant = new Date();
   const [lesBadgeuses, demandes, elements] = await Promise.all([
-    base.select().from(badgeuses).where(and(eq(badgeuses.estAutorisee, true), eq(badgeuses.marque, "zkteco"))).orderBy(asc(badgeuses.numeroSerie)).limit(50),
+    base.select().from(badgeuses).where(eq(badgeuses.estAutorisee, true)).orderBy(asc(badgeuses.numeroSerie)).limit(50),
     base.select().from(enrolementsBadgeuses).where(eq(enrolementsBadgeuses.employeId, employeId)),
     elementsDeLEmploye(employeId),
   ]);
@@ -115,15 +118,20 @@ export async function lireEnrolements(employeId: string): Promise<EnrolementsEmp
       const presents = elements.filter((ligne) => ligne.badgeuseId === badgeuse.id).map((ligne) => ligne.element);
       const { lectureEnvoyeeLe: envoyeeLe, lectureTermineeLe: termineeLe } = badgeuse;
       const enLigne = estEnLigne(badgeuse.dernierContactLe, maintenant, DELAI_BADGEUSE_EN_LIGNE_MS);
-      const sansReponse = envoyeeLe === null || ((termineeLe === null || termineeLe < envoyeeLe) && envoyeeLe > recent(DELAI_LECTURE_BADGEUSE_MS));
+      const estHikvision = badgeuse.marque === "hikvision";
+      // Une Hikvision est lue sur-le-champ : jamais de lecture « en cours ».
+      const sansReponse = !estHikvision && (envoyeeLe === null || ((termineeLe === null || termineeLe < envoyeeLe) && envoyeeLe > recent(DELAI_LECTURE_BADGEUSE_MS)));
       return {
         id: badgeuse.id,
         nom: textes.badgeuse(badgeuse.libelle ?? badgeuse.modele, badgeuse.adresse),
+        marque: badgeuse.marque,
         estEnLigne: enLigne,
         lueLe: termineeLe?.toISOString() ?? null,
         lectureEnCours: enLigne && sansReponse,
         aBadge: presents.includes("badge"),
-        doigts: presents.filter((element) => element !== "badge").map(Number).sort((a, b) => a - b),
+        aVisage: presents.includes("visage"),
+        doigts: presents.filter(estDoigt).map(Number).sort((a, b) => a - b),
+        nombreEmpreintes: presents.filter((element) => estDoigt(element) || /^e\d+$/.test(element)).length,
       };
     }),
     doigts: demandes.map((demande) => ({
@@ -143,5 +151,5 @@ export async function doigtsDejaDemandes(employeId: string): Promise<Set<number>
       .where(and(eq(enrolementsBadgeuses.employeId, employeId), or(eq(enrolementsBadgeuses.code, 0), gt(enrolementsBadgeuses.demandeLe, recent(DELAI_ENROLEMENT_MS))))),
     elementsDeLEmploye(employeId),
   ]);
-  return new Set([...demandes.map((ligne) => ligne.doigt), ...elements.filter(({ element }) => element !== "badge").map(({ element }) => Number(element))]);
+  return new Set([...demandes.map((ligne) => ligne.doigt), ...elements.filter(({ element }) => estDoigt(element)).map(({ element }) => Number(element))]);
 }

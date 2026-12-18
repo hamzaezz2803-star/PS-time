@@ -126,7 +126,7 @@ export async function relireBadgeuse(id: unknown): Promise<EtatFormulaire> {
   if (!limiteActions.autoriser(utilisateur.identifiant, Date.now())) return { message: messages.tropRapide };
   try {
     const resultat = await demanderLecture(choix.data);
-    return resultat.ok ? { succes: { message: connues.lectureDemandee, idSelectionne: choix.data } } : { message: resultat.erreur };
+    return resultat.ok ? { succes: { message: resultat.donnees === "faite" ? connues.lectureFaite : connues.lectureDemandee, idSelectionne: choix.data } } : { message: resultat.erreur };
   } catch (erreur) {
     return echec("de la lecture d'une badgeuse", erreur);
   }
