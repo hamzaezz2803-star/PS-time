@@ -477,6 +477,9 @@ export const LONGUEUR_MAX_LIBELLE_BADGEUSE = 60;
 /** Port réseau des badgeuses ZKTeco (TCP). */
 export const PORT_BADGEUSE = 4370;
 /** Marques de badgeuses dont PS Time relève les pointages (essayées sur un vrai appareil). */
+/** Étiquettes montrées par badgeuse dans la liste des autorisations avant « Voir n de plus ». */
+export const AUTORISATIONS_VISIBLES_PAR_BADGEUSE = 10;
+
 export const MARQUES_BADGEUSES = ["zkteco", "hikvision"] as const;
 export type MarqueBadgeuse = (typeof MARQUES_BADGEUSES)[number];
 /** Terminaux Hikvision (ISAPI) : événements lus par pages, plafond par cycle (le reste au cycle suivant). */

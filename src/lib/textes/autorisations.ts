@@ -24,6 +24,8 @@ export const TEXTES_AUTORISATIONS = {
   resumeEmployes: (n: number) => (n <= 1 ? `${n} employé` : `${n} employés`),
   resumeBadgeuses: (n: number) => (n <= 1 ? `${n} badgeuse` : `${n} badgeuses`),
   rechercherListe: "Rechercher dans les autorisations",
+  voirPlus: (n: number) => `Voir ${n} de plus`,
+  reduire: "Réduire",
   parBadgeuse: (n: number) => (n <= 1 ? `${n} autorisation` : `${n} autorisations`),
   modifierUne: (nom: string) => `Modifier la période de ${nom}`,
   supprimerUne: (nom: string) => `Supprimer l'autorisation de ${nom}`,
