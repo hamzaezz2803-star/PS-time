@@ -1,0 +1,99 @@
+/**
+ * Terminaux Hikvision (contrôle d'accès, ISAPI) : réduit à ce dont PS Time a besoin. Les événements
+ * sont rendus au même format que la mémoire d'une ZKTeco (index, pin, verified, eventtype, time),
+ * pour que le reste du relevé ne dépende pas de la marque. Fonctions pures, testées dans hikvision.test.ts.
+ * Aucune image ni empreinte n'est lue : seuls le numéro d'employé, l'heure et les codes.
+ */
+import { createHash } from "node:crypto";
+import { EVENEMENTS_HIKVISION_PAR_PAGE, FUSEAU_HORAIRE } from "../../constantes.ts";
+import { estNumeroSerie } from "./adms.ts";
+import { heureLocale, texteHeureLocale } from "./etat.ts";
+
+/** Événement majeur « événement » (passages, porte) ; les autres sont alarmes, incidents, opérations. */
+const MAJEUR_EVENEMENT = 5;
+
+/**
+ * Codes mineurs d'un passage accepté → code de vérification ZKTeco (même moyen partout).
+ * 38 relevé sur l'appareil le 18/12/2026 ; 75 et 1 : codes connus de Hikvision.
+ */
+const CODES_ACCEPTES: ReadonlyMap<number, string> = new Map([
+  [38, "1"], // empreinte
+  [75, "15"], // visage
+  [1, "4"], // carte
+]);
+/** Code d'événement ZKTeco d'une ouverture normale ; tout autre événement est écarté. */
+const EVENEMENT_RETENU = "0";
+const EVENEMENT_ECARTE = "99";
+
+export type EvenementHikvision = { serialNo: number; time: string; major: number; minor: number; employeeNoString?: string };
+
+const estEvenement = (valeur: unknown): valeur is EvenementHikvision => {
+  if (typeof valeur !== "object" || valeur === null) return false;
+  const e = valeur as Record<string, unknown>;
+  return (
+    Number.isInteger(e.serialNo) &&
+    typeof e.time === "string" &&
+    Number.isInteger(e.major) &&
+    Number.isInteger(e.minor) &&
+    (e.employeeNoString === undefined || typeof e.employeeNoString === "string")
+  );
+};
+
+/** Ligne au format de la mémoire ZKTeco ; heure ramenée à celle de Casablanca. */
+export function ligneDEvenement(e: EvenementHikvision): Record<string, string> {
+  const numero = e.employeeNoString?.trim() ?? "";
+  const verification = e.major === MAJEUR_EVENEMENT && numero ? CODES_ACCEPTES.get(e.minor) : undefined;
+  const instant = new Date(e.time);
+  const time = Number.isNaN(instant.getTime()) ? "" : texteHeureLocale(heureLocale(instant, FUSEAU_HORAIRE));
+  return { index: String(e.serialNo), pin: verification ? numero : "", verified: verification ?? "", eventtype: verification ? EVENEMENT_RETENU : EVENEMENT_ECARTE, time };
+}
+
+export type PageEvenements = { lignes: Record<string, string>[]; encore: boolean };
+
+/** Réponse de /ISAPI/AccessControl/AcsEvent ; null si sa forme est inattendue. */
+export function lirePageEvenements(json: unknown): PageEvenements | null {
+  if (typeof json !== "object" || json === null || !("AcsEvent" in json)) return null;
+  const resultat = json.AcsEvent;
+  if (typeof resultat !== "object" || resultat === null) return null;
+  const { InfoList: liste = [], responseStatusStrg: statut } = resultat as { InfoList?: unknown; responseStatusStrg?: unknown };
+  if (!Array.isArray(liste) || !liste.every(estEvenement)) return null;
+  return { lignes: liste.map(ligneDEvenement), encore: statut === "MORE" && liste.length > 0 };
+}
+
+/** Recherche de tous les événements à partir d'un numéro, page par page. */
+export const corpsRechercheEvenements = (depuis: number, position: number): string =>
+  JSON.stringify({ AcsEventCond: { searchID: "ps-time", searchResultPosition: position, maxResults: EVENEMENTS_HIKVISION_PAR_PAGE, major: 0, minor: 0, beginSerialNo: depuis } });
+
+const md5 = (texte: string): string => createHash("md5").update(texte).digest("hex");
+
+export type DemandeDigest = { methode: string; chemin: string; utilisateur: string; motDePasse: string; cnonce: string };
+
+/** En-tête Authorization en réponse au défi Digest de l'appareil ; null si ce n'est pas du Digest. */
+export function enteteDigest(defi: string, { methode, chemin, utilisateur, motDePasse, cnonce }: DemandeDigest): string | null {
+  if (!/^Digest\s/i.test(defi)) return null;
+  const valeurs = new Map([...defi.matchAll(/(\w+)="?([^",]*)"?/g)].map(([, cle, valeur]) => [cle.toLowerCase(), valeur]));
+  const realm = valeurs.get("realm") ?? "";
+  const nonce = valeurs.get("nonce") ?? "";
+  const nc = "00000001";
+  const reponse = md5(`${md5(`${utilisateur}:${realm}:${motDePasse}`)}:${nonce}:${nc}:${cnonce}:auth:${md5(`${methode}:${chemin}`)}`);
+  const opaque = valeurs.get("opaque");
+  return (
+    `Digest username="${utilisateur}", realm="${realm}", nonce="${nonce}", uri="${chemin}", qop=auth, nc=${nc}, cnonce="${cnonce}", response="${reponse}"` +
+    (opaque ? `, opaque="${opaque}"` : "")
+  );
+}
+
+/** Sonde SADP : les terminaux Hikvision du réseau répondent sans mot de passe. */
+export const sondeSadp = (uuid: string): string => `<?xml version="1.0" encoding="utf-8"?><Probe><Uuid>${uuid}</Uuid><Types>inquiry</Types></Probe>`;
+
+const LONGUEUR_MAX_TEXTE = 60;
+const balise = (xml: string, nom: string): string | null => xml.match(new RegExp(`<${nom}>([^<]*)</${nom}>`))?.[1]?.replace(/[^\x20-\x7e]/g, "").trim().slice(0, LONGUEUR_MAX_TEXTE) || null;
+const FORMAT_IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+
+/** Réponse SADP d'un terminal ; null sans adresse IPv4 ou sans n° de série valable. */
+export function lireReponseSadp(xml: string): { adresse: string; numeroSerie: string; modele: string | null; version: string | null } | null {
+  const adresse = balise(xml, "IPv4Address");
+  const numeroSerie = balise(xml, "DeviceSN");
+  if (!adresse || !FORMAT_IPV4.test(adresse) || !estNumeroSerie(numeroSerie)) return null;
+  return { adresse, numeroSerie, modele: balise(xml, "DeviceDescription") ?? balise(xml, "DeviceType"), version: balise(xml, "SoftwareVersion") };
+}

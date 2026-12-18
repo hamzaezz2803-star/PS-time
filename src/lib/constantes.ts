@@ -479,6 +479,14 @@ export const PORT_BADGEUSE = 4370;
 /** Marques de badgeuses dont PS Time relève les pointages (essayées sur un vrai appareil). */
 export const MARQUES_BADGEUSES = ["zkteco", "hikvision"] as const;
 export type MarqueBadgeuse = (typeof MARQUES_BADGEUSES)[number];
+/** Terminaux Hikvision (ISAPI) : événements lus par pages, plafond par cycle (le reste au cycle suivant). */
+export const EVENEMENTS_HIKVISION_PAR_PAGE = 30;
+export const EVENEMENTS_HIKVISION_PAR_CYCLE_MAX = 3000;
+export const DELAI_ISAPI_MS = 5000;
+/** Découverte des terminaux Hikvision (SADP, multidiffusion UDP). */
+export const PORT_SADP = 37020;
+export const ADRESSE_SADP = "239.255.255.250";
+export const DELAI_SADP_MS = 2000;
 /** Attente d'une adresse pendant la recherche : une badgeuse du réseau local répond bien plus vite. */
 export const DELAI_SONDAGE_BADGEUSE_MS = 700;
 /** Attente d'une réponse d'une badgeuse déjà trouvée (connexion, lecture, réglage de l'heure). */
