@@ -1,10 +1,10 @@
-import { CreditCard, Fingerprint, Hand, KeyRound, Monitor, MonitorCheck, Smartphone, Tablet, type LucideIcon } from "lucide-react";
+import { CreditCard, Fingerprint, Hand, KeyRound, Monitor, MonitorCheck, ScanFace, Smartphone, Tablet, type LucideIcon } from "lucide-react";
 import type { MoyenPointage } from "@/lib/constantes";
 import { TEXTES_DETAIL_JOUR } from "@/lib/textes/detail-jour";
 
 const { badgeuse, moyens } = TEXTES_DETAIL_JOUR.pointages;
 
-export const ICONES_MOYEN: Record<MoyenPointage, LucideIcon> = { carte: CreditCard, empreinte: Fingerprint, mot_de_passe: KeyRound };
+export const ICONES_MOYEN: Record<MoyenPointage, LucideIcon> = { carte: CreditCard, empreinte: Fingerprint, mot_de_passe: KeyRound, visage: ScanFace };
 const ICONES_APPAREIL: Record<string, LucideIcon> = { pc: Monitor, tablette: Tablet, telephone: Smartphone };
 
 /** Icône de ce qui a servi à pointer : badgeuse, appareil de l'employé ou saisie à la main. */

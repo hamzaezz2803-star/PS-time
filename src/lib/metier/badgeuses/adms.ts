@@ -102,6 +102,8 @@ const MOYENS_VERIFICATION: ReadonlyMap<number, MoyenPointage> = new Map([
   [1, "empreinte"],
   [3, "mot_de_passe"],
   [4, "carte"],
+  // Visage : seul le mode est noté, aucune image n'est lue.
+  [15, "visage"],
 ]);
 /** Ouvertures par empreinte, quand le code de vérification ne tranche pas. */
 const EVENEMENTS_EMPREINTE: ReadonlySet<number> = new Set([14, 15, 16, 18]);

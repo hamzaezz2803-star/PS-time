@@ -27,15 +27,12 @@ const TYPES: Record<EtatPointage, string> = {
   fin_heures_sup: "HEURES_SUP_FIN",
 };
 
-const MODES: Record<MoyenPointage, string> = { carte: "BADGE", empreinte: "EMPREINTE", mot_de_passe: "MOT_DE_PASSE" };
-/** Code de vérification ZKTeco du visage : seul le mode est noté, aucune image n'est lue. */
-const VERIFICATION_VISAGE = 15;
+const MODES: Record<MoyenPointage, string> = { carte: "BADGE", empreinte: "EMPREINTE", mot_de_passe: "MOT_DE_PASSE", visage: "VISAGE" };
 
 /** Mode écrit dans le fichier ; INCONNU si l'appareil ne le dit pas clairement (rien n'est deviné). */
 export function modeDuPassage(passage: Pick<Passage, "verification" | "evenement">): string {
   const moyen = moyenDuPassage(passage);
-  if (moyen) return MODES[moyen];
-  return passage.verification === VERIFICATION_VISAGE ? "VISAGE" : "INCONNU";
+  return moyen ? MODES[moyen] : "INCONNU";
 }
 
 export type LignePointage = {

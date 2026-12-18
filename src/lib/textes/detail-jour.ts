@@ -50,7 +50,7 @@ export const TEXTES_DETAIL_JOUR = {
     nonValide: "Non validé",
     sansMoyen: "Moyen non précisé",
     badgeuse: "Badgeuse",
-    moyens: { carte: "Carte", empreinte: "Empreinte", mot_de_passe: "Mot de passe" } as Record<string, string>,
+    moyens: { carte: "Carte", empreinte: "Empreinte", mot_de_passe: "Mot de passe", visage: "Visage" } as Record<string, string>,
     manuel: "Saisie manuelle",
     distance: "À distance",
     appareils: { pc: "ordinateur", tablette: "tablette", telephone: "téléphone" } as Record<string, string>,

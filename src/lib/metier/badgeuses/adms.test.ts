@@ -70,6 +70,10 @@ describe("moyenDuPassage", () => {
     assert.equal(moyenDuPassage({ verification: 4, evenement: 0 }), "carte");
   });
 
+  it("reconnaît le visage (code 15)", () => {
+    assert.equal(moyenDuPassage({ verification: 15, evenement: 0 }), "visage");
+  });
+
   it("se sert de l'événement si le code ne tranche pas, sinon ne devine rien", () => {
     assert.equal(moyenDuPassage({ verification: 6, evenement: 14 }), "empreinte");
     assert.equal(moyenDuPassage({ verification: 6, evenement: 0 }), null);
