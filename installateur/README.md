@@ -82,7 +82,8 @@ Tâche planifiée **« PS Time Pointages »** (démarre avec Windows, compte LOC
 d'arrêt), séparée de « PS Time » : si le site ou la base s'arrête, elle continue de relire les badgeuses et
 d'écrire les fichiers. Toutes les 30 secondes, elle relit la mémoire de chaque badgeuse autorisée (port
 4370 : protocole C3 pour le contrôle d'accès, comme la F22 ; protocole ZK pour les pointeuses ZKTeco,
-comme MB360, K40, iFace, uFace ; le bon est trouvé tout seul), enregistre les nouveaux pointages en base
+comme MB360, K40, iFace, uFace ; le bon est trouvé tout seul ; ISAPI en HTTP pour les terminaux Hikvision,
+lus avec le compte de l'appareil saisi dans leur fiche), enregistre les nouveaux pointages en base
 et les ajoute au fichier du jour. Au démarrage puis toutes les 10 minutes, elle **cherche les badgeuses sur
 le réseau** : une nouvelle apparaît « À autoriser » dans Appareils > Badgeuses, et une badgeuse dont
 l'adresse IP a changé est retrouvée par son numéro de série (aucune adresse à saisir) :
@@ -144,11 +145,22 @@ date;heure;matricule;nom_prenom;type;mode;id_pointeuse;statut_sync_bdd
 - Restaurer une copie `.dump` : `pg_restore` (dossier `C:\Program Files\PS Time\pgsql\bin`) avec le
   compte `postgres`, ou Administration > Sauvegarde pour les fichiers `.sql` de PS Time.
 
+## Terminal Hikvision (visage, empreinte, carte)
+
+1. Sur l'appareil (ou par son adresse dans un navigateur) : adresse IP fixe sur le réseau du PC, **fuseau
+   GMT+00:00 sans heure d'été** (Casablanca) et heure du PC (« Synchroniser avec l'ordinateur »). Un appareil
+   décalé date mal ses passages.
+2. Chaque employé y est enregistré avec, comme **n° d'employé**, les chiffres de son n° de badge
+   (badge `B1013` : n° `1013`).
+3. Appareils > Badgeuses > Rechercher : le terminal apparaît « À autoriser ». L'autoriser, puis ouvrir sa
+   fiche (crayon) et saisir l'identifiant et le mot de passe d'administration de l'appareil. Après trois
+   mots de passe faux, l'appareil bloque son compte : PS Time n'insiste pas (« Identifiants refusés »).
+
 ## Pas encore fait
 
 - Signature de l'exe (certificat de signature de code) : sans elle, Windows SmartScreen avertit.
 - Le certificat HTTPS (820 jours) est refait par « PS Time Adresse » 30 jours avant sa fin (démarrage du PC
   ou connexion à un réseau) ; l'autorité (10 ans) n'est pas encore renouvelée.
 - Fabrication automatique par GitHub Actions.
-- Service des pointages : badgeuses d'autres marques (Hikvision, Suprema, Anviz...) non relevées ;
+- Service des pointages : badgeuses Dahua, Suprema, Anviz... seulement détectées, non relevées ;
   pointeuses ZK à clé de communication ou seulement en UDP non relevées ; un état du service perdu (dossier `service-pointages` effacé) fait réécrire la mémoire des badgeuses dans les fichiers.
