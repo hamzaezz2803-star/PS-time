@@ -35,7 +35,7 @@ Chez un client, la marque de la badgeuse ne doit jamais bloquer PS Time. Aujourd
    - `5` / `38` : empreinte acceptée, avec `employeeNoString` (« 1013 » pour l'employé au badge B1013 : rattaché par les chiffres du badge, règle existante) ;
    - `5` / `76` : visage non reconnu ; `5` / `39` : empreinte non reconnue (sans numéro d'employé : ignorés, comme un refus ZKTeco) ;
    - `5` / `21` et `22` : porte ouverte et refermée ; majeurs `1` (alarme), `2` (incident), `3` (opération de l'administrateur) : ignorés ;
-   - `5` / `75` (visage accepté) et `5` / `1` (carte acceptée) : codes connus de Hikvision, **à confirmer** sur l'appareil avant la livraison ;
+   - `5` / `75` : visage accepté, **confirmé** sur l'appareil (18/12/2026, n° 35 à 61) ; `5` / `1` (carte acceptée) : code connu de Hikvision, à confirmer avec une carte ;
    - seule règle retenue : un événement est un passage s'il est de majeur `5` **et** porte un `employeeNoString`, avec un code mineur de la liste des passages acceptés.
    - Les `serialNo` ne suivent **pas** l'ordre des heures (horloge corrigée en cours d'essai) et une recherche par période a omis des événements : le relevé cherche par numéro (`beginSerialNo` = curseur + 1) quand l'appareil le permet, sinon sur une large période, et le curseur reste le plus grand `serialNo` traité.
    - L'appareil était réglé sur `+09:30` avec 1 h 30 d'avance : la page Badgeuses signale une Hikvision dont l'heure s'écarte de plus de 60 s de celle du serveur (« Heure à régler »), comme pour ZKTeco.
