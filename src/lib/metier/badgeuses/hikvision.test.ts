@@ -173,3 +173,62 @@ describe("relecture d'un terminal Hikvision", () => {
     ]);
   });
 });
+
+describe("autorisations appliquées par l'appareil", () => {
+  it("badgeuse ouverte à tous : validité permanente", async () => {
+    const { validiteSurAppareil, VALIDITE_PERMANENTE } = await import("./hikvision.ts");
+    assert.deepEqual(validiteSurAppareil(null), VALIDITE_PERMANENTE);
+  });
+
+  it("autorisé : du début le plus ancien à la fin la plus lointaine (sans fin : permanente)", async () => {
+    const { validiteSurAppareil } = await import("./hikvision.ts");
+    assert.deepEqual(validiteSurAppareil([{ dateDebut: "2026-12-15", dateFin: "2026-12-31" }, { dateDebut: "2026-12-20", dateFin: "2027-01-10" }]), {
+      debut: "2026-12-15T00:00:00",
+      fin: "2027-01-10T23:59:59",
+    });
+    assert.deepEqual(validiteSurAppareil([{ dateDebut: "2026-12-15", dateFin: null }]), { debut: "2026-12-15T00:00:00", fin: "2037-12-31T23:59:59" });
+  });
+
+  it("non autorisé sur une badgeuse réservée : validité terminée, l'appareil refuse", async () => {
+    const { validiteSurAppareil, VALIDITE_BLOQUEE } = await import("./hikvision.ts");
+    assert.deepEqual(validiteSurAppareil([]), VALIDITE_BLOQUEE);
+    assert.ok(VALIDITE_BLOQUEE.fin < "2001");
+  });
+
+  it("la fiche envoyée porte la validité de la personne", async () => {
+    const { corpsPersonne, VALIDITE_BLOQUEE } = await import("./hikvision.ts");
+    const { UserInfo } = JSON.parse(corpsPersonne({ numero: "1023", nom: "Reda Mernissi", validite: VALIDITE_BLOQUEE }));
+    assert.deepEqual(UserInfo.Valid, { enable: true, beginTime: VALIDITE_BLOQUEE.debut, endTime: VALIDITE_BLOQUEE.fin, timeType: "local" });
+  });
+
+  it("lit la validité de chaque personne de l'appareil", async () => {
+    const { lirePagePersonnes } = await import("./hikvision.ts");
+    const page = lirePagePersonnes({ UserInfoSearch: { UserInfo: [{ employeeNo: "1023", name: "Reda", Valid: { enable: true, beginTime: "2000-01-01T00:00:00", endTime: "2037-12-31T23:59:59" } }] } });
+    assert.deepEqual(page?.personnes[0].validite, { debut: "2000-01-01T00:00:00", fin: "2037-12-31T23:59:59" });
+  });
+
+  it("modifie une personne dont la validité a changé ; bloque un employé présent mais non autorisé, sans jamais l'ajouter", async () => {
+    const { personnesAEnvoyer, VALIDITE_PERMANENTE, VALIDITE_BLOQUEE } = await import("./hikvision.ts");
+    const presentes = [
+      { numero: "1013", nom: "Zineb Alaoui", validite: VALIDITE_PERMANENTE },
+      { numero: "1023", nom: "Reda Mernissi", validite: VALIDITE_PERMANENTE },
+      { numero: "1024", nom: "Ghita Lamrani", validite: VALIDITE_BLOQUEE },
+      { numero: "7", nom: "Admin", validite: VALIDITE_PERMANENTE },
+    ];
+    const voulues = [{ numero: "1013", nom: "Zineb Alaoui", validite: { debut: "2026-12-18T00:00:00", fin: "2037-12-31T23:59:59" } }];
+    const bloquees = [
+      { numero: "1023", nom: "Reda Mernissi", validite: VALIDITE_BLOQUEE },
+      { numero: "1024", nom: "Ghita Lamrani", validite: VALIDITE_BLOQUEE },
+      { numero: "1099", nom: "Absent de l'appareil", validite: VALIDITE_BLOQUEE },
+    ];
+    const resultat = personnesAEnvoyer(voulues, presentes, bloquees);
+    assert.deepEqual(resultat.ajouter, []);
+    assert.deepEqual(resultat.modifier, [voulues[0], bloquees[0]]);
+  });
+
+  it("sans ajout (changement d'autorisation) : seules les personnes déjà sur l'appareil changent", async () => {
+    const { personnesAEnvoyer } = await import("./hikvision.ts");
+    const resultat = personnesAEnvoyer([{ numero: "1015", nom: "Nouveau" }], [], [], { ajouter: false });
+    assert.deepEqual(resultat.ajouter, []);
+  });
+});

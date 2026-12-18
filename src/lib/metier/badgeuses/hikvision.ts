@@ -109,20 +109,41 @@ export function ecartHeureIsapi(xml: string, maintenant: Date): number | null {
 export const lignesDepuis = (lignes: readonly Record<string, string>[], depuis: number): Record<string, string>[] => lignes.filter((ligne) => Number(ligne.index) >= depuis);
 
 /** Personne telle qu'un terminal Hikvision la connaît : son n° (chiffres du badge) et son nom. */
-export type PersonneHikvision = { numero: string; nom: string; cartes?: number; empreintes?: number; visages?: number };
+/** Période où l'appareil accepte la personne (heure locale de l'appareil). */
+export type ValiditeHikvision = { debut: string; fin: string };
+export type PersonneHikvision = { numero: string; nom: string; validite?: ValiditeHikvision; cartes?: number; empreintes?: number; visages?: number };
+
+/** Badgeuse ouverte à tous : toujours accepté (bornes admises par les appareils Hikvision). */
+export const VALIDITE_PERMANENTE: ValiditeHikvision = { debut: "2000-01-01T00:00:00", fin: "2037-12-31T23:59:59" };
+/** Non autorisé : validité terminée depuis longtemps, l'appareil refuse le passage mais garde visage et empreintes. */
+export const VALIDITE_BLOQUEE: ValiditeHikvision = { debut: "2000-01-01T00:00:00", fin: "2000-01-02T00:00:00" };
+
+/**
+ * Validité à poser sur l'appareil d'après les autorisations PS Time de la personne sur cette badgeuse :
+ * null = badgeuse ouverte à tous ; liste vide = non autorisée ; sinon du début le plus ancien à la
+ * fin la plus lointaine (un trou entre deux périodes reste contrôlé par PS Time à l'arrivée du passage).
+ */
+export function validiteSurAppareil(periodes: readonly { dateDebut: string; dateFin: string | null }[] | null): ValiditeHikvision {
+  if (periodes === null) return VALIDITE_PERMANENTE;
+  if (periodes.length === 0) return VALIDITE_BLOQUEE;
+  const debut = periodes.reduce((plusTot, { dateDebut }) => (dateDebut < plusTot ? dateDebut : plusTot), periodes[0].dateDebut);
+  const fins = periodes.map(({ dateFin }) => dateFin);
+  const fin = fins.includes(null) ? null : fins.reduce<string>((plusTard, dateFin) => (dateFin !== null && dateFin > plusTard ? dateFin : plusTard), "");
+  return { debut: `${debut}T00:00:00`, fin: fin === null || `${fin}T23:59:59` > VALIDITE_PERMANENTE.fin ? VALIDITE_PERMANENTE.fin : `${fin}T23:59:59` };
+}
 
 /**
  * Fiche envoyée (UserInfo/Record ou UserInfo/Modify) : numéro, nom, validité permanente et passage
  * par la porte 1 au modèle horaire 1 (toujours), comme pour une ZKTeco. Jamais de carte, de mot de
  * passe, de visage ni d'empreinte : ils s'enregistrent sur l'appareil.
  */
-export const corpsPersonne = ({ numero, nom }: PersonneHikvision): string =>
+export const corpsPersonne = ({ numero, nom, validite = VALIDITE_PERMANENTE }: PersonneHikvision): string =>
   JSON.stringify({
     UserInfo: {
       employeeNo: numero,
       name: nom,
       userType: "normal",
-      Valid: { enable: true, beginTime: "2000-01-01T00:00:00", endTime: "2037-12-31T23:59:59", timeType: "local" },
+      Valid: { enable: true, beginTime: validite.debut, endTime: validite.fin, timeType: "local" },
       doorRight: "1",
       RightPlan: [{ doorNo: 1, planTemplateNo: "1" }],
     },
@@ -144,6 +165,8 @@ export function lirePagePersonnes(json: unknown): { personnes: PersonneHikvision
     if (!estObjet(fiche) || typeof fiche.employeeNo !== "string") return [];
     const personne: PersonneHikvision = { numero: fiche.employeeNo, nom: typeof fiche.name === "string" ? fiche.name : "" };
     // Nombres seulement : l'appareil ne renvoie ici ni carte, ni empreinte, ni visage.
+    const valide = estObjet(fiche.Valid) && typeof fiche.Valid.beginTime === "string" && typeof fiche.Valid.endTime === "string" ? { debut: fiche.Valid.beginTime.slice(0, 19), fin: fiche.Valid.endTime.slice(0, 19) } : undefined;
+    if (valide) personne.validite = valide;
     const comptes = { cartes: nombre(fiche.numOfCard), empreintes: nombre(fiche.numOfFP), visages: nombre(fiche.numOfFace) };
     return [{ ...personne, ...Object.fromEntries(Object.entries(comptes).filter(([, valeur]) => valeur !== undefined)) }];
   });
@@ -154,11 +177,23 @@ export function lirePagePersonnes(json: unknown): { personnes: PersonneHikvision
  * Ce qu'il faut envoyer : les absentes à ajouter, celles dont le nom a changé à modifier. Les
  * personnes de l'appareil inconnues de PS Time (administrateur...) ne sont jamais retirées.
  */
-export function personnesAEnvoyer(voulues: readonly PersonneHikvision[], presentes: readonly PersonneHikvision[]) {
-  const nomsPresents = new Map(presentes.map((personne) => [personne.numero, personne.nom]));
-  const ajouter = voulues.filter((personne) => !nomsPresents.has(personne.numero));
-  const modifier = voulues.filter((personne) => nomsPresents.has(personne.numero) && nomsPresents.get(personne.numero) !== personne.nom);
-  return { ajouter, modifier, dejaPresentes: voulues.length - ajouter.length - modifier.length };
+export function personnesAEnvoyer(
+  voulues: readonly PersonneHikvision[],
+  presentes: readonly PersonneHikvision[],
+  bloquees: readonly PersonneHikvision[] = [],
+  { ajouter: avecAjout = true }: { ajouter?: boolean } = {},
+) {
+  const parNumero = new Map(presentes.map((personne) => [personne.numero, personne]));
+  const aChange = (personne: PersonneHikvision) => {
+    const presente = parNumero.get(personne.numero);
+    if (!presente) return false;
+    const validite = personne.validite ?? VALIDITE_PERMANENTE;
+    return presente.nom !== personne.nom || (presente.validite !== undefined && (presente.validite.debut !== validite.debut || presente.validite.fin !== validite.fin));
+  };
+  const ajouter = avecAjout ? voulues.filter((personne) => !parNumero.has(personne.numero)) : [];
+  // Un employé non autorisé n'est jamais ajouté : seulement bloqué s'il est déjà sur l'appareil.
+  const modifier = [...voulues, ...bloquees].filter(aChange);
+  return { ajouter, modifier, dejaPresentes: voulues.filter((personne) => parNumero.has(personne.numero)).length - voulues.filter(aChange).length };
 }
 
 /** Ce que la fiche d'un employé montre pour un terminal Hikvision : badge, visage, puis une ligne par empreinte. */

@@ -127,8 +127,14 @@ export type BilanEnvoiHikvision = { envoyees: PersonneHikvision[]; echecs: Perso
  * absentes, renomme celles dont le nom a changé, une à la fois. Une personne refusée n'arrête pas
  * les suivantes ; des identifiants refusés ou un appareil injoignable arrêtent tout.
  */
-export async function envoyerPersonnesHikvision(adresse: string, identifiants: IdentifiantsAppareil, voulues: readonly PersonneHikvision[]): Promise<BilanEnvoiHikvision> {
-  const { ajouter, modifier, dejaPresentes } = personnesAEnvoyer(voulues, await listerPersonnesHikvision(adresse, identifiants));
+export async function envoyerPersonnesHikvision(
+  adresse: string,
+  identifiants: IdentifiantsAppareil,
+  voulues: readonly PersonneHikvision[],
+  bloquees: readonly PersonneHikvision[] = [],
+  options: { ajouter?: boolean } = {},
+): Promise<BilanEnvoiHikvision> {
+  const { ajouter, modifier, dejaPresentes } = personnesAEnvoyer(voulues, await listerPersonnesHikvision(adresse, identifiants), bloquees, options);
   const bilan: BilanEnvoiHikvision = { envoyees: [], echecs: [], dejaPresentes };
   const envois = [...ajouter.map((personne) => ({ personne, methode: "POST" as const, chemin: "Record" })), ...modifier.map((personne) => ({ personne, methode: "PUT" as const, chemin: "Modify" }))];
   for (const { personne, methode, chemin } of envois) {

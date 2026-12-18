@@ -40,6 +40,8 @@ export const TEXTES_AUTORISATIONS = {
   enregistrementEnCours: "Enregistrement...",
   cree: (n: number) => (n === 0 ? "Ces autorisations existaient déjà." : n === 1 ? "Autorisation enregistrée." : `${n} autorisations enregistrées.`),
   modifie: "Autorisation modifiée.",
+  appareilsNonMisAJour: (message: string, n: number) =>
+    `${message} ${n === 1 ? "Une badgeuse Hikvision n'a pas pu être mise à jour" : `${n} badgeuses Hikvision n'ont pas pu être mises à jour`} : relancez « Envoyer les employés » depuis Badgeuses.`,
   supprime: "Autorisation supprimée.",
   introuvable: "Cette autorisation n'existe plus. La liste a été actualisée.",
   historique: (n: number) => (n === 1 ? "1 autorisation de pointage" : `${n} autorisations de pointage`),

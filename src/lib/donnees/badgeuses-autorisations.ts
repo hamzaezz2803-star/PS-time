@@ -4,7 +4,6 @@ import { and, asc, desc, eq, gte, inArray, isNull, or } from "drizzle-orm";
 import { FUSEAU_HORAIRE, LIMITE_REGLES_CIBLEES } from "@/lib/constantes";
 import { estConcerne, estDejaCouverte, viseEmploye, situationEmploye, type Cible, type Periode, type RegleCiblee } from "@/lib/metier/ciblage";
 import { jourDansFuseau } from "@/lib/metier/dates";
-import { TEXTES_AUTORISATIONS as textes } from "@/lib/textes/autorisations";
 import type { AutorisationBadgeuse, BadgeuseChoisissable } from "@/types";
 import { obtenirBase } from "./base";
 import { colonnesCible, croiser, jointuresCible, LIGNES_PAR_INSERTION, lireSituationEmploye, nommerCible } from "./cibles";
@@ -96,8 +95,11 @@ export async function peutPointerSur(badgeuseId: string, employeId: string, jour
   return situation !== null && jours.some((jour) => estConcerne(regles, situation, jour));
 }
 
-/** Parmi ces employés, ceux à envoyer à la badgeuse : autorisés aujourd'hui ou plus tard (tous si elle est ouverte). */
-export async function employesAutorises<T extends { id: string; groupeId: string | null; departementId: string }>(badgeuseId: string, liste: readonly T[]): Promise<T[]> {
+/**
+ * Périodes d'autorisation encore en cours ou à venir de chaque employé sur la badgeuse ; null si elle
+ * est ouverte à tous (aucune autorisation). Un employé absent de la carte n'y est pas autorisé.
+ */
+export async function periodesSurBadgeuse<T extends { id: string; groupeId: string | null; departementId: string }>(badgeuseId: string, liste: readonly T[]): Promise<Map<string, Periode[]> | null> {
   const base = obtenirBase();
   const aujourdhui = jourDansFuseau(new Date(), FUSEAU_HORAIRE);
   const [toutes, enCours, arbre] = await Promise.all([
@@ -105,9 +107,18 @@ export async function employesAutorises<T extends { id: string; groupeId: string
     base.select(colonnesRegle).from(table).where(and(eq(table.badgeuseId, badgeuseId), or(isNull(table.dateFin), gte(table.dateFin, aujourdhui)))),
     listerDepartements(),
   ]);
-  if (toutes.length === 0) return [...liste];
-  return liste.filter((employe) => {
+  if (toutes.length === 0) return null;
+  const periodes = new Map<string, Periode[]>();
+  for (const employe of liste) {
     const situation = situationEmploye(employe, arbre);
-    return enCours.some((regle) => viseEmploye(regle, situation));
-  });
+    const siennes = enCours.filter((regle) => viseEmploye(regle, situation)).map(({ dateDebut, dateFin }) => ({ dateDebut, dateFin }));
+    if (siennes.length > 0) periodes.set(employe.id, siennes);
+  }
+  return periodes;
+}
+
+/** Parmi ces employés, ceux à envoyer à la badgeuse : autorisés aujourd'hui ou plus tard (tous si elle est ouverte). */
+export async function employesAutorises<T extends { id: string; groupeId: string | null; departementId: string }>(badgeuseId: string, liste: readonly T[]): Promise<T[]> {
+  const periodes = await periodesSurBadgeuse(badgeuseId, liste);
+  return periodes === null ? [...liste] : liste.filter(({ id }) => periodes.has(id));
 }
