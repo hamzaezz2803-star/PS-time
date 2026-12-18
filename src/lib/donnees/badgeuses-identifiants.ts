@@ -9,7 +9,7 @@ import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import type { Resultat } from "@/types";
 import { obtenirBase } from "./base";
-import { noterIdentifiantsRefuses } from "./badgeuses-decouverte";
+import { noterContactBadgeuse, noterIdentifiantsRefuses } from "./badgeuses-decouverte";
 import { listerPersonnesHikvision } from "./badgeuses-hikvision";
 import { dechiffrerMotDePasseAppareil } from "./badgeuses-identifiants-appareil";
 import { ErreurBadgeuse } from "./badgeuses-liaison";
@@ -89,6 +89,7 @@ async function relireHikvision(badgeuse: typeof badgeuses.$inferSelect): Promise
     if (erreur.raison === "identifiants_refuses") await noterIdentifiantsRefuses(badgeuse.id);
     return { ok: false, erreur: erreur.raison === "identifiants_refuses" ? envoi.identifiantsRefuses : envoi.injoignable };
   }
+  await noterContactBadgeuse(badgeuse.id);
   const empreintes = personnes.reduce((total, personne) => total + (personne.empreintes ?? 0), 0);
   await enregistrerLecture(badgeuse.id, debut, identifiantsDesPersonnes(personnes), { personnes: personnes.length, empreintes });
   return { ok: true, donnees: "faite" };

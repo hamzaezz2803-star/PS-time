@@ -40,7 +40,8 @@ export async function rechercherBadgeusesDuReseau(): Promise<Resultat<{ reseaux:
     const resultat = await rechercherBadgeuses();
     // Badgeuses trouvées ajoutées « À autoriser » au tableau (adresse IP jamais saisie à la main).
     const { ajoutees, deplacees } = await enregistrerBadgeusesTrouvees(resultat.badgeuses);
-    if (ajoutees + deplacees > 0) refresh();
+    // Toujours : une badgeuse déjà connue qui vient de répondre repasse « En ligne ».
+    refresh();
     console.info("Recherche de badgeuses", { identifiant: utilisateur.identifiant, reseaux: resultat.reseaux.length, trouvees: resultat.badgeuses.length, ajoutees, deplacees });
     return { ok: true, donnees: resultat };
   } catch (erreur) {

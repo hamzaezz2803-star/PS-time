@@ -9,7 +9,7 @@ import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import type { Resultat } from "@/types";
 import { obtenirBase } from "./base";
 import { periodesSurBadgeuse } from "./badgeuses-autorisations";
-import { noterIdentifiantsRefuses } from "./badgeuses-decouverte";
+import { noterContactBadgeuse, noterIdentifiantsRefuses } from "./badgeuses-decouverte";
 import { envoyerPersonnesHikvision } from "./badgeuses-hikvision";
 import { dechiffrerMotDePasseAppareil } from "./badgeuses-identifiants-appareil";
 import { ErreurBadgeuse } from "./badgeuses-liaison";
@@ -60,7 +60,9 @@ async function envoyer(badgeuse: Badgeuse, voulues: PersonneHikvision[], bloquee
   const identifiants = identifiantsDe(badgeuse);
   if (!identifiants.ok) return identifiants;
   try {
-    return { ok: true as const, donnees: await envoyerPersonnesHikvision(badgeuse.adresse, identifiants.donnees, voulues, bloquees, { ajouter }) };
+    const bilan = await envoyerPersonnesHikvision(badgeuse.adresse, identifiants.donnees, voulues, bloquees, { ajouter });
+    await noterContactBadgeuse(badgeuse.id);
+    return { ok: true as const, donnees: bilan };
   } catch (erreur) {
     if (!(erreur instanceof ErreurBadgeuse)) throw erreur;
     if (erreur.raison === "identifiants_refuses") await noterIdentifiantsRefuses(badgeuse.id);

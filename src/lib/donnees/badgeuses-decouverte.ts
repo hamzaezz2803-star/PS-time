@@ -16,7 +16,7 @@ const estMarqueRelevee = (marque: string): marque is MarqueBadgeuse => (MARQUES_
  * Badgeuses trouvées sur le réseau (recherche manuelle ou automatique du service des pointages),
  * reconnues par leur numéro de série :
  * - inconnue : ajoutée « À autoriser », sans aucun droit (même limite que les appels ADMS) ;
- * - connue dont l'adresse IP a changé (box, DHCP) : nouvelle adresse notée, rien d'autre ne change.
+ * - connue : contact noté (« En ligne »), et nouvelle adresse IP si elle a changé (box, DHCP).
  * Rien n'est saisi à la main.
  */
 export async function enregistrerBadgeusesTrouvees(trouvees: readonly EtatBadgeuse[]): Promise<{ ajoutees: number; deplacees: number }> {
@@ -31,9 +31,9 @@ export async function enregistrerBadgeusesTrouvees(trouvees: readonly EtatBadgeu
     const marque = trouvee.marque;
     const [connue] = await base.select({ id: badgeuses.id, adresse: badgeuses.adresse }).from(badgeuses).where(eq(badgeuses.numeroSerie, numeroSerie)).limit(1);
     if (connue) {
-      if (connue.adresse === trouvee.adresse) continue;
+      // Elle vient de répondre : « En ligne », même à la même adresse.
       await base.update(badgeuses).set({ adresse: trouvee.adresse, dernierContactLe: maintenant }).where(eq(badgeuses.id, connue.id));
-      deplacees += 1;
+      if (connue.adresse !== trouvee.adresse) deplacees += 1;
       continue;
     }
     const [{ total }] = await base.select({ total: count() }).from(badgeuses).where(eq(badgeuses.estAutorisee, false));
