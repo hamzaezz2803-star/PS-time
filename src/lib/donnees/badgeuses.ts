@@ -70,7 +70,8 @@ async function interroger(adresse: string, avant?: (liaison: LiaisonBadgeuse) =>
       return { etat: await lireInformations(adresse, liaison), avantReussi };
     });
   } catch (erreur) {
-    if (erreur instanceof ErreurBadgeuse) return { etat: etatVide(adresse, erreur.raison), avantReussi: false };
+    // Les raisons d'identifiants ne concernent que les Hikvision, jamais interrogées ici.
+    if (erreur instanceof ErreurBadgeuse) return { etat: etatVide(adresse, erreur.raison.startsWith("identifiants") ? "non_reconnue" : (erreur.raison as EtatBadgeuse["statut"])), avantReussi: false };
     console.error("Échec de la liaison avec une badgeuse", { type: erreur instanceof Error ? erreur.name : "inconnu" });
     return { etat: etatVide(adresse, "injoignable"), avantReussi: false };
   }

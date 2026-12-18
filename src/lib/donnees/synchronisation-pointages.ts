@@ -143,7 +143,8 @@ export async function ouvrirService(reglages: ReglagesSynchro): Promise<Service>
 
   async function lireMemoire(badgeuse: Badgeuse): Promise<Record<string, string>[] | null> {
     try {
-      const { lignes, protocole } = await lireMemoireBadgeuse(badgeuse.adresse, protocoles.get(badgeuse.id) ?? null);
+      const curseurs = etat.curseurs[badgeuse.numeroSerie] ?? { fichier: -1, base: -1 };
+      const { lignes, protocole } = await lireMemoireBadgeuse({ adresse: badgeuse.adresse, marque: "zkteco", identifiants: null, curseurs }, protocoles.get(badgeuse.id) ?? null);
       protocoles.set(badgeuse.id, protocole);
       if (injoignables.delete(badgeuse.id)) console.info("Badgeuse de nouveau joignable", { badgeuse: badgeuse.id });
       return lignes;
