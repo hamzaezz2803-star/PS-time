@@ -45,3 +45,8 @@ export async function enregistrerBadgeusesTrouvees(trouvees: readonly EtatBadgeu
 export async function noterContactBadgeuse(id: string): Promise<void> {
   await obtenirBase().update(badgeuses).set({ dernierContactLe: new Date() }).where(eq(badgeuses.id, id));
 }
+
+/** L'appareil refuse ses identifiants : signalé dans la page Badgeuses jusqu'à leur changement. */
+export async function noterIdentifiantsRefuses(id: string): Promise<void> {
+  await obtenirBase().update(badgeuses).set({ identifiantsRefusesLe: new Date() }).where(eq(badgeuses.id, id));
+}

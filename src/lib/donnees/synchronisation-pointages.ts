@@ -12,12 +12,15 @@ import {
   statutAEcrire,
   transactionsAReprendre,
 } from "@/lib/metier/badgeuses/fichier-pointages";
+import { doitReessayer } from "@/lib/metier/badgeuses/refus-identifiants";
 import { etatDetecte } from "@/lib/metier/pointage-distance";
 import type { EtatPointage } from "@/lib/validation/pointage";
 import type { CopieLocale, EtatService } from "@/lib/validation/service-pointages";
 import { enregistrerPassageBadgeuse, type IssuePassage, type PointageBadgeuse } from "./badgeuses-adms";
 import { rechercherBadgeuses } from "./badgeuses";
-import { enregistrerBadgeusesTrouvees, noterContactBadgeuse } from "./badgeuses-decouverte";
+import { enregistrerBadgeusesTrouvees, noterContactBadgeuse, noterIdentifiantsRefuses } from "./badgeuses-decouverte";
+import type { IdentifiantsAppareil } from "./badgeuses-hikvision";
+import { dechiffrerMotDePasseAppareil } from "./badgeuses-identifiants-appareil";
 import { ErreurBadgeuse } from "./badgeuses-liaison";
 import { lireMemoireBadgeuse, type ProtocoleBadgeuse } from "./badgeuses-memoire";
 import { obtenirBase } from "./base";
@@ -135,6 +138,8 @@ export async function ouvrirService(reglages: ReglagesSynchro): Promise<Service>
   const injoignables = new Set<string>();
   // Protocole qui a répondu, par badgeuse : essayé seul aux cycles suivants.
   const protocoles = new Map<string, ProtocoleBadgeuse>();
+  // Identifiants refusés, par badgeuse (mot de passe chiffré) : pas de nouvel essai avant un changement.
+  const refusIdentifiants = new Map<string, string>();
   let derniereRecherche = 0;
   let baseSignalee = false;
 
@@ -153,14 +158,35 @@ export async function ouvrirService(reglages: ReglagesSynchro): Promise<Service>
     }
   }
 
-  async function lireMemoire(badgeuse: Badgeuse): Promise<Record<string, string>[] | null> {
+  /** Identifiants de l'appareil, déchiffrés au dernier moment ; illisibles (autre installation) : absents. */
+  function identifiantsDe(badgeuse: Badgeuse): IdentifiantsAppareil | null {
+    if (!badgeuse.identifiant || !badgeuse.motDePasseChiffre) return null;
+    const motDePasse = dechiffrerMotDePasseAppareil(badgeuse.motDePasseChiffre);
+    return motDePasse === null ? null : { utilisateur: badgeuse.identifiant, motDePasse };
+  }
+
+  async function signalerRefus(badgeuse: Badgeuse, baseEnEchec: boolean): Promise<void> {
+    refusIdentifiants.set(badgeuse.id, badgeuse.motDePasseChiffre ?? "");
+    console.error("Identifiants refusés par la badgeuse : plus d'essai tant qu'ils ne changent pas", { badgeuse: badgeuse.id, type: "identifiants_refuses" });
+    if (!baseEnEchec) await noterIdentifiantsRefuses(badgeuse.id).catch(() => undefined);
+  }
+
+  async function lireMemoire(badgeuse: Badgeuse, baseEnEchec: boolean): Promise<Record<string, string>[] | null> {
+    if (badgeuse.marque !== "zkteco" && !doitReessayer(refusIdentifiants, badgeuse.id, badgeuse.motDePasseChiffre ?? "")) return null;
     try {
       const curseurs = etat.curseurs[badgeuse.numeroSerie] ?? { fichier: -1, base: -1 };
-      const { lignes, protocole } = await lireMemoireBadgeuse({ adresse: badgeuse.adresse, marque: "zkteco", identifiants: null, curseurs }, protocoles.get(badgeuse.id) ?? null);
+      const aRelire = { adresse: badgeuse.adresse, marque: badgeuse.marque, identifiants: identifiantsDe(badgeuse), curseurs };
+      const { lignes, protocole } = await lireMemoireBadgeuse(aRelire, protocoles.get(badgeuse.id) ?? null);
       protocoles.set(badgeuse.id, protocole);
+      refusIdentifiants.delete(badgeuse.id);
       if (injoignables.delete(badgeuse.id)) console.info("Badgeuse de nouveau joignable", { badgeuse: badgeuse.id });
       return lignes;
     } catch (erreur) {
+      if (erreur instanceof ErreurBadgeuse && erreur.raison === "identifiants_manquants") return null;
+      if (erreur instanceof ErreurBadgeuse && erreur.raison === "identifiants_refuses") {
+        await signalerRefus(badgeuse, baseEnEchec);
+        return null;
+      }
       // Réponse inattendue : les deux protocoles seront réessayés au prochain cycle.
       if (!(erreur instanceof ErreurBadgeuse && erreur.raison === "injoignable")) protocoles.delete(badgeuse.id);
       if (!injoignables.has(badgeuse.id)) console.error("Badgeuse injoignable, nouvel essai au prochain cycle", { badgeuse: badgeuse.id, type: typeErreur(erreur) });
@@ -194,7 +220,7 @@ export async function ouvrirService(reglages: ReglagesSynchro): Promise<Service>
       let baseEnEchec = !(await rafraichirCopie());
       if (!baseEnEchec && (await rechercherSurLeReseau())) baseEnEchec = !(await rafraichirCopie());
       for (const badgeuse of copie.badgeuses) {
-        const lignesMemoire = await lireMemoire(badgeuse);
+        const lignesMemoire = await lireMemoire(badgeuse, baseEnEchec);
         if (!lignesMemoire) continue;
         if (!baseEnEchec) await noterContactBadgeuse(badgeuse.id).catch(() => undefined);
         const bilan = await traiterPassages(badgeuse, lignesMemoire, { etat, copie, baseEnEchec });
