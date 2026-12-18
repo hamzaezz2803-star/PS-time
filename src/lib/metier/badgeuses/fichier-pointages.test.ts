@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   cheminDuJour,
+  debutReleve,
   employeDuNumeroLocal,
   ENTETE_FICHIER_POINTAGES,
   heureDuPassage,
@@ -113,6 +114,26 @@ describe("transactionsAReprendre", () => {
 
   it("ne reprend rien si tout est en base", () => {
     assert.deepEqual(transactionsAReprendre(lignes, { fichier: 4, base: 4 }).aReprendre, []);
+  });
+});
+
+describe("debutReleve", () => {
+  it("relit la dernière transaction traitée, ou part de la première", () => {
+    assert.equal(debutReleve({ fichier: -1, base: -1 }), 1);
+    assert.equal(debutReleve({ fichier: 58, base: 58 }), 58);
+    assert.equal(debutReleve({ fichier: 60, base: 55 }), 55);
+  });
+
+  it("ne prend pas « rien de nouveau » pour une mémoire vidée", () => {
+    const { aReprendre, curseurs } = transactionsAReprendre([{ index: "58" }], { fichier: 58, base: 58 });
+    assert.deepEqual(aReprendre, []);
+    assert.deepEqual(curseurs, { fichier: 58, base: 58 });
+  });
+
+  it("reprend tout quand les numéros repartent de 1", () => {
+    const { aReprendre, curseurs } = transactionsAReprendre([{ index: "1" }, { index: "2" }], { fichier: 58, base: 58 });
+    assert.deepEqual(curseurs, { fichier: -1, base: -1 });
+    assert.equal(aReprendre.length, 2);
   });
 });
 

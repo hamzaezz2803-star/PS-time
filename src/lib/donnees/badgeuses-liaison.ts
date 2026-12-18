@@ -6,7 +6,7 @@ import { COMMANDES_TAMPON_ZK, demandeMorceau, demandeTampon, morceaux, tailleDuT
 import { COMMANDES_ZK, NUMERO_REPONSE_INITIAL, REPONSES_ZK, construirePaquet, longueurPaquet, lireReponse, type ReponseZk } from "@/lib/metier/badgeuses/protocole-zk";
 
 /** Pourquoi une liaison a échoué : traduit en statut lisible par l'appelant. */
-export type RaisonEchec = "injoignable" | "muette" | "non_reconnue" | "protegee";
+export type RaisonEchec = "injoignable" | "muette" | "non_reconnue" | "protegee" | "identifiants_manquants" | "identifiants_refuses";
 
 export class ErreurBadgeuse extends Error {
   constructor(readonly raison: RaisonEchec) {

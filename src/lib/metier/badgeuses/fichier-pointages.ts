@@ -112,6 +112,13 @@ export function transactionsAReprendre<T extends Readonly<Record<string, string>
   return { aReprendre, curseurs: depart };
 }
 
+/**
+ * Premier n° de transaction à demander à un appareil qui sait chercher « depuis un numéro »
+ * (Hikvision) : la dernière transaction traitée est relue, pour qu'un relevé sans nouveauté ne
+ * passe pas pour une mémoire vidée (voir transactionsAReprendre).
+ */
+export const debutReleve = (curseurs: Curseurs): number => Math.max(1, Math.min(curseurs.base, curseurs.fichier));
+
 /** Issue d'un passage en base : enregistré (ou déjà présent), badge inconnu, ou base en échec. */
 export type IssueBase = "ok" | "inconnu" | "non_autorise" | "echec";
 
