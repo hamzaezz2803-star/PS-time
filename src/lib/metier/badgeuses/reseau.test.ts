@@ -53,3 +53,13 @@ describe("comparerAdresses", () => {
     assert.deepEqual(["192.168.1.10", "192.168.1.9", "10.0.0.1"].sort(comparerAdresses), ["10.0.0.1", "192.168.1.9", "192.168.1.10"]);
   });
 });
+
+describe("estDansReseaux (revue I-4)", () => {
+  it("garde une adresse des réseaux parcourus, refuse les autres", async () => {
+    const { estDansReseaux } = await import("./reseau.ts");
+    const reseaux = [{ adresseServeur: "192.168.1.125", reseau: "192.168.1.0", longueurMasque: 24, reduit: false }];
+    assert.equal(estDansReseaux("192.168.1.64", reseaux), true);
+    assert.equal(estDansReseaux("192.168.2.64", reseaux), false);
+    assert.equal(estDansReseaux("8.8.8.8", reseaux), false);
+  });
+});

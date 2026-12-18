@@ -58,3 +58,12 @@ export function adressesDuReseau(reseau: ReseauLocal): string[] {
 
 /** Tri des adresses dans l'ordre numérique (192.168.1.9 avant 192.168.1.10). */
 export const comparerAdresses = (a: string, b: string): number => versNombre(a) - versNombre(b);
+
+/** Vrai si l'adresse appartient à l'un des réseaux parcourus (une réponse venue d'ailleurs est ignorée). */
+export function estDansReseaux(adresse: string, reseaux: readonly ReseauLocal[]): boolean {
+  if (!estAdresseIPv4(adresse)) return false;
+  return reseaux.some((reseau) => {
+    const taille = 2 ** (32 - reseau.longueurMasque);
+    return Math.floor(versNombre(adresse) / taille) === Math.floor(versNombre(reseau.reseau) / taille);
+  });
+}

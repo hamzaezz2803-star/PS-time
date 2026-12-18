@@ -6,3 +6,6 @@
 export function doitReessayer(refus: ReadonlyMap<string, string>, badgeuseId: string, motDePasseChiffre: string | null): boolean {
   return refus.get(badgeuseId) !== motDePasseChiffre;
 }
+
+/** Ce qui a été refusé : l'identifiant et le mot de passe chiffré ensemble (corriger l'un ou l'autre permet un nouvel essai). */
+export const cleIdentifiants = (identifiant: string | null, motDePasseChiffre: string | null): string => `${identifiant ?? ""}\u0000${motDePasseChiffre ?? ""}`;

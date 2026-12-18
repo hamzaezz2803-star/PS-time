@@ -482,6 +482,8 @@ export type MarqueBadgeuse = (typeof MARQUES_BADGEUSES)[number];
 /** Terminaux Hikvision (ISAPI) : événements lus par pages, plafond par cycle (le reste au cycle suivant). */
 export const EVENEMENTS_HIKVISION_PAR_PAGE = 30;
 export const EVENEMENTS_HIKVISION_PAR_CYCLE_MAX = 3000;
+/** Pages lues au plus par cycle (recherche par période : beaucoup d'anciennes lignes écartées). */
+export const PAGES_HIKVISION_PAR_CYCLE_MAX = 1000;
 export const DELAI_ISAPI_MS = 5000;
 /** Découverte des terminaux Hikvision (SADP, multidiffusion UDP). */
 export const PORT_SADP = 37020;

@@ -1,8 +1,8 @@
 import "server-only";
 
 import { randomBytes } from "node:crypto";
-import { ANCIENNETE_PASSAGE_MAX_JOURS, DELAI_ISAPI_MS, EVENEMENTS_HIKVISION_PAR_CYCLE_MAX, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
-import { corpsRechercheEvenements, enteteDigest, lirePageEvenements } from "@/lib/metier/badgeuses/hikvision";
+import { ANCIENNETE_PASSAGE_MAX_JOURS, DELAI_ISAPI_MS, EVENEMENTS_HIKVISION_PAR_CYCLE_MAX, PAGES_HIKVISION_PAR_CYCLE_MAX, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
+import { corpsRechercheEvenements, ecartHeureIsapi, enteteDigest, lignesDepuis, lirePageEvenements } from "@/lib/metier/badgeuses/hikvision";
 import { ErreurBadgeuse } from "./badgeuses-liaison";
 
 /**
@@ -70,26 +70,27 @@ function corpsParPeriode(position: number): string {
 export async function lireEvenementsHikvision(adresse: string, identifiants: IdentifiantsAppareil, depuis: number): Promise<Record<string, string>[]> {
   const lignes: Record<string, string>[] = [];
   let parPeriode = false;
-  while (lignes.length < EVENEMENTS_HIKVISION_PAR_CYCLE_MAX) {
-    const corps = parPeriode ? corpsParPeriode(lignes.length) : corpsRechercheEvenements(depuis, lignes.length);
+  // Position dans les résultats de l'appareil (en recherche par période, les anciennes lignes écartées comptent aussi).
+  let position = 0;
+  for (let pages = 0; lignes.length < EVENEMENTS_HIKVISION_PAR_CYCLE_MAX && pages < PAGES_HIKVISION_PAR_CYCLE_MAX; pages += 1) {
+    const corps = parPeriode ? corpsParPeriode(position) : corpsRechercheEvenements(depuis, position);
     const { statut, page } = await lirePage(adresse, identifiants, corps);
     // Ancien micrologiciel : la recherche par numéro est refusée, on cherche par période.
-    if (statut === 400 && !parPeriode && lignes.length === 0) {
+    if (statut === 400 && !parPeriode && position === 0) {
       parPeriode = true;
       continue;
     }
     if (!page) throw new ErreurBadgeuse("non_reconnue");
-    lignes.push(...page.lignes);
+    position += page.lignes.length;
+    // Écartées au fil de la lecture : seules les lignes gardées comptent dans la limite du cycle.
+    lignes.push(...(parPeriode ? lignesDepuis(page.lignes, depuis) : page.lignes));
     if (!page.encore) break;
   }
-  return parPeriode ? lignes.filter((ligne) => Number(ligne.index) >= depuis) : lignes;
+  return lignes;
 }
 
 /** Écart entre l'heure de l'appareil et celle du serveur, en secondes (positif : il avance). */
 export async function lireHeureHikvision(adresse: string, identifiants: IdentifiantsAppareil): Promise<number | null> {
   const reponse = await requeteIsapi(adresse, identifiants, "GET", "/ISAPI/System/time");
-  if (!reponse.ok) return null;
-  const heure = (await reponse.text()).match(/<localTime>([^<]+)<\/localTime>/)?.[1];
-  const instant = heure ? new Date(heure) : null;
-  return instant && !Number.isNaN(instant.getTime()) ? Math.round((instant.getTime() - Date.now()) / 1000) : null;
+  return reponse.ok ? ecartHeureIsapi(await reponse.text(), new Date()) : null;
 }

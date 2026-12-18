@@ -129,15 +129,13 @@ export function CarteBadgeuse({
 
       <div className="flex flex-col gap-3 border-t border-bordure pt-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Bouton variante="contour" onClick={() => lancer("synchroniser")} disabled={enCours || !estZkteco || badgeuse.statut === "non_reconnue" || badgeuse.statut === "muette"} title={raisonDesactive} className="flex-1 sm:flex-none">
+          <Bouton variante="contour" onClick={() => lancer("synchroniser")} disabled={enCours || !estZkteco || badgeuse.statut === "non_reconnue" || badgeuse.statut === "muette"} title={raisonDesactive} aria-description={raisonDesactive} className="flex-1 sm:flex-none">
             {enCours && operation === "synchroniser" ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
             {enCours && operation === "synchroniser" ? textes.actions.synchronisation : textes.actions.synchroniser}
-            {raisonDesactive && <span className="sr-only"> ({raisonDesactive})</span>}
           </Bouton>
-          <Bouton variante="fantome" onClick={() => lancer("verifier")} disabled={enCours || !estZkteco} title={raisonDesactive} className="flex-1 sm:flex-none">
+          <Bouton variante="fantome" onClick={() => lancer("verifier")} disabled={enCours || !estZkteco} title={raisonDesactive} aria-description={raisonDesactive} className="flex-1 sm:flex-none">
             {enCours && operation === "verifier" ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Wifi className="size-4" aria-hidden="true" />}
             {enCours && operation === "verifier" ? textes.actions.verification : textes.actions.verifier}
-            {raisonDesactive && <span className="sr-only"> ({raisonDesactive})</span>}
           </Bouton>
           <span className="w-full text-sm text-texte-secondaire sm:ms-auto sm:w-auto">{textes.liste.verifieLe(formaterHeure(new Date(badgeuse.verifieLe)))}</span>
         </div>

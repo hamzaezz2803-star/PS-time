@@ -97,3 +97,13 @@ export function lireReponseSadp(xml: string): { adresse: string; numeroSerie: st
   if (!adresse || !FORMAT_IPV4.test(adresse) || !estNumeroSerie(numeroSerie)) return null;
   return { adresse, numeroSerie, modele: balise(xml, "DeviceDescription") ?? balise(xml, "DeviceType"), version: balise(xml, "SoftwareVersion") };
 }
+
+/** Écart entre l'heure lue dans /ISAPI/System/time et maintenant, en secondes (positif : l'appareil avance). */
+export function ecartHeureIsapi(xml: string, maintenant: Date): number | null {
+  const heure = xml.match(/<localTime>([^<]+)<\/localTime>/)?.[1];
+  const instant = heure ? new Date(heure) : null;
+  return instant && !Number.isNaN(instant.getTime()) ? Math.round((instant.getTime() - maintenant.getTime()) / 1000) : null;
+}
+
+/** Recherche par période (ancien micrologiciel) : seules les transactions à partir du n° demandé comptent. */
+export const lignesDepuis = (lignes: readonly Record<string, string>[], depuis: number): Record<string, string>[] => lignes.filter((ligne) => Number(ligne.index) >= depuis);

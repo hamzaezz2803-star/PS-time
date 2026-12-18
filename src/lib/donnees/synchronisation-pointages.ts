@@ -12,7 +12,7 @@ import {
   statutAEcrire,
   transactionsAReprendre,
 } from "@/lib/metier/badgeuses/fichier-pointages";
-import { doitReessayer } from "@/lib/metier/badgeuses/refus-identifiants";
+import { cleIdentifiants, doitReessayer } from "@/lib/metier/badgeuses/refus-identifiants";
 import { etatDetecte } from "@/lib/metier/pointage-distance";
 import type { EtatPointage } from "@/lib/validation/pointage";
 import type { CopieLocale, EtatService } from "@/lib/validation/service-pointages";
@@ -166,13 +166,13 @@ export async function ouvrirService(reglages: ReglagesSynchro): Promise<Service>
   }
 
   async function signalerRefus(badgeuse: Badgeuse, baseEnEchec: boolean): Promise<void> {
-    refusIdentifiants.set(badgeuse.id, badgeuse.motDePasseChiffre ?? "");
+    refusIdentifiants.set(badgeuse.id, cleIdentifiants(badgeuse.identifiant, badgeuse.motDePasseChiffre));
     console.error("Identifiants refusés par la badgeuse : plus d'essai tant qu'ils ne changent pas", { badgeuse: badgeuse.id, type: "identifiants_refuses" });
     if (!baseEnEchec) await noterIdentifiantsRefuses(badgeuse.id).catch(() => undefined);
   }
 
   async function lireMemoire(badgeuse: Badgeuse, baseEnEchec: boolean): Promise<Record<string, string>[] | null> {
-    if (badgeuse.marque !== "zkteco" && !doitReessayer(refusIdentifiants, badgeuse.id, badgeuse.motDePasseChiffre ?? "")) return null;
+    if (badgeuse.marque !== "zkteco" && !doitReessayer(refusIdentifiants, badgeuse.id, cleIdentifiants(badgeuse.identifiant, badgeuse.motDePasseChiffre))) return null;
     try {
       const curseurs = etat.curseurs[badgeuse.numeroSerie] ?? { fichier: -1, base: -1 };
       const aRelire = { adresse: badgeuse.adresse, marque: badgeuse.marque, identifiants: identifiantsDe(badgeuse), curseurs };

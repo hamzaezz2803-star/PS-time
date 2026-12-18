@@ -22,6 +22,8 @@ export async function signalerAppel(numeroSerie: string, adresse: string): Promi
   const maintenant = new Date();
   const [connue] = await base.select().from(badgeuses).where(eq(badgeuses.numeroSerie, numeroSerie)).limit(1);
   if (connue) {
+    // ADMS : protocole ZKTeco. Un appel au nom d'une autre marque (n° de série visible par SADP) ne déplace rien.
+    if (connue.marque !== "zkteco") return null;
     if (connue.adresse !== adresse || maintenant.getTime() - connue.dernierContactLe.getTime() > ECRITURE_CONTACT_BADGEUSE_MS) {
       const atteinte = connue.adresseDemandee === adresse ? SANS_ADRESSE_DEMANDEE : {};
       await base.update(badgeuses).set({ adresse, dernierContactLe: maintenant, ...atteinte }).where(eq(badgeuses.id, connue.id));

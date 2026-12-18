@@ -97,3 +97,18 @@ describe("SADP", () => {
     assert.equal(lireReponseSadp("<ProbeMatch><DeviceSN>DS-K1T342MFWX-E1</DeviceSN></ProbeMatch>"), null);
   });
 });
+
+describe("revue finale", () => {
+  it("I-1 : écart d'heure lu dans la réponse ISAPI, quel que soit le décalage écrit", async () => {
+    const { ecartHeureIsapi } = await import("./hikvision.ts");
+    const maintenant = new Date("2026-12-18T12:00:00Z");
+    assert.equal(ecartHeureIsapi("<Time><localTime>2026-12-18T12:01:00+01:00</localTime></Time>", maintenant), -3540);
+    assert.equal(ecartHeureIsapi("<Time><localTime>2026-12-18T12:00:30Z</localTime></Time>", maintenant), 30);
+    assert.equal(ecartHeureIsapi("<Time></Time>", maintenant), null);
+  });
+
+  it("I-3 : en recherche par période, seules les lignes à partir du n° demandé sont gardées", async () => {
+    const { lignesDepuis } = await import("./hikvision.ts");
+    assert.deepEqual(lignesDepuis([{ index: "4" }, { index: "60" }, { index: "58" }], 58).map((l) => l.index), ["60", "58"]);
+  });
+});

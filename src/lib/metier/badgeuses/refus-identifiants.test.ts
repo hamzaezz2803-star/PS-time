@@ -23,3 +23,12 @@ describe("schemaCopieLocale", () => {
     assert.equal(copie.badgeuses[0].motDePasseChiffre, null);
   });
 });
+
+describe("cleIdentifiants (revue I-2)", () => {
+  it("un identifiant corrigé avec le même mot de passe est réessayé", async () => {
+    const { cleIdentifiants } = await import("./refus-identifiants.ts");
+    const refus = new Map([["b1", cleIdentifiants("amin", "X")]]);
+    assert.equal(doitReessayer(refus, "b1", cleIdentifiants("admin", "X")), true);
+    assert.equal(doitReessayer(refus, "b1", cleIdentifiants("amin", "X")), false);
+  });
+});
