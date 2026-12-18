@@ -1,10 +1,13 @@
 import "server-only";
 
-import { count, eq } from "drizzle-orm";
+import { and, count, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { BADGEUSES_A_AUTORISER_MAX, MARQUES_BADGEUSES, type MarqueBadgeuse } from "@/lib/constantes";
 import { estNumeroSerie } from "@/lib/metier/badgeuses/adms";
 import type { EtatBadgeuse } from "@/lib/metier/badgeuses/etat";
 import { obtenirBase } from "./base";
+import { lireHeureHikvision } from "./badgeuses-hikvision";
+import { dechiffrerMotDePasseAppareil } from "./badgeuses-identifiants-appareil";
+import { ErreurBadgeuse } from "./badgeuses-liaison";
 import { badgeuses } from "./schema";
 
 const estMarqueRelevee = (marque: string): marque is MarqueBadgeuse => (MARQUES_BADGEUSES as readonly string[]).includes(marque);
@@ -53,4 +56,30 @@ export async function noterContactBadgeuse(id: string): Promise<void> {
 /** L'appareil refuse ses identifiants : signalé dans la page Badgeuses jusqu'à leur changement. */
 export async function noterIdentifiantsRefuses(id: string): Promise<void> {
   await obtenirBase().update(badgeuses).set({ identifiantsRefusesLe: new Date() }).where(eq(badgeuses.id, id));
+}
+
+/**
+ * Heure des Hikvision déjà connues dont les identifiants sont enregistrés et pas refusés : écart
+ * montré dans la recherche (« Heure à régler »). Un refus est noté : pas d'autre essai ensuite.
+ */
+export async function completerHeuresHikvision(trouvees: readonly EtatBadgeuse[]): Promise<EtatBadgeuse[]> {
+  const series = trouvees.filter((etat) => etat.marque === "hikvision" && etat.numeroSerie).map((etat) => etat.numeroSerie as string);
+  if (series.length === 0) return [...trouvees];
+  const connues = await obtenirBase()
+    .select({ id: badgeuses.id, numeroSerie: badgeuses.numeroSerie, identifiant: badgeuses.identifiantAppareil, motDePasseChiffre: badgeuses.motDePasseChiffre })
+    .from(badgeuses)
+    .where(and(inArray(badgeuses.numeroSerie, series), isNotNull(badgeuses.identifiantAppareil), isNull(badgeuses.identifiantsRefusesLe)));
+  return Promise.all(
+    trouvees.map(async (etat) => {
+      const connue = connues.find((ligne) => ligne.numeroSerie === etat.numeroSerie);
+      const motDePasse = connue?.motDePasseChiffre ? dechiffrerMotDePasseAppareil(connue.motDePasseChiffre) : null;
+      if (!connue?.identifiant || motDePasse === null) return etat;
+      try {
+        return { ...etat, ecartSecondes: await lireHeureHikvision(etat.adresse, { utilisateur: connue.identifiant, motDePasse }) };
+      } catch (erreur) {
+        if (erreur instanceof ErreurBadgeuse && erreur.raison === "identifiants_refuses") await noterIdentifiantsRefuses(connue.id);
+        return etat;
+      }
+    }),
+  );
 }

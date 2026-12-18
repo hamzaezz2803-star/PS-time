@@ -3,6 +3,7 @@ import "server-only";
 import { networkInterfaces } from "node:os";
 import { DELAI_SONDAGE_BADGEUSE_MS, FUSEAU_HORAIRE, PORTS_AUTRES_MARQUES, RESEAUX_PARCOURUS_MAX, SONDAGES_SIMULTANES } from "@/lib/constantes";
 import { lireParametresC3 } from "@/lib/donnees/badgeuses-c3";
+import { completerHeuresHikvision } from "@/lib/donnees/badgeuses-decouverte";
 import { rechercherSadp } from "@/lib/donnees/badgeuses-sadp";
 import { avecBadgeuse, ErreurBadgeuse, portOuvert, type LiaisonBadgeuse } from "@/lib/donnees/badgeuses-liaison";
 import { estAAfficher, fusionnerRecherches, heureLocale, heureVraisemblable, texteHeureLocale, trierBadgeuses, type EtatBadgeuse, type MarqueDetectee } from "@/lib/metier/badgeuses/etat";
@@ -145,7 +146,8 @@ async function portsOuverts(adresse: string): Promise<{ adresse: string; zkteco:
 export async function rechercherBadgeuses(): Promise<{ reseaux: ReseauLocal[]; badgeuses: EtatBadgeuse[] }> {
   const reseaux = reseauxDuServeur();
   const adresses = reseaux.flatMap(adressesDuReseau);
-  const [ports, hikvision] = await Promise.all([parLots(adresses, SONDAGES_SIMULTANES, portsOuverts), rechercherSadp(reseaux)]);
+  const [ports, sadp] = await Promise.all([parLots(adresses, SONDAGES_SIMULTANES, portsOuverts), rechercherSadp(reseaux)]);
+  const hikvision = await completerHeuresHikvision(sadp);
   const zkteco = await parLots(
     ports.filter((port) => port.zkteco).map((port) => port.adresse),
     SONDAGES_SIMULTANES,

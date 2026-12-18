@@ -5,22 +5,40 @@ import { createSocket } from "node:dgram";
 import { ADRESSE_SADP, DELAI_SADP_MS, PORT_SADP } from "@/lib/constantes";
 import type { EtatBadgeuse } from "@/lib/metier/badgeuses/etat";
 import { lireReponseSadp, sondeSadp } from "@/lib/metier/badgeuses/hikvision";
-import type { ReseauLocal } from "@/lib/metier/badgeuses/reseau";
+import { estDansReseaux, type ReseauLocal } from "@/lib/metier/badgeuses/reseau";
 
 /** Sonde SADP envoyée depuis une carte réseau du serveur ; réponses lues pendant le délai. */
 function sonderDepuis(adresseLocale: string, delaiMs: number): Promise<string[]> {
   return new Promise((resoudre) => {
     const reponses: string[] = [];
     const socket = createSocket({ type: "udp4", reuseAddr: true });
+    let minuterie: NodeJS.Timeout | undefined;
+    let estTermine = false;
+    // Une seule fois : une erreur pendant l'attente puis la minuterie fermeraient deux fois le socket,
+    // et l'exception arrêterait le service des pointages.
     const terminer = () => {
-      socket.close();
+      if (estTermine) return;
+      estTermine = true;
+      clearTimeout(minuterie);
+      try {
+        socket.close();
+      } catch {
+        // Déjà fermé.
+      }
       resoudre(reponses);
     };
     socket.on("error", terminer);
     socket.on("message", (message) => reponses.push(message.toString("utf8")));
     socket.bind(0, adresseLocale, () => {
-      socket.setMulticastInterface(adresseLocale);
-      socket.send(sondeSadp(randomUUID()), PORT_SADP, ADRESSE_SADP, (erreur) => (erreur ? terminer() : setTimeout(terminer, delaiMs)));
+      try {
+        socket.setMulticastInterface(adresseLocale);
+        socket.send(sondeSadp(randomUUID()), PORT_SADP, ADRESSE_SADP, (erreur) => {
+          if (erreur) return terminer();
+          minuterie = setTimeout(terminer, delaiMs);
+        });
+      } catch {
+        terminer();
+      }
     });
   });
 }
@@ -35,7 +53,8 @@ export async function rechercherSadp(reseaux: readonly ReseauLocal[], delaiMs = 
   const trouvees = new Map<string, EtatBadgeuse>();
   for (const reponse of reponses) {
     const appareil = lireReponseSadp(reponse);
-    if (!appareil || trouvees.has(appareil.adresse)) continue;
+    // Une réponse venue d'une adresse hors des réseaux parcourus est ignorée.
+    if (!appareil || trouvees.has(appareil.adresse) || !estDansReseaux(appareil.adresse, reseaux)) continue;
     trouvees.set(appareil.adresse, {
       adresse: appareil.adresse,
       statut: "en_ligne",
