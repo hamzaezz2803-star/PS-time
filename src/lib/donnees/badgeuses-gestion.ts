@@ -4,6 +4,7 @@ import { and, asc, count, desc, eq, getTableColumns, gt, inArray, isNull, or } f
 import { DELAI_BADGEUSE_EN_LIGNE_MS, DELAI_CHANGEMENT_ADRESSE_MS, DELAI_ENROLEMENT_MS } from "@/lib/constantes";
 import { estEnLigne } from "@/lib/metier/badgeuses/adms";
 import { commandeAdresse, refusAdresse, statutAdresse } from "@/lib/metier/badgeuses/adresse";
+import { changementIdentifiants, etatIdentifiants } from "@/lib/metier/badgeuses/identifiants-appareil";
 import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import type { FicheBadgeuse } from "@/lib/validation/badgeuses";
 import type { BadgeuseConnue } from "@/types";
@@ -51,6 +52,10 @@ export async function listerBadgeusesConnues(): Promise<BadgeuseConnue[]> {
     return {
       id: ligne.id,
       numeroSerie: ligne.numeroSerie,
+      marque: ligne.marque,
+      // Jamais le mot de passe, même chiffré : seulement s'il faut le saisir.
+      etatIdentifiants: etatIdentifiants(ligne.marque, ligne.identifiantAppareil, ligne.identifiantsRefusesLe),
+      identifiantAppareil: ligne.identifiantAppareil,
       modele: ligne.modele,
       code: ligne.code,
       libelle: ligne.libelle,
@@ -102,19 +107,23 @@ type LigneBadgeuse = typeof badgeuses.$inferSelect;
 
 /** Raison de refuser cette nouvelle adresse à une badgeuse (autorisée et en ligne, même réseau, adresse libre), sinon null. */
 function erreurAdresse(badgeuse: LigneBadgeuse, toutes: readonly LigneBadgeuse[], adresse: string): string | null {
+  // La nouvelle adresse est remise par une commande ADMS, que seules les ZKTeco comprennent.
+  if (badgeuse.marque !== "zkteco") return TEXTES_APPAREILS.zktecoSeulement;
   if (!badgeuse.estAutorisee || !estEnLigne(badgeuse.dernierContactLe, new Date(), DELAI_BADGEUSE_EN_LIGNE_MS)) return textes.adresse.horsLigne;
   const autres = toutes.filter((ligne) => ligne.id !== badgeuse.id).flatMap((ligne) => [ligne.adresse, ligne.adresseDemandee ?? ligne.adresse]);
   const refus = refusAdresse(badgeuse.adresse, adresse, [...autres, ...reseauxDuServeur().map((reseau) => reseau.adresseServeur)]);
   return refus ? textes.adresse.refus[refus] : null;
 }
 
-export type ResultatFiche = { ok: true; badgeuse: NomBadgeuse; ancienneAdresse: string | null } | { ok: false; champ: "code" | "adresse" | null; erreur: string };
+export type ResultatFiche =
+  | { ok: true; badgeuse: NomBadgeuse; ancienneAdresse: string | null; identifiantsModifies: boolean }
+  | { ok: false; champ: "code" | "adresse" | "motDePasseAppareil" | null; erreur: string };
 
 /**
  * Enregistre la fiche d'une badgeuse (code, libellé, zone) et, si l'adresse IP change, la lui
  * demande : elle vient chercher la commande. Tout ou rien : une adresse refusée n'enregistre rien.
  */
-export async function modifierFicheBadgeuse(id: string, { adresse, ...fiche }: FicheBadgeuse): Promise<ResultatFiche> {
+export async function modifierFicheBadgeuse(id: string, { adresse, identifiantAppareil, motDePasseChiffre, ...fiche }: FicheBadgeuse): Promise<ResultatFiche> {
   try {
     return await obtenirBase().transaction(async (transaction) => {
       // Toutes verrouillées : deux badgeuses ne reçoivent jamais la même adresse.
@@ -124,9 +133,13 @@ export async function modifierFicheBadgeuse(id: string, { adresse, ...fiche }: F
       const changeAdresse = adresse !== badgeuse.adresse;
       const erreur = changeAdresse ? erreurAdresse(badgeuse, toutes, adresse) : null;
       if (erreur) return { ok: false, champ: "adresse", erreur };
+      const identifiants = changementIdentifiants({ identifiant: badgeuse.identifiantAppareil, motDePasseChiffre: badgeuse.motDePasseChiffre }, { identifiant: identifiantAppareil, motDePasseChiffre });
+      if (!identifiants.ok) return { ok: false, champ: "motDePasseAppareil", erreur: textes.fiche.erreurs.motDePasseManquant };
       const demande = changeAdresse ? { ...SANS_ADRESSE_DEMANDEE, adresseDemandee: adresse, adresseDemandeeLe: new Date() } : {};
-      const [modifiee] = await transaction.update(badgeuses).set({ ...fiche, ...demande }).where(eq(badgeuses.id, id)).returning(colonnesNom);
-      return { ok: true, badgeuse: modifiee, ancienneAdresse: changeAdresse ? badgeuse.adresse : null };
+      // Effacer des identifiants qui n'existaient pas (ZKTeco) n'est pas un changement à tracer.
+      const identifiantsModifies = Object.keys(identifiants.colonnes).length > 0 && (badgeuse.identifiantAppareil !== null || identifiantAppareil !== null);
+      const [modifiee] = await transaction.update(badgeuses).set({ ...fiche, ...demande, ...identifiants.colonnes }).where(eq(badgeuses.id, id)).returning(colonnesNom);
+      return { ok: true, badgeuse: modifiee, ancienneAdresse: changeAdresse ? badgeuse.adresse : null, identifiantsModifies };
     });
   } catch (erreur) {
     if (indexEnDoublon(erreur) === "badgeuses_code_idx") return { ok: false, champ: "code", erreur: textes.fiche.erreurs.codePris };

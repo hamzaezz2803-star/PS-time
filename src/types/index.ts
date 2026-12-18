@@ -631,6 +631,10 @@ export type ReponseImportSauvegarde = { ok: true; message: string; reconnexion: 
 export type BadgeuseConnue = {
   id: string;
   numeroSerie: string;
+  marque: import("@/lib/constantes").MarqueBadgeuse;
+  /** Identifiants de l'appareil (Hikvision) : le mot de passe ne quitte jamais le serveur. */
+  etatIdentifiants: import("@/lib/metier/badgeuses/identifiants-appareil").EtatIdentifiants;
+  identifiantAppareil: string | null;
   modele: string | null;
   /** Fiche saisie par le super administrateur ; zone = département. */
   code: string | null;

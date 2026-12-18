@@ -4,6 +4,7 @@ import { and, asc, eq, gt, isNotNull, isNull, max, or } from "drizzle-orm";
 import { DELAI_BADGEUSE_EN_LIGNE_MS, DELAI_ENROLEMENT_MS, DELAI_LECTURE_BADGEUSE_MS, DUREE_ENROLEMENT_MS, type Doigt } from "@/lib/constantes";
 import { estEnLigne } from "@/lib/metier/badgeuses/adms";
 import { commandesEnrolement, nomPourBadgeuse, numeroSurBadgeuse, statutEnrolement, type RetourEnrolement } from "@/lib/metier/badgeuses/envoi-employes";
+import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import type { EnrolementsEmploye, Resultat } from "@/types";
 import { obtenirBase } from "./base";
@@ -25,6 +26,8 @@ export async function demanderEnrolement(employeId: string, badgeuseId: string, 
     base.select({ numeroBadge: employes.numeroBadge }).from(employes).where(eq(employes.id, employeId)).limit(1),
   ]);
   if (!employe) return { ok: false, erreur: textes.introuvable };
+  // Commandes ADMS et lecture C3 : protocole ZKTeco seulement.
+  if (badgeuse && badgeuse.marque !== "zkteco") return { ok: false, erreur: TEXTES_APPAREILS.zktecoSeulement };
   if (!badgeuse?.estAutorisee || !estEnLigne(badgeuse.dernierContactLe, new Date(), DELAI_BADGEUSE_EN_LIGNE_MS)) return { ok: false, erreur: textes.horsLigne };
   if (!numeroSurBadgeuse(employe.numeroBadge)) return { ok: false, erreur: textes.sansNumero };
 
@@ -49,7 +52,7 @@ export async function seuleBadgeuseEnLigne(): Promise<string | null> {
   const lignes = await obtenirBase()
     .select({ id: badgeuses.id })
     .from(badgeuses)
-    .where(and(eq(badgeuses.estAutorisee, true), gt(badgeuses.dernierContactLe, recent(DELAI_BADGEUSE_EN_LIGNE_MS))))
+    .where(and(eq(badgeuses.estAutorisee, true), eq(badgeuses.marque, "zkteco"), gt(badgeuses.dernierContactLe, recent(DELAI_BADGEUSE_EN_LIGNE_MS))))
     .limit(2);
   return lignes.length === 1 ? lignes[0].id : null;
 }
@@ -103,7 +106,7 @@ export async function lireEnrolements(employeId: string): Promise<EnrolementsEmp
   const base = obtenirBase();
   const maintenant = new Date();
   const [lesBadgeuses, demandes, elements] = await Promise.all([
-    base.select().from(badgeuses).where(eq(badgeuses.estAutorisee, true)).orderBy(asc(badgeuses.numeroSerie)).limit(50),
+    base.select().from(badgeuses).where(and(eq(badgeuses.estAutorisee, true), eq(badgeuses.marque, "zkteco"))).orderBy(asc(badgeuses.numeroSerie)).limit(50),
     base.select().from(enrolementsBadgeuses).where(eq(enrolementsBadgeuses.employeId, employeId)),
     elementsDeLEmploye(employeId),
   ]);

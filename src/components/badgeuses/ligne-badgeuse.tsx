@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Clock, Pencil, ShieldAlert, Trash2, TriangleAlert, Unplug, Wifi } from "lucide-react";
+import { Clock, KeyRound, Pencil, ShieldAlert, Trash2, TriangleAlert, Unplug, Wifi } from "lucide-react";
 import { BoutonIcone } from "@/components/ui/bouton-icone";
 import { Pastille } from "@/components/ui/pastille";
 import { formaterDate, formaterHeure } from "@/lib/formats";
@@ -38,6 +38,7 @@ export function LigneBadgeuse({
           {nom}
         </span>
         <span className="block font-mono text-sm font-normal tabular-nums text-texte">{badgeuse.numeroSerie}</span>
+        <span className="block text-sm font-normal text-texte-secondaire">{TEXTES_APPAREILS.marques[badgeuse.marque]}</span>
         {(badgeuse.libelle || badgeuse.version) && (
           <span className="block text-sm font-normal text-texte-secondaire">{[badgeuse.libelle && modele, badgeuse.version].filter(Boolean).join(" · ")}</span>
         )}
@@ -48,7 +49,10 @@ export function LigneBadgeuse({
         <ChangementAdresse changement={badgeuse.changementAdresse} />
       </td>
       <td className={CELLULE}>
-        <EtatBadgeuse badgeuse={badgeuse} />
+        <span className="flex flex-col items-start gap-1">
+          <EtatBadgeuse badgeuse={badgeuse} />
+          <EtatIdentifiants etat={badgeuse.etatIdentifiants} />
+        </span>
       </td>
       <Moment iso={badgeuse.dernierContactLe} />
       <Moment iso={badgeuse.dernierPassageLe} />
@@ -87,6 +91,16 @@ export function EtatBadgeuse({ badgeuse }: { badgeuse: BadgeuseConnue }) {
   return (
     <Pastille ton={badgeuse.estEnLigne ? "succes" : "erreur"} Icone={badgeuse.estEnLigne ? Wifi : Unplug}>
       {badgeuse.estEnLigne ? statuts.en_ligne : textes.horsLigne}
+    </Pastille>
+  );
+}
+
+/** Une Hikvision ne se relève qu'avec ses identifiants : à saisir dans la fiche, ou refusés par l'appareil. */
+function EtatIdentifiants({ etat }: { etat: BadgeuseConnue["etatIdentifiants"] }) {
+  if (etat !== "a_saisir" && etat !== "refuses") return null;
+  return (
+    <Pastille ton={etat === "refuses" ? "erreur" : "attention"} Icone={KeyRound}>
+      {etat === "refuses" ? textes.identifiantsRefuses : textes.identifiantsASaisir}
     </Pastille>
   );
 }

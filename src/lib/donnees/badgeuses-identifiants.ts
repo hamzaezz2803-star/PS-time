@@ -4,6 +4,7 @@ import { and, asc, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { DELAI_BADGEUSE_EN_LIGNE_MS, PERIODE_LECTURE_BADGEUSE_MS } from "@/lib/constantes";
 import { estEnLigne } from "@/lib/metier/badgeuses/adms";
 import { rapprocherNumeros, type IdentifiantLu } from "@/lib/metier/badgeuses/identifiants";
+import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import { TEXTES_PERSONNES } from "@/lib/textes/personnes";
 import type { Resultat } from "@/types";
 import { obtenirBase } from "./base";
@@ -57,6 +58,8 @@ export async function enregistrerLecture(badgeuseId: string, debut: Date, lus: r
 export async function demanderLecture(badgeuseId: string): Promise<Resultat<null>> {
   const base = obtenirBase();
   const [badgeuse] = await base.select().from(badgeuses).where(eq(badgeuses.id, badgeuseId)).limit(1);
+  // Commandes ADMS et lecture C3 : protocole ZKTeco seulement.
+  if (badgeuse && badgeuse.marque !== "zkteco") return { ok: false, erreur: TEXTES_APPAREILS.zktecoSeulement };
   if (!badgeuse?.estAutorisee || !estEnLigne(badgeuse.dernierContactLe, new Date(), DELAI_BADGEUSE_EN_LIGNE_MS)) return { ok: false, erreur: textes.horsLigne };
   await base.update(badgeuses).set({ lectureEnvoyeeLe: sql`NULL` }).where(eq(badgeuses.id, badgeuseId));
   return { ok: true, donnees: null };

@@ -87,6 +87,8 @@ export const TEXTES_APPAREILS = {
   connues: {
     titre: "Badgeuses reliées à PS Time",
     aAutoriser: "À autoriser",
+    identifiantsASaisir: "Identifiants à saisir",
+    identifiantsRefuses: "Identifiants refusés",
     horsLigne: "Hors ligne",
     colonnes: {
       appareil: "Badgeuse",
@@ -128,11 +130,19 @@ export const TEXTES_APPAREILS = {
       enregistrer: "Enregistrer",
       enCours: "Enregistrement...",
       modifiee: "Badgeuse modifiée.",
+      identifiants: "Identifiants de l'appareil",
+      identifiantAppareil: "Identifiant",
+      motDePasseAppareil: "Mot de passe",
+      nouveauMotDePasse: "Nouveau mot de passe",
+      historiqueIdentifiants: (badgeuse: string) => `${badgeuse} · identifiants modifiés`,
       erreurs: {
         code: "10 caractères au plus : lettres, chiffres, tiret.",
         codePris: "Ce code est déjà celui d'une autre badgeuse.",
         libelle: "60 caractères au plus.",
         zone: "Choisissez une zone de la liste.",
+        identifiantAppareil: "60 caractères au plus : lettres, chiffres, point, tiret.",
+        motDePasseAppareil: "64 caractères au plus.",
+        motDePasseManquant: "Saisissez le mot de passe de l'appareil.",
       },
     },
     adresse: {

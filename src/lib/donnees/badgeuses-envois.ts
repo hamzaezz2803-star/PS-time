@@ -32,6 +32,8 @@ export async function demanderEnvoiEmployes(badgeuseId: string): Promise<Resulta
   const [badgeuse] = await base.select().from(badgeuses).where(eq(badgeuses.id, badgeuseId)).limit(1);
   if (!badgeuse) return { ok: false, erreur: textes.introuvable };
   if (!badgeuse.estAutorisee) return { ok: false, erreur: textes.envoi.nonAutorisee };
+  // Commandes ADMS : protocole ZKTeco seulement.
+  if (badgeuse.marque !== "zkteco") return { ok: false, erreur: TEXTES_APPAREILS.zktecoSeulement };
 
   const aujourdhui = jourDansFuseau(new Date(), FUSEAU_HORAIRE);
   const enPoste = await base

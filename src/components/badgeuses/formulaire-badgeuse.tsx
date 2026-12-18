@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Network, Tag, TriangleAlert } from "lucide-react";
+import { KeyRound, Network, Tag, TriangleAlert } from "lucide-react";
 import { modifierBadgeuse } from "@/app/(connecte)/appareils/actions";
 import { useEnvoi } from "@/components/liste/utiliser-envoi";
 import { SectionFormulaire } from "@/components/programme/section-formulaire";
@@ -31,8 +31,9 @@ export function FormulaireBadgeuse({
 }) {
   const { etat, envoyer, enCours } = useEnvoi(modifierBadgeuse, (succes) => onTermine(succes.message), messages.echec);
   const [adresse, setAdresse] = useState(badgeuse.adresse);
-  // L'appareil vient chercher sa nouvelle adresse : il doit être autorisé et en ligne.
-  const peutChangerAdresse = badgeuse.estAutorisee && badgeuse.estEnLigne;
+  const estZkteco = badgeuse.marque === "zkteco";
+  // L'appareil vient chercher sa nouvelle adresse (commande ZKTeco) : il doit être autorisé et en ligne.
+  const peutChangerAdresse = estZkteco && badgeuse.estAutorisee && badgeuse.estEnLigne;
   const erreurs = etat.erreursChamps;
 
   return (
@@ -69,7 +70,7 @@ export function FormulaireBadgeuse({
               className="font-mono tabular-nums read-only:bg-fond read-only:text-texte-secondaire"
             />
           </div>
-          {!peutChangerAdresse && <p className="text-sm text-texte-secondaire">{connues.adresse.horsLigne}</p>}
+          {!peutChangerAdresse && <p className="text-sm text-texte-secondaire">{estZkteco ? connues.adresse.horsLigne : TEXTES_APPAREILS.zktecoSeulement}</p>}
           {adresse.trim() !== badgeuse.adresse && (
             <p role="status" className="flex items-start gap-2 rounded-md bg-attention/5 p-3 text-sm text-attention ring-1 ring-inset ring-attention/25">
               <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -77,6 +78,23 @@ export function FormulaireBadgeuse({
             </p>
           )}
         </SectionFormulaire>
+        {!estZkteco && (
+          <SectionFormulaire titre={textes.identifiants} icone={KeyRound}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <ChampFormulaire nom="identifiantAppareil" libelle={textes.identifiantAppareil} defaultValue={badgeuse.identifiantAppareil ?? ""} maxLength={60} autoComplete="off" spellCheck={false} erreur={erreurs?.identifiantAppareil} />
+              {/* Jamais prérempli : le mot de passe enregistré ne quitte pas le serveur ; vide = gardé. */}
+              <ChampFormulaire
+                nom="motDePasseAppareil"
+                type="password"
+                libelle={badgeuse.etatIdentifiants === "a_saisir" ? textes.motDePasseAppareil : textes.nouveauMotDePasse}
+                defaultValue=""
+                maxLength={64}
+                autoComplete="new-password"
+                erreur={erreurs?.motDePasseAppareil}
+              />
+            </div>
+          </SectionFormulaire>
+        )}
       </div>
       <PiedFormulaire message={etat.message} enCours={enCours} libelle={textes.enregistrer} libelleEnCours={textes.enCours} libelleAnnuler={connues.annuler} onAnnuler={onAnnuler} />
     </form>

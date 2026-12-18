@@ -9,6 +9,7 @@ import { enregistrerBadgeusesTrouvees } from "@/lib/donnees/badgeuses-decouverte
 import { demanderEnvoiEmployes } from "@/lib/donnees/badgeuses-envois";
 import { changerAutorisationBadgeuse, modifierFicheBadgeuse, supprimerBadgeusesParId, viderCommandes } from "@/lib/donnees/badgeuses-gestion";
 import { demanderLecture } from "@/lib/donnees/badgeuses-identifiants";
+import { chiffrerMotDePasseAppareil } from "@/lib/donnees/badgeuses-identifiants-appareil";
 import { obtenirUtilisateurPourEspace } from "@/lib/donnees/session";
 import type { EtatBadgeuse } from "@/lib/metier/badgeuses/etat";
 import type { ReseauLocal } from "@/lib/metier/badgeuses/reseau";
@@ -172,14 +173,17 @@ export async function modifierBadgeuse(_etat: EtatFormulaire, formulaire: FormDa
   if (!limiteActions.autoriser(utilisateur.identifiant, Date.now())) return { message: messages.tropRapide };
   let resultat;
   try {
-    resultat = await modifierFicheBadgeuse(id.data, fiche.donnees);
+    const { motDePasseAppareil, ...reste } = fiche.donnees;
+    // Chiffré dès réception : le mot de passe en clair ne va pas plus loin que cette action.
+    resultat = await modifierFicheBadgeuse(id.data, { ...reste, motDePasseChiffre: motDePasseAppareil === undefined ? undefined : chiffrerMotDePasseAppareil(motDePasseAppareil) });
   } catch (erreur) {
     return echec("de la modification d'une badgeuse", erreur);
   }
   if (!resultat.ok) return resultat.champ ? { erreursChamps: { [resultat.champ]: resultat.erreur } } : { message: resultat.erreur };
   refresh();
-  const { badgeuse, ancienneAdresse } = resultat;
+  const { badgeuse, ancienneAdresse, identifiantsModifies } = resultat;
   const nom = libelleBadgeuse(badgeuse);
+  if (identifiantsModifies) await tracer("modification", "badgeuse", connues.fiche.historiqueIdentifiants(nom), CHEMIN_APPAREILS);
   await tracer("modification", "badgeuse", ancienneAdresse ? connues.adresse.historique(nom, ancienneAdresse, fiche.donnees.adresse) : nom, CHEMIN_APPAREILS);
   return { succes: { message: ancienneAdresse ? connues.adresse.demandee(fiche.donnees.adresse) : connues.fiche.modifiee, idSelectionne: id.data } };
 }
