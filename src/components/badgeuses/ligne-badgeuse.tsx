@@ -37,11 +37,13 @@ export function LigneBadgeuse({
           {badgeuse.code && <span className="rounded bg-canevas px-1.5 py-0.5 font-mono text-sm">{badgeuse.code}</span>}
           {nom}
         </span>
-        <span className="block font-mono text-sm font-normal tabular-nums text-texte">{badgeuse.numeroSerie}</span>
-        <span className="block text-sm font-normal text-texte-secondaire">{TEXTES_APPAREILS.marques[badgeuse.marque]}</span>
-        {(badgeuse.libelle || badgeuse.version) && (
-          <span className="block text-sm font-normal text-texte-secondaire">{[badgeuse.libelle && modele, badgeuse.version].filter(Boolean).join(" · ")}</span>
-        )}
+        <span className="block text-sm font-normal text-texte-secondaire">
+          {[TEXTES_APPAREILS.marques[badgeuse.marque], badgeuse.libelle && modele, badgeuse.version].filter(Boolean).join(" · ")}
+        </span>
+        {/* N° de série complet au survol : ceux des Hikvision font plus de 40 caractères. */}
+        <span className="block max-w-60 truncate font-mono text-xs font-normal tabular-nums text-texte-secondaire" title={badgeuse.numeroSerie}>
+          {badgeuse.numeroSerie}
+        </span>
       </th>
       <td className={cn(CELLULE, badgeuse.zone ? "text-texte" : "text-texte-secondaire")}>{badgeuse.zone ?? textes.fiche.aucuneZone}</td>
       <td className={CELLULE}>
@@ -54,11 +56,11 @@ export function LigneBadgeuse({
           <EtatIdentifiants etat={badgeuse.etatIdentifiants} />
         </span>
       </td>
-      <Moment iso={badgeuse.dernierContactLe} />
-      <Moment iso={badgeuse.dernierPassageLe} />
-      <Nombre valeur={badgeuse.nombrePersonnes} />
-      <Nombre valeur={badgeuse.nombreEmpreintes} />
-      <Nombre valeur={badgeuse.nombreBadges} />
+      <td className={cn(CELLULE, "tabular-nums")}>
+        <Moment libelle={textes.contact} iso={badgeuse.dernierContactLe} />
+        <Moment libelle={textes.pointage} iso={badgeuse.dernierPassageLe} />
+      </td>
+      <Memoire badgeuse={badgeuse} />
       <td className={CELLULE}>
         {badgeuse.commandesEnAttente > 0 ? (
           <Pastille ton="info" Icone={Clock}>
@@ -117,18 +119,38 @@ function ChangementAdresse({ changement }: { changement: BadgeuseConnue["changem
   );
 }
 
-/** Heure, et date dessous. */
-function Moment({ iso }: { iso: string | null }) {
-  if (!iso) return <td className={cn(CELLULE, "text-texte-secondaire")}>{textes.aucunPassage}</td>;
+/** « Contact 12:17 · ven. 18 déc. » : libellé, heure, date. */
+function Moment({ libelle, iso }: { libelle: string; iso: string | null }) {
   return (
-    <td className={cn(CELLULE, "tabular-nums")}>
-      <span className="block font-medium text-texte">{formaterHeure(new Date(iso))}</span>
-      <span className="block text-texte-secondaire">{formaterDate(new Date(iso))}</span>
-    </td>
+    <span className="flex items-baseline gap-1.5">
+      <span className="w-16 shrink-0 text-xs text-texte-secondaire">{libelle}</span>
+      {iso ? (
+        <span>
+          <span className="font-medium text-texte">{formaterHeure(new Date(iso))}</span> <span className="text-texte-secondaire">{formaterDate(new Date(iso))}</span>
+        </span>
+      ) : (
+        <span className="text-texte-secondaire">{textes.aucunPassage}</span>
+      )}
+    </span>
   );
 }
 
-/** Un nombre, ou « Non lu » tant que la badgeuse n'a pas répondu. */
-function Nombre({ valeur }: { valeur: number | null }) {
-  return <td className={cn(CELLULE, "text-end tabular-nums", valeur === null ? "text-texte-secondaire" : "font-medium text-texte")}>{valeur ?? liste.nonLu}</td>;
+/** Personnes, empreintes et badges lus dans la badgeuse ; « Non lu » tant qu'elle n'a pas été relue. */
+function Memoire({ badgeuse }: { badgeuse: BadgeuseConnue }) {
+  const { nombrePersonnes, nombreEmpreintes, nombreBadges } = badgeuse;
+  if (nombrePersonnes === null && nombreEmpreintes === null && nombreBadges === null) return <td className={cn(CELLULE, "text-texte-secondaire")}>{liste.nonLu}</td>;
+  const lignes = [
+    nombrePersonnes !== null && textes.memoire.personnes(nombrePersonnes),
+    nombreEmpreintes !== null && textes.memoire.empreintes(nombreEmpreintes),
+    nombreBadges !== null && textes.memoire.badges(nombreBadges),
+  ].filter(Boolean);
+  return (
+    <td className={cn(CELLULE, "tabular-nums text-texte")}>
+      {lignes.map((ligne) => (
+        <span key={String(ligne)} className="block">
+          {ligne}
+        </span>
+      ))}
+    </td>
+  );
 }
