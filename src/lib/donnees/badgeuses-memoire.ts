@@ -1,8 +1,11 @@
 import "server-only";
 
+import type { MarqueBadgeuse } from "@/lib/constantes";
+import { type Curseurs, debutReleve } from "@/lib/metier/badgeuses/fichier-pointages";
 import { COMMANDES_TAMPON_ZK, pointagesDuTampon } from "@/lib/metier/badgeuses/journal-zk";
 import { COMMANDES_ZK, lireTailles } from "@/lib/metier/badgeuses/protocole-zk";
 import { lireTablesC3 } from "./badgeuses-c3";
+import { lireEvenementsHikvision, type IdentifiantsAppareil } from "./badgeuses-hikvision";
 import { avecBadgeuse, ErreurBadgeuse } from "./badgeuses-liaison";
 
 /**
@@ -11,7 +14,7 @@ import { avecBadgeuse, ErreurBadgeuse } from "./badgeuses-liaison";
  * - pointage (MB360, K40, iFace, uFace...) : journal des pointages du protocole ZK.
  * Les deux donnent les mêmes lignes (index, pin, verified, eventtype, time_second).
  */
-export type ProtocoleBadgeuse = "c3" | "zk";
+export type ProtocoleBadgeuse = "c3" | "zk" | "isapi";
 
 const CHAMPS_TRANSACTION = ["index", "pin", "verified", "eventtype", "time_second"] as const;
 
@@ -33,14 +36,24 @@ async function lireJournalZk(adresse: string): Promise<Record<string, string>[]>
   });
 }
 
-const LECTURES: Record<ProtocoleBadgeuse, (adresse: string) => Promise<Record<string, string>[]>> = { c3: lireTransactionsC3, zk: lireJournalZk };
+type ProtocoleZkteco = Exclude<ProtocoleBadgeuse, "isapi">;
+const LECTURES: Record<ProtocoleZkteco, (adresse: string) => Promise<Record<string, string>[]>> = { c3: lireTransactionsC3, zk: lireJournalZk };
+
+/** Ce qu'il faut pour relire une badgeuse, quelle que soit sa marque. */
+export type BadgeuseARelire = { adresse: string; marque: MarqueBadgeuse; identifiants: IdentifiantsAppareil | null; curseurs: Curseurs };
 
 /**
- * Passages en mémoire et protocole qui a répondu. Protocole déjà connu : lui seul ; sinon le contrôle
- * d'accès, puis le pointage. Une badgeuse injoignable n'est pas essayée une seconde fois.
+ * Passages en mémoire et protocole qui a répondu. Hikvision : ISAPI, à partir de la dernière
+ * transaction traitée. ZKTeco : protocole déjà connu seul ; sinon le contrôle d'accès, puis le
+ * pointage. Une badgeuse injoignable n'est pas essayée une seconde fois.
  */
-export async function lireMemoireBadgeuse(adresse: string, connu: ProtocoleBadgeuse | null): Promise<{ lignes: Record<string, string>[]; protocole: ProtocoleBadgeuse }> {
-  const ordre: ProtocoleBadgeuse[] = connu ? [connu] : ["c3", "zk"];
+export async function lireMemoireBadgeuse(badgeuse: BadgeuseARelire, connu: ProtocoleBadgeuse | null): Promise<{ lignes: Record<string, string>[]; protocole: ProtocoleBadgeuse }> {
+  const { adresse } = badgeuse;
+  if (badgeuse.marque === "hikvision") {
+    if (!badgeuse.identifiants) throw new ErreurBadgeuse("identifiants_manquants");
+    return { lignes: await lireEvenementsHikvision(adresse, badgeuse.identifiants, debutReleve(badgeuse.curseurs)), protocole: "isapi" };
+  }
+  const ordre: ProtocoleZkteco[] = connu && connu !== "isapi" ? [connu] : ["c3", "zk"];
   let derniere: unknown = new ErreurBadgeuse("non_reconnue");
   for (const protocole of ordre) {
     try {
