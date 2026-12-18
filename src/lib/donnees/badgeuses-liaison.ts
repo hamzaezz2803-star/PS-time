@@ -16,7 +16,7 @@ export class ErreurBadgeuse extends Error {
 }
 
 /** Ouvre la connexion TCP ; échoue après le délai si personne ne répond. */
-function ouvrirSocket(adresse: string, delaiMs: number): Promise<Socket> {
+function ouvrirSocket(adresse: string, delaiMs: number, port = PORT_BADGEUSE): Promise<Socket> {
   return new Promise((resoudre, rejeter) => {
     const socket = new Socket();
     // Une erreur réseau tardive ne doit jamais arrêter le serveur : elle est traitée par « close ».
@@ -28,7 +28,7 @@ function ouvrirSocket(adresse: string, delaiMs: number): Promise<Socket> {
       rejeter(new ErreurBadgeuse("injoignable"));
     };
     socket.once("error", echouer);
-    socket.connect(PORT_BADGEUSE, adresse, () => {
+    socket.connect(port, adresse, () => {
       clearTimeout(minuterie);
       socket.off("error", echouer);
       resoudre(socket);
@@ -36,10 +36,10 @@ function ouvrirSocket(adresse: string, delaiMs: number): Promise<Socket> {
   });
 }
 
-/** Vrai si le port des badgeuses est ouvert à cette adresse (recherche rapide, rien n'est envoyé). */
-export async function portOuvert(adresse: string, delaiMs: number): Promise<boolean> {
+/** Vrai si le port (par défaut celui des ZKTeco) est ouvert à cette adresse (recherche rapide, rien n'est envoyé). */
+export async function portOuvert(adresse: string, delaiMs: number, port = PORT_BADGEUSE): Promise<boolean> {
   try {
-    const socket = await ouvrirSocket(adresse, delaiMs);
+    const socket = await ouvrirSocket(adresse, delaiMs, port);
     socket.destroy();
     return true;
   } catch {

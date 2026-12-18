@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { estAAfficher, etatHeure, fusionnerBadgeuse, heureLocale, heureVraisemblable, texteHeureLocale, trierBadgeuses, type EtatBadgeuse } from "./etat.ts";
+import { estAAfficher, etatHeure, fusionnerBadgeuse, fusionnerRecherches, heureLocale, heureVraisemblable, texteHeureLocale, trierBadgeuses, type EtatBadgeuse } from "./etat.ts";
 
 const badgeuse = (adresse: string, statut: EtatBadgeuse["statut"]): EtatBadgeuse => ({
   adresse,
   statut,
+  marque: "zkteco",
   nom: null,
   numeroSerie: null,
   version: null,
@@ -57,5 +58,22 @@ describe("trierBadgeuses et fusionnerBadgeuse", () => {
     const liste = fusionnerBadgeuse([badgeuse("192.168.1.9", "en_ligne")], badgeuse("192.168.1.9", "injoignable"));
     assert.equal(liste.length, 1);
     assert.equal(liste[0].statut, "injoignable");
+  });
+});
+
+describe("badgeuses d'autres marques", () => {
+  it("montre un appareil d'une marque non prise en charge, après les badgeuses en ligne", () => {
+    assert.equal(estAAfficher("non_prise_en_charge"), true);
+    const triees = trierBadgeuses([badgeuse("192.168.1.2", "non_prise_en_charge"), badgeuse("192.168.1.9", "en_ligne")]);
+    assert.deepEqual(triees.map((b) => b.statut), ["en_ligne", "non_prise_en_charge"]);
+  });
+
+  it("garde la fiche reconnue (n° de série) quand la même adresse répond aussi sur un port d'une autre marque", () => {
+    const hikvision: EtatBadgeuse = { ...badgeuse("192.168.1.64", "en_ligne"), marque: "hikvision", numeroSerie: "DS-K1T342MFWX-E120250912V0439180ENGM0582629" };
+    const portDahua: EtatBadgeuse = { ...badgeuse("192.168.1.64", "non_prise_en_charge"), marque: "dahua" };
+    const autre: EtatBadgeuse = { ...badgeuse("192.168.1.70", "non_prise_en_charge"), marque: "anviz" };
+    const resultat = fusionnerRecherches([portDahua, autre], [hikvision]);
+    assert.equal(resultat.length, 2);
+    assert.equal(resultat.find((b) => b.adresse === "192.168.1.64")?.marque, "hikvision");
   });
 });

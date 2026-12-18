@@ -15,6 +15,7 @@ export function badgeuseExemple(maintenant: Date, fuseau: string): EtatBadgeuse 
   return {
     adresse: ADRESSE_EXEMPLE,
     statut: "en_ligne",
+    marque: "zkteco",
     nom: "MB360",
     numeroSerie: "EXEMPLE-0001",
     version: "Ver 6.60",

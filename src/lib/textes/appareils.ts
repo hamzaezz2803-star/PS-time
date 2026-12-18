@@ -1,6 +1,6 @@
 /** Textes de la partie Appareils (badgeuses). */
 import type { RefusAdresse } from "@/lib/metier/badgeuses/adresse";
-import type { EtatHeure, StatutBadgeuse } from "@/lib/metier/badgeuses/etat";
+import type { EtatHeure, MarqueDetectee, StatutBadgeuse } from "@/lib/metier/badgeuses/etat";
 
 const pluriel = (nombre: number, mot: string) => `${nombre.toLocaleString("fr-FR")} ${mot}${nombre > 1 ? "s" : ""}`;
 
@@ -66,7 +66,12 @@ export const TEXTES_APPAREILS = {
     muette: "Ne répond pas",
     injoignable: "Injoignable",
     non_reconnue: "Non reconnue",
+    non_prise_en_charge: "Non prise en charge",
   } satisfies Record<StatutBadgeuse, string>,
+
+  marques: { zkteco: "ZKTeco", hikvision: "Hikvision", dahua: "Dahua", suprema: "Suprema", anviz: "Anviz" } satisfies Record<MarqueDetectee, string>,
+  /** Raison d'un bouton désactivé (survol et lecteurs d'écran). */
+  zktecoSeulement: "Réservé aux badgeuses ZKTeco",
 
   explicationsStatut: {
     en_ligne: "",
@@ -76,6 +81,7 @@ export const TEXTES_APPAREILS = {
       "Un appareil est présent à cette adresse (port 4370 ouvert), mais ne répond pas aux commandes. Revenez à l'écran d'accueil de la badgeuse, redémarrez-la, puis vérifiez à nouveau.",
     injoignable: "La badgeuse ne répond plus. Vérifiez qu'elle est allumée et reliée au réseau.",
     non_reconnue: "Un appareil répond à cette adresse, mais pas comme une badgeuse ZKTeco.",
+    non_prise_en_charge: "PS Time ne relève pas encore les pointages de cette marque.",
   } satisfies Record<StatutBadgeuse, string>,
 
   connues: {

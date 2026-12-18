@@ -1,10 +1,11 @@
 import "server-only";
 
 import { networkInterfaces } from "node:os";
-import { DELAI_SONDAGE_BADGEUSE_MS, FUSEAU_HORAIRE, RESEAUX_PARCOURUS_MAX, SONDAGES_SIMULTANES } from "@/lib/constantes";
+import { DELAI_SONDAGE_BADGEUSE_MS, FUSEAU_HORAIRE, PORTS_AUTRES_MARQUES, RESEAUX_PARCOURUS_MAX, SONDAGES_SIMULTANES } from "@/lib/constantes";
 import { lireParametresC3 } from "@/lib/donnees/badgeuses-c3";
+import { rechercherSadp } from "@/lib/donnees/badgeuses-sadp";
 import { avecBadgeuse, ErreurBadgeuse, portOuvert, type LiaisonBadgeuse } from "@/lib/donnees/badgeuses-liaison";
-import { estAAfficher, heureLocale, heureVraisemblable, texteHeureLocale, trierBadgeuses, type EtatBadgeuse } from "@/lib/metier/badgeuses/etat";
+import { estAAfficher, fusionnerRecherches, heureLocale, heureVraisemblable, texteHeureLocale, trierBadgeuses, type EtatBadgeuse, type MarqueDetectee } from "@/lib/metier/badgeuses/etat";
 import { COMMANDES_ZK, decoderHeure, demandeOption, ecartSecondes, encoderHeure, entier32, lireEntier32, lireOption, lireTailles, lireTexte } from "@/lib/metier/badgeuses/protocole-zk";
 import { adressesDuReseau, reseauAParcourir, type ReseauLocal } from "@/lib/metier/badgeuses/reseau";
 
@@ -24,6 +25,7 @@ export function reseauxDuServeur(): ReseauLocal[] {
 const etatVide = (adresse: string, statut: EtatBadgeuse["statut"]): EtatBadgeuse => ({
   adresse,
   statut,
+  marque: "zkteco",
   nom: null,
   numeroSerie: null,
   version: null,
@@ -125,17 +127,31 @@ async function parLots<T, R>(elements: readonly T[], simultanes: number, travail
   return resultats;
 }
 
+/** Ports ouverts à une adresse : celui des ZKTeco et ceux d'autres marques, essayés ensemble. */
+async function portsOuverts(adresse: string): Promise<{ adresse: string; zkteco: boolean; autre: MarqueDetectee | null }> {
+  const autres = [...PORTS_AUTRES_MARQUES];
+  const [zkteco, ...resultats] = await Promise.all([portOuvert(adresse, DELAI_SONDAGE_BADGEUSE_MS), ...autres.map(([port]) => portOuvert(adresse, DELAI_SONDAGE_BADGEUSE_MS, port))]);
+  const rang = resultats.indexOf(true);
+  return { adresse, zkteco, autre: rang === -1 ? null : autres[rang][1] };
+}
+
 /**
- * Recherche les badgeuses des réseaux du serveur : port 4370 ouvert, puis échange avec
- * l'appareil. Un appareil qui répond sans être une badgeuse est écarté.
+ * Recherche les badgeuses des réseaux du serveur :
+ * - ZKTeco : port 4370 ouvert, puis échange avec l'appareil (un appareil qui répond sans être une badgeuse est écarté) ;
+ * - Hikvision : réponse à la sonde SADP (modèle et n° de série, sans mot de passe) ;
+ * - Dahua, Suprema, Anviz : port connu ouvert, montrées « Non prise en charge ».
+ * Une seule fiche par adresse, la mieux reconnue.
  */
 export async function rechercherBadgeuses(): Promise<{ reseaux: ReseauLocal[]; badgeuses: EtatBadgeuse[] }> {
   const reseaux = reseauxDuServeur();
   const adresses = reseaux.flatMap(adressesDuReseau);
-  const ouvertes = (await parLots(adresses, SONDAGES_SIMULTANES, async (adresse) => ((await portOuvert(adresse, DELAI_SONDAGE_BADGEUSE_MS)) ? adresse : null))).filter(
-    (adresse): adresse is string => adresse !== null,
+  const [ports, hikvision] = await Promise.all([parLots(adresses, SONDAGES_SIMULTANES, portsOuverts), rechercherSadp(reseaux)]);
+  const zkteco = await parLots(
+    ports.filter((port) => port.zkteco).map((port) => port.adresse),
+    SONDAGES_SIMULTANES,
+    lireEtatBadgeuse,
   );
-  const etats = await parLots(ouvertes, SONDAGES_SIMULTANES, lireEtatBadgeuse);
-  const badgeuses = etats.filter((etat) => estAAfficher(etat.statut));
+  const autres = ports.flatMap((port) => (port.autre ? [{ ...etatVide(port.adresse, "non_prise_en_charge"), marque: port.autre }] : []));
+  const badgeuses = fusionnerRecherches(zkteco, hikvision, autres).filter((etat) => estAAfficher(etat.statut));
   return { reseaux, badgeuses: trierBadgeuses(badgeuses) };
 }

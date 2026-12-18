@@ -487,6 +487,12 @@ export const DELAI_ISAPI_MS = 5000;
 export const PORT_SADP = 37020;
 export const ADRESSE_SADP = "239.255.255.250";
 export const DELAI_SADP_MS = 2000;
+/** Ports qui trahissent d'autres marques de badgeuses : seulement détectées, pas encore relevées. */
+export const PORTS_AUTRES_MARQUES: ReadonlyMap<number, "dahua" | "suprema" | "anviz"> = new Map([
+  [37777, "dahua"],
+  [51211, "suprema"],
+  [5010, "anviz"],
+]);
 /** Attente d'une adresse pendant la recherche : une badgeuse du réseau local répond bien plus vite. */
 export const DELAI_SONDAGE_BADGEUSE_MS = 700;
 /** Attente d'une réponse d'une badgeuse déjà trouvée (connexion, lecture, réglage de l'heure). */

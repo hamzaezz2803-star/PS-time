@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Clock, Fingerprint, FlaskConical, LoaderCircle, MessageSquareOff, RefreshCw, ScanLine, ShieldAlert, Unplug, Wifi } from "lucide-react";
+import { CircleSlash, Clock, Fingerprint, FlaskConical, LoaderCircle, MessageSquareOff, RefreshCw, ScanLine, ShieldAlert, Unplug, Wifi } from "lucide-react";
 import { synchroniserUneBadgeuse, verifierBadgeuse } from "@/app/(connecte)/appareils/actions";
 import { Bouton } from "@/components/ui/bouton";
 import { MessageErreur } from "@/components/ui/message-erreur";
@@ -21,6 +21,7 @@ const PASTILLES_STATUT = {
   muette: { ton: "attention", Icone: MessageSquareOff },
   injoignable: { ton: "erreur", Icone: Unplug },
   non_reconnue: { ton: "neutre", Icone: ScanLine },
+  non_prise_en_charge: { ton: "neutre", Icone: CircleSlash },
 } as const satisfies Record<StatutBadgeuse, { ton: string; Icone: unknown }>;
 
 const TONS_HEURE = { a_l_heure: "succes", a_regler: "attention", inconnue: "neutre" } as const;
@@ -44,6 +45,9 @@ export function CarteBadgeuse({
   const statut = PASTILLES_STATUT[badgeuse.statut];
   const heure = etatHeure(badgeuse.ecartSecondes, ECART_HEURE_TOLERE_SECONDES);
   const titre = badgeuse.nom ?? textes.liste.sansNom;
+  // Vérifier et synchroniser parlent le protocole ZKTeco.
+  const estZkteco = badgeuse.marque === "zkteco";
+  const raisonDesactive = estZkteco ? undefined : textes.zktecoSeulement;
 
   const lancerExemple = (choix: "verifier" | "synchroniser") => {
     setOperation(choix);
@@ -90,6 +94,7 @@ export function CarteBadgeuse({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Pastille ton="neutre">{textes.marques[badgeuse.marque]}</Pastille>
           {estExemple && (
             <Pastille ton="info" Icone={FlaskConical}>
               {textes.exemple.pastille}
@@ -124,11 +129,11 @@ export function CarteBadgeuse({
 
       <div className="flex flex-col gap-3 border-t border-bordure pt-4">
         <div className="flex flex-wrap items-center gap-2">
-          <Bouton variante="contour" onClick={() => lancer("synchroniser")} disabled={enCours || badgeuse.statut === "non_reconnue" || badgeuse.statut === "muette"} className="flex-1 sm:flex-none">
+          <Bouton variante="contour" onClick={() => lancer("synchroniser")} disabled={enCours || !estZkteco || badgeuse.statut === "non_reconnue" || badgeuse.statut === "muette"} title={raisonDesactive} aria-description={raisonDesactive} className="flex-1 sm:flex-none">
             {enCours && operation === "synchroniser" ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
             {enCours && operation === "synchroniser" ? textes.actions.synchronisation : textes.actions.synchroniser}
           </Bouton>
-          <Bouton variante="fantome" onClick={() => lancer("verifier")} disabled={enCours} className="flex-1 sm:flex-none">
+          <Bouton variante="fantome" onClick={() => lancer("verifier")} disabled={enCours || !estZkteco} title={raisonDesactive} aria-description={raisonDesactive} className="flex-1 sm:flex-none">
             {enCours && operation === "verifier" ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <Wifi className="size-4" aria-hidden="true" />}
             {enCours && operation === "verifier" ? textes.actions.verification : textes.actions.verifier}
           </Bouton>
