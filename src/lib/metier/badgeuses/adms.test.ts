@@ -10,6 +10,13 @@ describe("estNumeroSerie", () => {
     assert.equal(estNumeroSerie(""), false);
     assert.equal(estNumeroSerie(null), false);
   });
+
+  it("accepte le long n° de série d'une Hikvision, avec tirets, jusqu'à 60 caractères", () => {
+    assert.equal(estNumeroSerie("DS-K1T342MFWX-E120250912V0439180ENGM0582629"), true);
+    assert.equal(estNumeroSerie("AB-12"), false);
+    assert.equal(estNumeroSerie("A".repeat(61)), false);
+    assert.equal(estNumeroSerie("ABC 123"), false);
+  });
 });
 
 describe("lireIdentite", () => {

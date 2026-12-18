@@ -18,7 +18,7 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING, DECISIONS_VALIDATION, STATUTS_DEMANDE, COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, SIGNATAIRES_ETAPE, ETAPES_CIRCUIT_MAX, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS, PREMIER_JOUR_MOIS_MAX } from "../constantes.ts";
+import { ACTIONS_HISTORIQUE, CLES_COULEURS_PLANNING, DECISIONS_VALIDATION, STATUTS_DEMANDE, COULEUR_REGLE_DEFAUT, COULEURS_REGLE, COULEURS_PERSONNALISABLES, DENSITES, MODES_IMPRESSION, MODES_MENU, MODULES_HISTORIQUE, PAGES, POLICES, TAILLES_TEXTE, THEMES, TYPES_EVENEMENT, EFFETS_EVENEMENT, TYPES_PIECE_JOINTE, UNITES_SAISIE_EVENEMENT, DUREE_EVENEMENT_MAX_MINUTES, PIECE_JOINTE_TAILLE_MAX_OCTETS, FAMILLES_COMPTEUR, SIGNATAIRES_ETAPE, ETAPES_CIRCUIT_MAX, REMISES_CUMUL, NOM_COURT_MAX, LOGO_ENTREPRISE_TAILLE_MAX_OCTETS, PREMIER_JOUR_MOIS_MAX, MARQUES_BADGEUSES, MOYENS_POINTAGE } from "../constantes.ts";
 
 /**
  * Schéma de la base. Toute modification passe par une migration :
@@ -600,7 +600,7 @@ export const pointages = pgTable(
     modifieLe: dateModification(),
   },
   (table) => [
-    check("pointages_moyen", sql`${table.moyen} IS NULL OR (${table.source} = 'badgeuse' AND ${table.moyen} IN ('carte', 'empreinte', 'mot_de_passe'))`),
+    check("pointages_moyen", sql`${table.moyen} IS NULL OR (${table.source} = 'badgeuse' AND ${table.moyen} IN (${listeSql(MOYENS_POINTAGE)}))`),
     check("pointages_appareil", sql`${table.appareil} IS NULL OR ${table.appareil} IN ('pc', 'tablette', 'telephone')`),
     check(
       "pointages_position",
@@ -1244,7 +1244,13 @@ export const badgeuses = pgTable(
   "badgeuses",
   {
     id: identifiantUnique(),
-    numeroSerie: varchar("numero_serie", { length: 30 }).notNull(),
+    numeroSerie: varchar("numero_serie", { length: 60 }).notNull(),
+    marque: varchar("marque", { length: 20 }).notNull().default("zkteco"),
+    // Compte de l'appareil (Hikvision) : mot de passe chiffré (AES-256-GCM), jamais en clair.
+    identifiantAppareil: varchar("identifiant_appareil", { length: 60 }),
+    motDePasseChiffre: text("mot_de_passe_chiffre"),
+    // Posé par le service des pointages quand l'appareil refuse ces identifiants ; vidé quand ils changent.
+    identifiantsRefusesLe: date("identifiants_refuses_le"),
     modele: varchar("modele", { length: 60 }),
     version: varchar("version", { length: 60 }),
     adresse: varchar("adresse", { length: 45 }).notNull(),
@@ -1281,7 +1287,9 @@ export const badgeuses = pgTable(
     index("badgeuses_refus_employe_idx").on(table.refusEmployeId),
     check("badgeuses_code_format", sql`${table.code} ~ '^[A-Z0-9][A-Z0-9_-]{0,9}$'`),
     check("badgeuses_libelle_non_vide", sql`char_length(trim(${table.libelle})) > 0`),
-    check("badgeuses_numero_serie_format", sql`${table.numeroSerie} ~ '^[A-Za-z0-9]{6,30}$'`),
+    check("badgeuses_numero_serie_format", sql`${table.numeroSerie} ~ '^[A-Za-z0-9-]{6,60}$'`),
+    check("badgeuses_marque", sql`${table.marque} IN (${listeSql(MARQUES_BADGEUSES)})`),
+    check("badgeuses_identifiants_complets", sql`(${table.identifiantAppareil} IS NULL) = (${table.motDePasseChiffre} IS NULL)`),
     check("badgeuses_nombres_positifs", sql`${table.nombrePersonnes} >= 0 AND ${table.nombreEmpreintes} >= 0`),
     check("badgeuses_adresse_demandee_complete", sql`(${table.adresseDemandee} IS NULL) = (${table.adresseDemandeeLe} IS NULL)`),
     check("badgeuses_badge_inconnu_complet", sql`(${table.badgeInconnu} IS NULL) = (${table.badgeInconnuLe} IS NULL)`),

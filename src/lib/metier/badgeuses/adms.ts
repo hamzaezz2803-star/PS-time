@@ -8,7 +8,7 @@ import { ANCIENNETE_PASSAGE_MAX_JOURS, FUSEAU_HORAIRE, type MoyenPointage, UN_JO
 import { estDansLeFutur, heureLocaleVersUtc } from "../pointages.ts";
 import { decoderHeure } from "./protocole-zk.ts";
 
-const FORMAT_NUMERO_SERIE = /^[A-Za-z0-9]{6,30}$/;
+const FORMAT_NUMERO_SERIE = /^[A-Za-z0-9-]{6,60}$/;
 const FORMAT_NUMERO_BADGE = /^[A-Za-z0-9]{1,30}$/;
 const FORMAT_HEURE = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}):(\d{2})$/;
 const LONGUEUR_MAX_TEXTE_APPAREIL = 60;

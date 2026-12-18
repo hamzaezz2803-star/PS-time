@@ -235,7 +235,7 @@ export const PRIORITE_EVENEMENT_MAX = 255;
 export const UNITES_SAISIE_EVENEMENT = ["journee", "demi_journee", "heures"] as const;
 
 /** Moyen utilisé par l'employé sur la badgeuse. */
-export const MOYENS_POINTAGE = ["carte", "empreinte", "mot_de_passe"] as const;
+export const MOYENS_POINTAGE = ["carte", "empreinte", "mot_de_passe", "visage"] as const;
 export type MoyenPointage = (typeof MOYENS_POINTAGE)[number];
 /** Appareils hors badgeuse depuis lesquels un employé peut être autorisé à pointer. */
 export const APPAREILS_POINTAGE = ["pc", "tablette", "telephone"] as const;
@@ -476,6 +476,9 @@ export const LONGUEUR_MAX_CODE_BADGEUSE = 10;
 export const LONGUEUR_MAX_LIBELLE_BADGEUSE = 60;
 /** Port réseau des badgeuses ZKTeco (TCP). */
 export const PORT_BADGEUSE = 4370;
+/** Marques de badgeuses dont PS Time relève les pointages (essayées sur un vrai appareil). */
+export const MARQUES_BADGEUSES = ["zkteco", "hikvision"] as const;
+export type MarqueBadgeuse = (typeof MARQUES_BADGEUSES)[number];
 /** Attente d'une adresse pendant la recherche : une badgeuse du réseau local répond bien plus vite. */
 export const DELAI_SONDAGE_BADGEUSE_MS = 700;
 /** Attente d'une réponse d'une badgeuse déjà trouvée (connexion, lecture, réglage de l'heure). */

@@ -337,6 +337,13 @@
       "when": 1797519402529,
       "tag": "0047_regles_horaires_code_libelle",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797594146601,
+      "tag": "0048_badgeuses_marques",
+      "breakpoints": true
     }
   ]
 }
