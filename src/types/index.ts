@@ -673,7 +673,7 @@ export type AffectationCompteur = RegleCibleeListe & { compteur: string; nomCour
 export type AutorisationBadgeuse = RegleCibleeListe & { badgeuse: string };
 
 /** Badgeuse proposée dans la page Autorisations. */
-export type BadgeuseChoisissable = { id: string; nom: string; detail: string };
+export type BadgeuseChoisissable = { id: string; nom: string; marque: import("@/lib/constantes").MarqueBadgeuse; numeroSerie: string; zone: string | null; estRestreinte: boolean };
 
 /** Avancement de l'envoi des employés à une badgeuse. */
 export type EnvoiEmployes = { total: number; reussis: number; enCours: number; echecs: string[] };

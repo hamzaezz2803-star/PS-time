@@ -22,14 +22,17 @@ const nomBadgeuse = ({ code, libelle, modele, numeroSerie }: { code: string | nu
 export async function listerBadgeusesChoisissables(): Promise<BadgeuseChoisissable[]> {
   const base = obtenirBase();
   const [lignes, restreintes] = await Promise.all([
-    base.select({ id: badgeuses.id, ...colonnesBadgeuse, zone: departements.nom }).from(badgeuses).leftJoin(departements, eq(departements.id, badgeuses.departementId)).orderBy(asc(badgeuses.code), asc(badgeuses.numeroSerie)).limit(200),
+    base.select({ id: badgeuses.id, ...colonnesBadgeuse, marque: badgeuses.marque, zone: departements.nom }).from(badgeuses).leftJoin(departements, eq(departements.id, badgeuses.departementId)).orderBy(asc(badgeuses.code), asc(badgeuses.numeroSerie)).limit(200),
     base.selectDistinct({ id: table.badgeuseId }).from(table),
   ]);
   const idsRestreintes = new Set(restreintes.map(({ id }) => id));
   return lignes.map((ligne) => ({
     id: ligne.id,
     nom: nomBadgeuse(ligne),
-    detail: [ligne.zone, `n° ${ligne.numeroSerie}`, idsRestreintes.has(ligne.id) ? textes.restreinte : textes.ouverte].filter(Boolean).join(" · "),
+    marque: ligne.marque,
+    numeroSerie: ligne.numeroSerie,
+    zone: ligne.zone,
+    estRestreinte: idsRestreintes.has(ligne.id),
   }));
 }
 

@@ -31,6 +31,8 @@ export const TEXTES_AUTORISATIONS = {
   versBadgeuses: "Ajouter une badgeuse",
   ouverte: "Ouverte à tous",
   restreinte: "Réservée aux autorisés",
+  ouverteCourt: "Ouverte",
+  restreinteCourt: "Réservée",
   enregistrer: "Enregistrer",
   enregistrementEnCours: "Enregistrement...",
   cree: (n: number) => (n === 0 ? "Ces autorisations existaient déjà." : n === 1 ? "Autorisation enregistrée." : `${n} autorisations enregistrées.`),

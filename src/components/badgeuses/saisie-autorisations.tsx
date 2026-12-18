@@ -14,6 +14,7 @@ import { CHEMIN_APPAREILS, FUSEAU_HORAIRE } from "@/lib/constantes";
 import type { ElementArbre } from "@/lib/metier/arbre";
 import { employesDeLaSelection, type SelectionCibles } from "@/lib/metier/ciblage";
 import { jourDansFuseau } from "@/lib/metier/dates";
+import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import { TEXTES_AUTORISATIONS as textes } from "@/lib/textes/autorisations";
 import { TEXTES_CIBLES } from "@/lib/textes/cibles";
 import { cn } from "@/lib/utils";
@@ -37,7 +38,7 @@ export function SaisieAutorisations({ choix, onTermine }: { choix: ChoixAutorisa
   return (
     <form onSubmit={envoyer} noValidate className="overflow-hidden rounded-xl border border-bordure bg-surface shadow-carte" aria-labelledby="titre-saisie">
       <h2 id="titre-saisie" className="border-b border-bordure px-4 py-3 text-base font-semibold text-marine sm:px-5">{textes.saisie}</h2>
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_24rem]">
         <section aria-label={textes.qui} className="flex min-w-0 flex-col gap-2 p-4 sm:p-5">
           <h3 className="text-sm font-medium text-texte">{textes.qui}</h3>
           <ChoixQuiAutorisation choix={choix} selection={selection} onChanger={setSelection} />
@@ -81,7 +82,7 @@ function ChoixBadgeuses({ badgeuses, selection, onChanger, erreur }: {
     onChanger(suivantes);
   };
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset className="flex min-w-0 flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
         <legend className="text-sm font-medium text-texte">{textes.badgeuses}</legend>
         {badgeuses.length > 1 && (
@@ -106,9 +107,19 @@ function ChoixBadgeuses({ badgeuses, selection, onChanger, erreur }: {
                   <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-md", estCochee ? "bg-primaire text-sur-couleur" : "bg-ciel text-primaire")} aria-hidden="true">
                     {estCochee ? <Check className="size-4" /> : <ScanLine className="size-4" />}
                   </span>
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-base font-semibold text-texte">{badgeuse.nom}</span>
-                    <span className="truncate text-sm text-texte-secondaire">{badgeuse.detail}</span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex min-w-0 items-center justify-between gap-2">
+                      <span className="truncate text-base font-semibold text-texte">{badgeuse.nom}</span>
+                      <span title={badgeuse.estRestreinte ? textes.restreinte : textes.ouverte} className={cn("shrink-0 rounded px-1.5 py-0.5 text-xs font-medium", badgeuse.estRestreinte ? "bg-attention/10 text-attention" : "bg-canevas text-texte-secondaire")}>
+                        {badgeuse.estRestreinte ? textes.restreinteCourt : textes.ouverteCourt}
+                      </span>
+                    </span>
+                    <span className="truncate text-sm text-texte-secondaire" title={badgeuse.numeroSerie}>
+                      {[TEXTES_APPAREILS.marques[badgeuse.marque], badgeuse.zone].filter(Boolean).join(" · ")}
+                    </span>
+                    <span className="truncate font-mono text-xs tabular-nums text-texte-secondaire" title={badgeuse.numeroSerie}>
+                      {badgeuse.numeroSerie}
+                    </span>
                   </span>
                 </label>
               </li>
