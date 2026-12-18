@@ -12,7 +12,7 @@ export function BarreBadgeuses({ selection, estOccupe, onAction }: { selection: 
   const aucune = selection.length === 0;
   const toutesAutorisees = !aucune && selection.every((badgeuse) => badgeuse.estAutorisee);
   const toutesEnLigne = toutesAutorisees && selection.every((badgeuse) => badgeuse.estEnLigne);
-  // Envoi des employés et relecture parlent le protocole ZKTeco.
+  // La relecture parle le protocole ZKTeco ; l'envoi des employés existe aussi pour les Hikvision.
   const autreMarque = selection.some((badgeuse) => badgeuse.marque !== "zkteco");
   const raisonMarque = autreMarque ? TEXTES_APPAREILS.zktecoSeulement : undefined;
   const outils: { action: ActionBadgeuses; libelle: string; Icone: LucideIcon; estActif: boolean; estDanger?: boolean; raison?: string }[] = [
@@ -20,7 +20,7 @@ export function BarreBadgeuses({ selection, estOccupe, onAction }: { selection: 
     toutesAutorisees
       ? { action: "retirer", libelle: textes.retirer, Icone: ShieldOff, estActif: true }
       : { action: "autoriser", libelle: textes.autoriser, Icone: ShieldCheck, estActif: !aucune },
-    { action: "envoyer", libelle: textes.envoi.bouton, Icone: UserPlus, estActif: toutesAutorisees && !autreMarque, raison: raisonMarque },
+    { action: "envoyer", libelle: textes.envoi.bouton, Icone: UserPlus, estActif: toutesAutorisees },
     { action: "relire", libelle: textes.relire, Icone: RefreshCw, estActif: toutesEnLigne && !autreMarque, raison: raisonMarque },
     { action: "effacer", libelle: textes.effacer, Icone: Eraser, estActif: selection.some((badgeuse) => badgeuse.commandesEnAttente > 0 || badgeuse.changementAdresse !== null) },
     { action: "supprimer", libelle: textes.supprimer, Icone: Trash2, estActif: !aucune, estDanger: true },

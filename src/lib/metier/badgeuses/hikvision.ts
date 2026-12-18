@@ -107,3 +107,51 @@ export function ecartHeureIsapi(xml: string, maintenant: Date): number | null {
 
 /** Recherche par période (ancien micrologiciel) : seules les transactions à partir du n° demandé comptent. */
 export const lignesDepuis = (lignes: readonly Record<string, string>[], depuis: number): Record<string, string>[] => lignes.filter((ligne) => Number(ligne.index) >= depuis);
+
+/** Personne telle qu'un terminal Hikvision la connaît : son n° (chiffres du badge) et son nom. */
+export type PersonneHikvision = { numero: string; nom: string };
+
+/**
+ * Fiche envoyée (UserInfo/Record ou UserInfo/Modify) : numéro, nom, validité permanente et passage
+ * par la porte 1 au modèle horaire 1 (toujours), comme pour une ZKTeco. Jamais de carte, de mot de
+ * passe, de visage ni d'empreinte : ils s'enregistrent sur l'appareil.
+ */
+export const corpsPersonne = ({ numero, nom }: PersonneHikvision): string =>
+  JSON.stringify({
+    UserInfo: {
+      employeeNo: numero,
+      name: nom,
+      userType: "normal",
+      Valid: { enable: true, beginTime: "2000-01-01T00:00:00", endTime: "2037-12-31T23:59:59", timeType: "local" },
+      doorRight: "1",
+      RightPlan: [{ doorNo: 1, planTemplateNo: "1" }],
+    },
+  });
+
+/** Corps d'une page de la liste des personnes de l'appareil (UserInfo/Search). */
+export const corpsRecherchePersonnes = (position: number): string =>
+  JSON.stringify({ UserInfoSearchCond: { searchID: "ps-time-personnes", searchResultPosition: position, maxResults: EVENEMENTS_HIKVISION_PAR_PAGE } });
+
+const estObjet = (valeur: unknown): valeur is Record<string, unknown> => typeof valeur === "object" && valeur !== null;
+
+/** Une page de la liste des personnes ; null si la réponse n'en est pas une. */
+export function lirePagePersonnes(json: unknown): { personnes: PersonneHikvision[]; encore: boolean } | null {
+  const recherche = estObjet(json) ? json.UserInfoSearch : null;
+  if (!estObjet(recherche)) return null;
+  const fiches = Array.isArray(recherche.UserInfo) ? recherche.UserInfo : [];
+  const personnes = fiches.flatMap((fiche) =>
+    estObjet(fiche) && typeof fiche.employeeNo === "string" ? [{ numero: fiche.employeeNo, nom: typeof fiche.name === "string" ? fiche.name : "" }] : [],
+  );
+  return { personnes, encore: recherche.responseStatusStrg === "MORE" && personnes.length > 0 };
+}
+
+/**
+ * Ce qu'il faut envoyer : les absentes à ajouter, celles dont le nom a changé à modifier. Les
+ * personnes de l'appareil inconnues de PS Time (administrateur...) ne sont jamais retirées.
+ */
+export function personnesAEnvoyer(voulues: readonly PersonneHikvision[], presentes: readonly PersonneHikvision[]) {
+  const nomsPresents = new Map(presentes.map((personne) => [personne.numero, personne.nom]));
+  const ajouter = voulues.filter((personne) => !nomsPresents.has(personne.numero));
+  const modifier = voulues.filter((personne) => nomsPresents.has(personne.numero) && nomsPresents.get(personne.numero) !== personne.nom);
+  return { ajouter, modifier, dejaPresentes: voulues.length - ajouter.length - modifier.length };
+}

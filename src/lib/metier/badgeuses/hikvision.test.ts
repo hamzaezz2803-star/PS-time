@@ -112,3 +112,41 @@ describe("revue finale", () => {
     assert.deepEqual(lignesDepuis([{ index: "4" }, { index: "60" }, { index: "58" }], 58).map((l) => l.index), ["60", "58"]);
   });
 });
+
+describe("envoi des personnes", () => {
+  it("fiche d'une personne : numéro, nom, porte 1, jamais de biométrie ni de carte", async () => {
+    const { corpsPersonne } = await import("./hikvision.ts");
+    const { UserInfo } = JSON.parse(corpsPersonne({ numero: "1013", nom: "Zineb Alaoui" }));
+    assert.equal(UserInfo.employeeNo, "1013");
+    assert.equal(UserInfo.name, "Zineb Alaoui");
+    assert.equal(UserInfo.userType, "normal");
+    assert.equal(UserInfo.Valid.enable, true);
+    assert.deepEqual(UserInfo.RightPlan, [{ doorNo: 1, planTemplateNo: "1" }]);
+    assert.equal(JSON.stringify(UserInfo).match(/card|face|finger|password/i), null);
+  });
+
+  it("lit une page de la liste des personnes de l'appareil", async () => {
+    const { lirePagePersonnes } = await import("./hikvision.ts");
+    const page = lirePagePersonnes({
+      UserInfoSearch: { responseStatusStrg: "MORE", numOfMatches: 2, UserInfo: [{ employeeNo: "1013", name: "Zineb Alaoui" }, { employeeNo: "7", name: "Admin" }] },
+    });
+    assert.deepEqual(page, { personnes: [{ numero: "1013", nom: "Zineb Alaoui" }, { numero: "7", nom: "Admin" }], encore: true });
+    assert.deepEqual(lirePagePersonnes({ UserInfoSearch: { responseStatusStrg: "NO MATCH", numOfMatches: 0 } }), { personnes: [], encore: false });
+    assert.equal(lirePagePersonnes({ autre: 1 }), null);
+  });
+
+  it("n'envoie que les personnes absentes ou au nom changé ; ne retire jamais celles de l'appareil", async () => {
+    const { personnesAEnvoyer } = await import("./hikvision.ts");
+    const voulues = [
+      { numero: "1013", nom: "Zineb Alaoui" },
+      { numero: "1014", nom: "Karim Benali" },
+      { numero: "1015", nom: "Salma Idrissi" },
+    ];
+    const presentes = [
+      { numero: "1013", nom: "Zineb Alaoui" },
+      { numero: "1014", nom: "Karim B." },
+      { numero: "7", nom: "Admin" },
+    ];
+    assert.deepEqual(personnesAEnvoyer(voulues, presentes), { ajouter: [voulues[2]], modifier: [voulues[1]], dejaPresentes: 1 });
+  });
+});

@@ -1,8 +1,19 @@
 import "server-only";
 
 import { randomBytes } from "node:crypto";
-import { ANCIENNETE_PASSAGE_MAX_JOURS, DELAI_ISAPI_MS, EVENEMENTS_HIKVISION_PAR_CYCLE_MAX, PAGES_HIKVISION_PAR_CYCLE_MAX, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
-import { corpsRechercheEvenements, ecartHeureIsapi, enteteDigest, lignesDepuis, lirePageEvenements } from "@/lib/metier/badgeuses/hikvision";
+import { ANCIENNETE_PASSAGE_MAX_JOURS, DELAI_ISAPI_MS, EMPLOYES_PAR_BADGEUSE_MAX, EVENEMENTS_HIKVISION_PAR_CYCLE_MAX, PAGES_HIKVISION_PAR_CYCLE_MAX, UN_JOUR_MILLISECONDES } from "@/lib/constantes";
+import {
+  corpsPersonne,
+  corpsRecherchePersonnes,
+  corpsRechercheEvenements,
+  ecartHeureIsapi,
+  enteteDigest,
+  lignesDepuis,
+  lirePageEvenements,
+  lirePagePersonnes,
+  personnesAEnvoyer,
+  type PersonneHikvision,
+} from "@/lib/metier/badgeuses/hikvision";
 import { ErreurBadgeuse } from "./badgeuses-liaison";
 
 /**
@@ -27,7 +38,7 @@ async function envoyer(url: string, methode: string, corps: string | undefined, 
 }
 
 /** Requête ISAPI : premier essai, puis réponse au défi Digest ; refus des identifiants signalé. */
-export async function requeteIsapi(adresse: string, identifiants: IdentifiantsAppareil, methode: "GET" | "POST", chemin: string, corps?: string): Promise<Response> {
+export async function requeteIsapi(adresse: string, identifiants: IdentifiantsAppareil, methode: "GET" | "POST" | "PUT", chemin: string, corps?: string): Promise<Response> {
   const url = `http://${adresse}${chemin}`;
   const premiere = await envoyer(url, methode, corps);
   if (premiere.status !== 401) return premiere;
@@ -93,4 +104,37 @@ export async function lireEvenementsHikvision(adresse: string, identifiants: Ide
 export async function lireHeureHikvision(adresse: string, identifiants: IdentifiantsAppareil): Promise<number | null> {
   const reponse = await requeteIsapi(adresse, identifiants, "GET", "/ISAPI/System/time");
   return reponse.ok ? ecartHeureIsapi(await reponse.text(), new Date()) : null;
+}
+
+/** Personnes déjà enregistrées sur l'appareil (numéro et nom seulement). */
+async function listerPersonnesHikvision(adresse: string, identifiants: IdentifiantsAppareil): Promise<PersonneHikvision[]> {
+  const personnes: PersonneHikvision[] = [];
+  // Borne : l'appareil ne peut pas avoir plus de personnes que PS Time n'en envoie, plus quelques-unes à lui.
+  while (personnes.length <= EMPLOYES_PAR_BADGEUSE_MAX) {
+    const reponse = await requeteIsapi(adresse, identifiants, "POST", "/ISAPI/AccessControl/UserInfo/Search?format=json", corpsRecherchePersonnes(personnes.length));
+    const page = reponse.ok ? lirePagePersonnes(await reponse.json().catch(() => null)) : null;
+    if (!page) throw new ErreurBadgeuse("non_reconnue");
+    personnes.push(...page.personnes);
+    if (!page.encore) break;
+  }
+  return personnes;
+}
+
+export type BilanEnvoiHikvision = { envoyees: PersonneHikvision[]; echecs: PersonneHikvision[]; dejaPresentes: number };
+
+/**
+ * Envoie directement les personnes à l'appareil (il ne vient pas les chercher) : ajoute les
+ * absentes, renomme celles dont le nom a changé, une à la fois. Une personne refusée n'arrête pas
+ * les suivantes ; des identifiants refusés ou un appareil injoignable arrêtent tout.
+ */
+export async function envoyerPersonnesHikvision(adresse: string, identifiants: IdentifiantsAppareil, voulues: readonly PersonneHikvision[]): Promise<BilanEnvoiHikvision> {
+  const { ajouter, modifier, dejaPresentes } = personnesAEnvoyer(voulues, await listerPersonnesHikvision(adresse, identifiants));
+  const bilan: BilanEnvoiHikvision = { envoyees: [], echecs: [], dejaPresentes };
+  const envois = [...ajouter.map((personne) => ({ personne, methode: "POST" as const, chemin: "Record" })), ...modifier.map((personne) => ({ personne, methode: "PUT" as const, chemin: "Modify" }))];
+  for (const { personne, methode, chemin } of envois) {
+    const reponse = await requeteIsapi(adresse, identifiants, methode, `/ISAPI/AccessControl/UserInfo/${chemin}?format=json`, corpsPersonne(personne));
+    await reponse.body?.cancel();
+    (reponse.ok ? bilan.envoyees : bilan.echecs).push(personne);
+  }
+  return bilan;
 }

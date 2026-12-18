@@ -151,10 +151,12 @@ date;heure;matricule;nom_prenom;type;mode;id_pointeuse;statut_sync_bdd
    GMT+00:00 sans heure d'été** (Casablanca) et heure du PC (« Synchroniser avec l'ordinateur »). Un appareil
    décalé date mal ses passages.
 2. Chaque employé y est enregistré avec, comme **n° d'employé**, les chiffres de son n° de badge
-   (badge `B1013` : n° `1013`).
+   (badge `B1013` : n° `1013`) : à la main, ou par « Envoyer les employés » (étape 4).
 3. Appareils > Badgeuses > Rechercher : le terminal apparaît « À autoriser ». L'autoriser, puis ouvrir sa
    fiche (crayon) et saisir l'identifiant et le mot de passe d'administration de l'appareil. Après trois
    mots de passe faux, l'appareil bloque son compte : PS Time n'insiste pas (« Identifiants refusés »).
+4. « Envoyer les employés » ajoute à l'appareil les employés qui lui manquent (n° et nom seulement) ;
+   chacun y enregistre ensuite son visage ou son empreinte.
 
 ## Pas encore fait
 

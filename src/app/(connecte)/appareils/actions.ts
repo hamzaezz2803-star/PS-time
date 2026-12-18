@@ -108,11 +108,13 @@ export async function envoyerEmployes(id: unknown): Promise<EtatFormulaire> {
     return { message: messages.echec };
   }
   if (!resultat.ok) return { message: resultat.erreur };
-  const { nombre, refuses, badgeuse } = resultat.donnees;
+  const { nombre, refuses, badgeuse, direct } = resultat.donnees;
   refresh();
   await tracer("export", "badgeuse", connues.envoi.historique(badgeuse, nombre), CHEMIN_APPAREILS);
-  const precision = refuses.length > 0 ? ` ${connues.envoi.sansNumero(refuses)}` : "";
-  return { succes: { message: `${connues.envoi.demande(nombre)}${precision}`, idSelectionne: choix.data } };
+  const precisions = [refuses.length > 0 && connues.envoi.sansNumero(refuses), direct && direct.echecs.length > 0 && connues.envoi.refusesParAppareil(direct.echecs)].filter(Boolean);
+  // Hikvision : l'envoi est déjà fait ; ZKTeco : la badgeuse viendra chercher les employés.
+  const resume = direct ? connues.envoi.envoyes(nombre - direct.echecs.length) : connues.envoi.demande(nombre);
+  return { succes: { message: [resume, ...precisions].join(" "), idSelectionne: choix.data } };
 }
 
 /** Fait relire les personnes, badges et empreintes d'une badgeuse. */

@@ -14,6 +14,10 @@ import { TEXTES_APPAREILS } from "@/lib/textes/appareils";
 import type { EnvoiEmployes, Resultat } from "@/types";
 import { obtenirBase } from "./base";
 import { employesAutorises } from "./badgeuses-autorisations";
+import { noterIdentifiantsRefuses } from "./badgeuses-decouverte";
+import { envoyerPersonnesHikvision } from "./badgeuses-hikvision";
+import { dechiffrerMotDePasseAppareil } from "./badgeuses-identifiants-appareil";
+import { ErreurBadgeuse } from "./badgeuses-liaison";
 import { badgeuses, employes, envoisBadgeuses } from "./schema";
 
 const textes = TEXTES_APPAREILS.connues;
@@ -27,13 +31,13 @@ const reponseAttendue = and(
 const limiteReponse = () => new Date(Date.now() - DELAI_REPONSE_ENVOI_BADGEUSE_MS);
 
 /** Met en attente l'envoi des employés en poste autorisés sur la badgeuse (tous si elle est ouverte) ; un envoi déjà fait est refait. */
-export async function demanderEnvoiEmployes(badgeuseId: string): Promise<Resultat<{ nombre: number; refuses: string[]; badgeuse: string }>> {
+export type EnvoiDemande = { nombre: number; refuses: string[]; badgeuse: string; /** Hikvision : envoi déjà fait, personnes que l'appareil a refusées. */ direct: { echecs: string[] } | null };
+
+export async function demanderEnvoiEmployes(badgeuseId: string): Promise<Resultat<EnvoiDemande>> {
   const base = obtenirBase();
   const [badgeuse] = await base.select().from(badgeuses).where(eq(badgeuses.id, badgeuseId)).limit(1);
   if (!badgeuse) return { ok: false, erreur: textes.introuvable };
   if (!badgeuse.estAutorisee) return { ok: false, erreur: textes.envoi.nonAutorisee };
-  // Commandes ADMS : protocole ZKTeco seulement.
-  if (badgeuse.marque !== "zkteco") return { ok: false, erreur: TEXTES_APPAREILS.zktecoSeulement };
 
   const aujourdhui = jourDansFuseau(new Date(), FUSEAU_HORAIRE);
   const enPoste = await base
@@ -45,6 +49,12 @@ export async function demanderEnvoiEmployes(badgeuseId: string): Promise<Resulta
   if (enPoste.length > EMPLOYES_PAR_BADGEUSE_MAX) return { ok: false, erreur: textes.envoi.tropNombreux(EMPLOYES_PAR_BADGEUSE_MAX) };
   const { aEnvoyer, refuses } = attribuerNumeros(await employesAutorises(badgeuseId, enPoste));
   if (aEnvoyer.length === 0) return { ok: false, erreur: textes.envoi.aucun };
+  const nomBadgeuse = [badgeuse.modele, `n° ${badgeuse.numeroSerie}`].filter(Boolean).join(" · ");
+  const nomsRefuses = refuses.map((employe) => `${employe.prenom} ${employe.nom}`);
+  if (badgeuse.marque === "hikvision") {
+    const envoi = await envoyerDirectement(badgeuse, aEnvoyer);
+    return envoi.ok ? { ok: true, donnees: { nombre: aEnvoyer.length, refuses: nomsRefuses, badgeuse: nomBadgeuse, direct: { echecs: envoi.donnees } } } : envoi;
+  }
 
   await base.transaction(async (transaction) => {
     // Nouveaux numéros de commande : une réponse tardive d'un envoi précédent ne compte plus.
@@ -57,10 +67,47 @@ export async function demanderEnvoiEmployes(badgeuseId: string): Promise<Resulta
     ok: true,
     donnees: {
       nombre: aEnvoyer.length,
-      refuses: refuses.map((employe) => `${employe.prenom} ${employe.nom}`),
-      badgeuse: [badgeuse.modele, `n° ${badgeuse.numeroSerie}`].filter(Boolean).join(" · "),
+      refuses: nomsRefuses,
+      badgeuse: nomBadgeuse,
+      direct: null,
     },
   };
+}
+
+type EmployeAEnvoyer = { id: string; prenom: string; nom: string; numeroBadge: string };
+
+/**
+ * Hikvision : l'appareil ne vient pas chercher les employés, PS Time les lui envoie tout de suite
+ * avec son compte (fiche de la badgeuse). Le résultat est noté comme une réponse d'une ZKTeco
+ * (0 : enregistré, -1 : refusé) pour que le tableau montre l'avancement de la même façon.
+ * Renvoie les noms refusés par l'appareil.
+ */
+async function envoyerDirectement(badgeuse: typeof badgeuses.$inferSelect, aEnvoyer: readonly EmployeAEnvoyer[]): Promise<Resultat<string[]>> {
+  const motDePasse = badgeuse.motDePasseChiffre ? dechiffrerMotDePasseAppareil(badgeuse.motDePasseChiffre) : null;
+  if (!badgeuse.identifiantAppareil || motDePasse === null) return { ok: false, erreur: textes.envoi.identifiantsManquants };
+  // Des identifiants déjà refusés bloqueraient le compte de l'appareil : on attend qu'ils changent.
+  if (badgeuse.identifiantsRefusesLe) return { ok: false, erreur: textes.envoi.identifiantsRefuses };
+  const personnes = aEnvoyer.map((employe) => ({ employe, personne: { numero: numeroSurBadgeuse(employe.numeroBadge) ?? "", nom: nomPourBadgeuse(employe.prenom, employe.nom) } }));
+  let bilan;
+  try {
+    bilan = await envoyerPersonnesHikvision(badgeuse.adresse, { utilisateur: badgeuse.identifiantAppareil, motDePasse }, personnes.map(({ personne }) => personne));
+  } catch (erreur) {
+    if (!(erreur instanceof ErreurBadgeuse)) throw erreur;
+    if (erreur.raison === "identifiants_refuses") await noterIdentifiantsRefuses(badgeuse.id);
+    return { ok: false, erreur: erreur.raison === "identifiants_refuses" ? textes.envoi.identifiantsRefuses : textes.envoi.injoignable };
+  }
+  const echecs = new Set(bilan.echecs.map((personne) => personne.numero));
+  const maintenant = new Date();
+  await obtenirBase().transaction(async (transaction) => {
+    await transaction.delete(envoisBadgeuses).where(eq(envoisBadgeuses.badgeuseId, badgeuse.id));
+    await transaction.insert(envoisBadgeuses).values(
+      personnes.map(({ employe, personne }, rang) => {
+        const code = echecs.has(personne.numero) ? -1 : 0;
+        return { badgeuseId: badgeuse.id, employeId: employe.id, numero: rang + 1, codeFiche: code, codePermission: code, tentatives: 1, envoyeLe: maintenant };
+      }),
+    );
+  });
+  return { ok: true, donnees: personnes.filter(({ personne }) => echecs.has(personne.numero)).map(({ employe }) => `${employe.prenom} ${employe.nom}`) };
 }
 
 /** Commandes à remettre à la badgeuse qui vient les chercher : quelques employés par appel. */
